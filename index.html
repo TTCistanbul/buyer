@@ -1255,8 +1255,20 @@ $('#as-list').addEventListener('click',async e=>{ const b=e.target.closest('[dat
   try{ await db.collection('shows').doc(x._id).delete(); }catch(err){ $('#as-msg').textContent=T('Silinemedi: ','Could not delete: ')+(err&&err.code||err); } });
 function watchLists(){ if(!db) return; try{ if(UNSUB.watchLists) UNSUB.watchLists(); UNSUB.watchLists=db.collection('lists').onSnapshot(qs=>{ LISTS={}; qs.docs.forEach(d=>LISTS[d.id]=d.data()); renderDone(); srcWarn(); renderLocal(); },()=>{}); }catch(e){} }
 const listLine=x=>T(`${x.by||x.byEmail||'—'} · ${fmt(x.at)}${x.rows!=null?` · ${x.rows} firma`:''}${x.added?` · ${x.added} ortak listeye`:''}`,`${x.by||x.byEmail||'—'} · ${fmt(x.at)}${x.rows!=null?` · ${x.rows} companies`:''}${x.added?` · ${x.added} to shared list`:''}`);
-function renderDone(){ document.querySelectorAll('select.how').forEach(el=>{ let b=el.nextElementSibling; if(!b||!b.classList.contains('done')){ b=document.createElement('span'); b.className='done'; el.after(b); }
-    const x=LISTS[listKey(el.dataset.k)]; b.hidden=!x; b.textContent=x?' ✅ '+(x.by||'')+' '+fmt(x.at).split(' ')[0]:''; b.title=x?T('Tarandı: ','Done: ')+listLine(x):''; }); }
+// Which tab-1 source does a worked-through list belong to? Exact name first; otherwise the list name
+// containing the source name as whole words ("Motobike Istanbul 2026 katılımcı listesi" → "Motobike Istanbul").
+// When several sources fit, the longest (most specific) wins, so "MAKTEK Konya 2026" goes to "MAKTEK Konya", not "MAKTEK".
+function doneBySource(){ const srcs=[...new Set([...document.querySelectorAll('select.how')].map(el=>listKey(el.dataset.k)))].filter(Boolean);
+  const out={}; for(const [lk,x] of Object.entries(LISTS)){ const key=listKey(x.name||lk)||lk, w='-'+key+'-';
+    const fit=srcs.filter(k=>k===key||(k.length>=3&&w.includes('-'+k+'-'))).sort((a,b)=>b.length-a.length)[0];
+    if(fit) (out[fit]=out[fit]||[]).push(x); }
+  for(const k in out) out[k].sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  return out; }
+function renderDone(){ const by=doneBySource();
+  document.querySelectorAll('select.how').forEach(el=>{ let b=el.nextElementSibling; if(!b||!b.classList.contains('done')){ b=document.createElement('span'); b.className='done'; el.after(b); }
+    const xs=by[listKey(el.dataset.k)]||[], x=xs[0]; b.hidden=!x;
+    b.textContent=x?' ✅ '+(x.by||'')+' '+fmt(x.at).split(' ')[0]+(x.show?' · '+x.show:'')+(xs.length>1?` (+${xs.length-1})`:''):'';
+    b.title=x?xs.map(y=>T('Tarandı: ','Done: ')+(y.name?y.name+' — ':'')+listLine(y)+(y.show?' · '+y.show:'')).join('\n'):''; }); }
 const doneBefore=n=>{ const x=LISTS[listKey(n)]; return x&&!(AUTHU&&x.byEmail===AUTHU.email&&B.readAt&&String(x.at)>=B.readAt)?x:null; };
 function srcWarn(){ if(B.lists&&B.lists.length){ const done=B.lists.filter(L=>doneBefore(L.name));
     $('#b-src-warn').textContent=done.length?T(`⚠ Daha önce taranan listeler: `,`⚠ Already done: `)+done.map(L=>`${L.name} (${listLine(LISTS[listKey(L.name)])})`).join(' · '):''; return; }
