@@ -883,6 +883,8 @@ const saveLocal=()=>{ if(SHARED) return; try{ localStorage.setItem('tab_local',J
 let LISTS={};
 const listKey=n=>norm(n).slice(0,200);
 let SHARED=false, AUTHU=null, unsubBuyers=null, editKey=null;
+// shared-data listeners; restarted when the signed-in account changes (a listener refused before sign-in never retries by itself)
+const UNSUB={}; let LAST_UID;
 const ADMIN='evatzeng@taitra.org.tw', OFFICE=/@taitra\.org\.tw$/i;
 const KEEP=[...FF,'source','country'];
 const coKey=c=>norm(String(c||'').replace(/\b(sanayi+|sanayii|ticaret|ithalat|ihracat|pazarlama|paz|ins|insaat taahhut|taahhut|mumessillik|limited|sirketi|anonim)\b\.?/gi,' ').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\b(sanayi+|ticaret|ithalat|ihracat|pazarlama|paz|mumessillik|taahhut)\b/g,' '));
@@ -923,7 +925,8 @@ function stopShared(){ if(unsubBuyers) unsubBuyers(); unsubBuyers=null; SHARED=f
   try{ LOCAL=JSON.parse(localStorage.getItem('tab_local')||'[]'); if(!Array.isArray(LOCAL)) LOCAL=[]; }catch(e){ LOCAL=[]; }
   resetForm(); renderLocal(); setWhere(); }
 function startAuth(){ if(!db||!firebase.auth) { $('#sync').style.display='none'; return; }
-  firebase.auth().onAuthStateChanged(u=>{ AUTHU=u; const ok=!!(u&&OFFICE.test(u.email||''));
+  firebase.auth().onAuthStateChanged(u=>{ AUTHU=u;
+    const uid=u?u.uid:null; if(LAST_UID!==undefined&&LAST_UID!==uid){ watchHow(); watchLists(); watchExtra(); watchShows(); } LAST_UID=uid; const ok=!!(u&&OFFICE.test(u.email||''));
     $('#sync-off').hidden=!!u; $('#sync-off').style.display=u?'none':'contents'; $('#sync-on').hidden=!u; $('#s-who').textContent=u?u.email:'';
     $('#s-msg').textContent=u&&!ok?T('Bu hesap ofis hesabı değil.','This is not an office account.'):'';
     if(ok&&!SHARED) startShared(); if(!ok&&SHARED) stopShared(); });
@@ -1197,7 +1200,7 @@ $('#b-hs').addEventListener('click',()=>{
 /* ===== Sources added by the team (shared) ===== */
 let EXTRA=[];
 function srcFor(k){ if(!k) return null; const a=[...(SRC[k]||[]),...EXTRA.filter(x=>x.show===k).map(x=>({n:x.name+' ✚',u:x.url||null,use:[x.use||'',x.use||''],d:[`${x.by||''} ekledi`,`added by ${x.by||''}`]}))]; return a.length?a:null; }
-function watchExtra(){ if(!db) return; try{ db.collection('extrasrc').onSnapshot(qs=>{ EXTRA=qs.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>String(a.at).localeCompare(String(b.at))); renderExtra(); },()=>{}); }catch(e){} }
+function watchExtra(){ if(!db) return; try{ if(UNSUB.watchExtra) UNSUB.watchExtra(); UNSUB.watchExtra=db.collection('extrasrc').onSnapshot(qs=>{ EXTRA=qs.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>String(a.at).localeCompare(String(b.at))); renderExtra(); },()=>{}); }catch(e){} }
 function renderExtra(){
   document.querySelectorAll('#pm tr').forEach(tr=>{ const c=tr.cells; if(!c||c.length<4||tr.querySelector('th')) return; const k=kwKey(c[0].textContent.trim()); if(!k) return;
     let box=c[3].querySelector('.xsrc'); if(!box){ box=document.createElement('div'); box.className='xsrc'; c[3].appendChild(box); }
@@ -1224,7 +1227,7 @@ document.addEventListener('click',async e=>{ const b=e.target.closest('button[da
 function logList(extra,nm){ if(!db||!SHARED||B.local) return; const name=(nm||$('#b-src').value).trim(); if(!name) return;
   const now=new Date().toISOString(), who=me()!=='—'?me():AUTHU.email;
   db.collection('lists').doc(listKey(name)).set({name:name.slice(0,200),show:$('#b-show').value.split(' — ')[0].slice(0,80),by:who,byEmail:AUTHU.email,at:now,...extra},{merge:true}).catch(()=>{}); }
-function watchShows(){ if(!db) return; try{ db.collection('shows').onSnapshot(qs=>{ EXTRA_SHOWS=qs.docs.map(d=>({_id:d.id,...d.data()})); mergeShows(); renderShowSelects(); renderShowList(); },()=>{}); }catch(e){} }
+function watchShows(){ if(!db) return; try{ if(UNSUB.watchShows) UNSUB.watchShows(); UNSUB.watchShows=db.collection('shows').onSnapshot(qs=>{ EXTRA_SHOWS=qs.docs.map(d=>({_id:d.id,...d.data()})); mergeShows(); renderShowSelects(); renderShowList(); },()=>{}); }catch(e){} }
 function renderShowList(){ const box=$('#as-list'); if(!box) return;
   if(!EXTRA_SHOWS.length){ box.innerHTML=''; return; }
   const me=AUTHU&&AUTHU.email;
@@ -1250,7 +1253,7 @@ $('#as-form').addEventListener('submit',async e=>{ e.preventDefault();
 $('#as-list').addEventListener('click',async e=>{ const b=e.target.closest('[data-asdel]'); if(!b) return;
   const x=EXTRA_SHOWS.find(y=>y._id===b.dataset.asdel); if(!x||!confirm(T(`“${x.short}” fuar listesinden silinsin mi? Bu fuara kaydedilmiş firmalar silinmez.`,`Remove “${x.short}” from the show list? Companies saved under it are not deleted.`))) return;
   try{ await db.collection('shows').doc(x._id).delete(); }catch(err){ $('#as-msg').textContent=T('Silinemedi: ','Could not delete: ')+(err&&err.code||err); } });
-function watchLists(){ if(!db) return; try{ db.collection('lists').onSnapshot(qs=>{ LISTS={}; qs.docs.forEach(d=>LISTS[d.id]=d.data()); renderDone(); srcWarn(); renderLocal(); },()=>{}); }catch(e){} }
+function watchLists(){ if(!db) return; try{ if(UNSUB.watchLists) UNSUB.watchLists(); UNSUB.watchLists=db.collection('lists').onSnapshot(qs=>{ LISTS={}; qs.docs.forEach(d=>LISTS[d.id]=d.data()); renderDone(); srcWarn(); renderLocal(); },()=>{}); }catch(e){} }
 const listLine=x=>T(`${x.by||x.byEmail||'—'} · ${fmt(x.at)}${x.rows!=null?` · ${x.rows} firma`:''}${x.added?` · ${x.added} ortak listeye`:''}`,`${x.by||x.byEmail||'—'} · ${fmt(x.at)}${x.rows!=null?` · ${x.rows} companies`:''}${x.added?` · ${x.added} to shared list`:''}`);
 function renderDone(){ document.querySelectorAll('select.how').forEach(el=>{ let b=el.nextElementSibling; if(!b||!b.classList.contains('done')){ b=document.createElement('span'); b.className='done'; el.after(b); }
     const x=LISTS[listKey(el.dataset.k)]; b.hidden=!x; b.textContent=x?' ✅ '+(x.by||'')+' '+fmt(x.at).split(' ')[0]:''; b.title=x?T('Tarandı: ','Done: ')+listLine(x):''; }); }
@@ -1274,9 +1277,12 @@ function renderHow(){ document.querySelectorAll('select.how').forEach(el=>{ cons
   el.title=(HOW_T[v]||'')+(saved?`\n${T('Deneyen','Tried by')}: ${saved.by||'—'} · ${fmt(saved.at)}`:'\n'+T('Tahmin, henüz denenmedi','Guess, not tried yet')); }); }
 document.addEventListener('change',async e=>{ const el=e.target.closest('select.how'); if(!el) return;
   const v={v:el.value,by:me(),at:new Date().toISOString()}; HOWDB[el.dataset.k]=v; renderHow();
-  if(db){ try{ await db.collection('config').doc('srchow').set({map:HOWDB,by:me(),at:v.at}); }catch(err){} } });
+  if(!db) return;
+  if(!(AUTHU&&OFFICE.test(AUTHU.email||''))){ el.title+='\n'+T('Sadece bu sayfada değişti — herkese kaydetmek için 3. sekmede giriş yap.','Changed on this page only — sign in on tab 3 to save it for everyone.'); toastHow(T('Kaydedilmedi: önce 3. sekmede ofis hesabınla giriş yap.','Not saved: sign in with your office account on tab 3 first.')); return; }
+  try{ await db.collection('config').doc('srchow').set({map:HOWDB,by:me(),at:v.at}); }catch(err){ toastHow(T('Kaydedilemedi: ','Could not save: ')+(err&&err.code||err)); } });
+function toastHow(t){ let b=$('#how-toast'); if(!b){ b=document.createElement('div'); b.id='how-toast'; b.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#333;color:#fff;padding:8px 14px;border-radius:8px;z-index:9999;font-size:14px;max-width:90vw'; document.body.append(b); } b.textContent=t; b.hidden=false; clearTimeout(b._t); b._t=setTimeout(()=>b.hidden=true,4000); }
 renderHow();
-function watchHow(){ if(!db) return; try{ db.collection('config').doc('srchow').onSnapshot(d=>{ const v=d&&d.exists!==false&&d.data?d.data():null; if(v&&v.map){ HOWDB=v.map; renderHow(); } },()=>{}); }catch(e){} }
+function watchHow(){ if(!db) return; try{ if(UNSUB.watchHow) UNSUB.watchHow(); UNSUB.watchHow=db.collection('config').doc('srchow').onSnapshot(d=>{ const v=d&&d.exists!==false&&d.data?d.data():null; if(v&&v.map){ HOWDB=v.map; renderHow(); } },()=>{}); }catch(e){} }
 $('#m-mail-copy').addEventListener('click',async()=>{ try{ await navigator.clipboard.writeText($('#m-mail').value); $('#m-mail-st').textContent=T('Kopyalandı','Copied'); }catch(e){ $('#m-mail').select(); $('#m-mail-st').textContent=T('Ctrl+C ile kopyala','Press Ctrl+C'); } });
 
 function applyLang(l){
