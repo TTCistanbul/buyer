@@ -4,6 +4,7 @@
 const FIREBASE_CONFIG={apiKey:"AIzaSyDCm-mdbt8zoA5sTk84OsTA8EHR337mmyI",authDomain:"buyer-c7221.firebaseapp.com",projectId:"buyer-c7221",storageBucket:"buyer-c7221.firebasestorage.app",messagingSenderId:"69344593670",appId:"1:69344593670:web:8bcc15ab876ee062e48087"};
 // Fraud Defense (reCAPTCHA Enterprise) SITE key (public) for Firebase App Check — must be the key registered in Firebase > App Check.
 const RECAPTCHA_SITE_KEY="6LfGDTwuAAAAAIubkRwVsiuKXi0BMcbsDyzZ4akn";
+const PER_MODEL_MS=25000; // a busy model can hang for a minute; give up and try the next one
 const GEMINI_MODELS=["gemini-3.6-flash","gemini-3.5-flash-lite","gemini-2.5-flash"];
 const V="13.4.0", B=`https://www.gstatic.com/firebasejs/${V}/`;
 
@@ -102,13 +103,14 @@ async function read(dataUrls,opts={}){
   let last;
   for(const m of GEMINI_MODELS){
     try{
-      const model=getGenerativeModel(ai,{model:m,generationConfig:{responseMimeType:"application/json",responseJsonSchema:schema,temperature:0}});
+      const model=getGenerativeModel(ai,{model:m,generationConfig:{responseMimeType:"application/json",responseJsonSchema:schema,temperature:0}},{timeout:PER_MODEL_MS});
       const res=await model.generateContent(parts);
       const r=JSON.parse(res.response.text());
       return (Array.isArray(r.cards)?r.cards:[r]).map(x=>({f:fixCard(x,opts.country),box:x.box,rot:x.rotation}))
         .filter(x=>x.f.email||x.f.lastName||x.f.firstName||x.f.mobile||x.f.company);
     }catch(e){ last=e; const msg=String(e&&e.message||e);
-      if(!/not found|404|not supported|unsupported|429|quota|RESOURCE_EXHAUSTED|503|overloaded/i.test(msg)) throw e; }
+      // busy, slow or missing model → try the next one; anything else (App Check, key) is not fixed by switching
+      if(!/not found|404|not supported|unsupported|429|quota|RESOURCE_EXHAUSTED|500|502|503|504|overloaded|high demand|INTERNAL|UNAVAILABLE|timeout|timed out|abort|deadline/i.test(msg)) throw e; }
   }
   throw last;
 }
