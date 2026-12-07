@@ -551,7 +551,11 @@ function ask(msg){return new Promise(res=>{const w=document.createElement("div")
   w.addEventListener("click",e=>{const v=e.target.dataset&&e.target.dataset.v;if(v!==undefined){w.remove();res(v==="1");}});document.body.appendChild(w);});}
 
 /* ---------- export ---------- */
-const COLS=["First Name","Last Name","Email","Phone Number","Mobile Phone Number","Job Title","Company Name","Company Domain Name","Website URL","Street Address","City","Country/Region","Contact Owner","Card Source","HubSpot Check","Check Notes","Added On","Imported To HubSpot On"];
+const COLS=["First Name","Last Name","Email","Phone Number","Mobile Phone Number","Job Title","Company Name","Company Domain Name","Website URL","Street Address","City","Country/Region","Contact Owner","Card Source","HubSpot Check","Check Notes","Added By","Added Date","Added Time","Imported By","Imported Date","Imported Time"];
+// date / time in their own columns so Excel can filter by day and by person
+const ymd=v=>{ if(!v) return ""; const d=new Date(v); if(isNaN(d)) return ""; const p=n=>String(n).padStart(2,"0"); return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); };
+const hm=v=>{ if(!v) return ""; const d=new Date(v); if(isNaN(d)) return ""; const p=n=>String(n).padStart(2,"0"); return p(d.getHours())+":"+p(d.getMinutes()); };
+const who=(name,email)=>email||name||"";
 const csvCell=v=>{v=(v==null?"":String(v));return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
 async function doExport(){
   const list=sorted().filter(c=>inFilter(c.data)&&c.data.evaOk);
@@ -563,10 +567,16 @@ async function doExport(){
     if(!f.email) hs.push("NO EMAIL - contact may be duplicated"); if(!domainOf(f)) hs.push("NO DOMAIN - company may be duplicated"); if(hs.length) risky++;
     if(!f.email)notes.push("no email"); if(!f.firstName&&!f.lastName)notes.push("no name"); if(!f.company)notes.push("no company");
     if(f.email&&dups[f.email.toLowerCase()]>1)notes.push("duplicate email"); if(f.exported)notes.push("already exported "+String(f.exportedAt||"").slice(0,10));
-    rows.push([f.firstName,f.lastName,f.email,f.phone,f.mobile,f.jobTitle,f.company,domainOf(f),f.website,f.address,f.city,f.country||$("#s-country").value.trim(),owner,f.source,hs.length?"SEARCH HUBSPOT FIRST: "+hs.join("; "):"OK",notes.join("; "),fmt(f.at),f.exportedAt?fmt(f.exportedAt):""]); });
+    rows.push([f.firstName,f.lastName,f.email,f.phone,f.mobile,f.jobTitle,f.company,domainOf(f),f.website,f.address,f.city,f.country||$("#s-country").value.trim(),owner,f.source,hs.length?"SEARCH HUBSPOT FIRST: "+hs.join("; "):"OK",notes.join("; "),who(f.by,f.byEmail),ymd(f.at),hm(f.at),f.exported?who("",f.exportedBy):"",f.exported?ymd(f.exportedAt):"",f.exported?hm(f.exportedAt):""]); });
   const fmtSel=($("#fmt")&&$("#fmt").value)||"csv";
   if(fmtSel==="xlsx"&&window.XLSX){
-    const wb=XLSX.utils.book_new(), ws=XLSX.utils.aoa_to_sheet(rows); ws["!cols"]=COLS.map(h=>({wch:Math.min(40,Math.max(12,h.length+4))}));
+    const di=[COLS.indexOf("Added Date"),COLS.indexOf("Imported Date")];
+    const wb=XLSX.utils.book_new(), ws=XLSX.utils.aoa_to_sheet(rows);
+    // real Excel dates (serial numbers) so the filter groups by year / month / day
+    rows.forEach((r,i)=>{ if(!i) return; di.forEach(k=>{ const v=r[k]; if(!v) return; const [y,m,dd]=v.split("-").map(Number);
+      ws[XLSX.utils.encode_cell({r:i,c:k})]={t:"n",v:(Date.UTC(y,m-1,dd)-Date.UTC(1899,11,30))/86400000,z:"yyyy-mm-dd"}; }); });
+    ws["!cols"]=COLS.map(h=>({wch:Math.min(40,Math.max(12,h.length+4))}));
+    ws["!autofilter"]={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length-1,c:COLS.length-1}})};
     XLSX.utils.book_append_sheet(wb,ws,"Kartvizit");
     const d=new Date(),p=n=>String(n).padStart(2,"0");
     XLSX.writeFile(wb,`hubspot_kartvizit_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.xlsx`);
