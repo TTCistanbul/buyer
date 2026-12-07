@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kartvizit → HubSpot | TTC Istanbul</title>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -51,6 +52,9 @@
   .badge.blue{background:var(--bluebg);color:var(--blue)}
   .badge.grey{background:#f3f4f6;color:#4b5563}
   .badge.dup{background:#fee2e2;color:#b91c1c}
+  .badge.today{background:#fef3c7;color:#92400e;font-weight:600}
+  .card.is-today{border-left:4px solid #f59e0b}
+  select{border:1px solid var(--line);border-radius:8px;padding:8px;font-size:14px;font-family:inherit;background:#fff}
   details summary{cursor:pointer;font-size:13px;color:var(--mute);margin-top:8px}
   .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
   .sticky{position:sticky;bottom:0;background:rgba(245,246,248,.96);padding:10px 0;border-top:1px solid var(--line)}
@@ -108,7 +112,7 @@
     </section>
 
     <div class="row filters" style="margin-bottom:12px" id="filters">
-      <button data-f="todo"></button><button data-f="approved"></button><button data-f="exported"></button><button data-f="all"></button>
+      <button data-f="today"></button><button data-f="todo"></button><button data-f="approved"></button><button data-f="exported"></button><button data-f="all"></button>
     </div>
 
     <div id="cards"></div>
@@ -117,7 +121,7 @@
     <div class="sticky">
       <div class="row" style="justify-content:space-between">
         <span class="count" id="count"></span>
-        <button class="btn" id="export"></button>
+        <span class="row"><select id="fmt"><option value="csv">CSV</option><option value="xlsx">Excel (.xlsx)</option></select><button class="btn" id="export"></button></span>
       </div>
       <div class="msg" id="g-msg"></div>
     </div>
@@ -130,7 +134,7 @@
     <div class="head">
       <div><strong class="cname"></strong><div class="meta"></div></div>
       <div class="row">
-        <span class="badge state"></span>
+        <span class="badge today" hidden></span><span class="badge state"></span>
         <label class="chk"><input type="checkbox" class="ok"> <span data-i="checked"></span></label>
         <label class="chk admin" hidden><input type="checkbox" class="appr"> <span data-i="approve"></span></label>
       </div>
@@ -170,9 +174,9 @@ const T = {
     rawHint:"Eksik bilgiyi buradan kopyalayıp yukarıdaki alanlara yapıştırabilirsiniz.",
     aiReading:"Gemini kartı okuyor…",noCard:"Fotoğrafta kart bulunamadı",dupSkipped:n=>`Bu kart zaten listede, tekrar eklenmedi (${n}).`,multiFound:(n,k)=>`Fotoğrafta ${n} kart bulundu, ${k} yeni kart eklendi.`,aiFallback:"Gemini kullanılamadı, basit OCR kullanıldı",loadingModel:"OCR modeli yükleniyor (ilk seferde biraz sürebilir)…",reading:"Metin okunuyor…",done:"",failed:"Okunamadı – bilgileri elle girin",waiting:"Sırada…",saving:"Kaydediliyor…",
     stNew:"Kontrol bekliyor",stChecked:"Eva onayı bekliyor",stApproved:"Onaylandı – aktarılabilir",stExported:"HubSpot'a aktarıldı",stDup:"Tekrar eden e-posta",
-    fTodo:"Bekleyenler",fApproved:"Onaylananlar",fExported:"Aktarılanlar",fAll:"Hepsi",
+    fToday:"Bugün",fTodo:"Bekleyenler",fApproved:"Onaylananlar",fExported:"Aktarılanlar",fAll:"Hepsi",bAddedToday:"🆕 Bugün eklendi",bExpToday:t=>`✓ Bugün HubSpot’a aktarıldı ${t}`,expMeta:(d,w)=>` · Aktarıldı: ${d}${w?" ("+w+")":""}`,
     count:(n,a)=>`Bu görünümde ${n} kart · ${a} onaylı`,
-    exportBtn:(n)=>`Onaylı kartları CSV indir (${n})`,noApproved:"İndirilecek onaylı kart yok. Eva'nın onaylaması gerekiyor.",
+    exportBtn:(n)=>`Onaylı kartları indir (${n})`,noApproved:"İndirilecek onaylı kart yok. Eva'nın onaylaması gerekiyor.",
     markExported:(n)=>`${n} kart HubSpot'a aktarıldı olarak işaretlensin mi? (HubSpot'a yüklediyseniz evet deyin)`,
     yes:"Evet",no:"Hayır",confirmDel:"Bu kart silinsin mi?",delNo:"Bu kartı sadece ekleyen kişi veya Eva silebilir.",
     nothing:"Bu görünümde kart yok.",added:(w,d)=>`${w} · ${d}`,saveErr:"Kaydedilemedi: ",
@@ -187,9 +191,9 @@ const T = {
     rawHint:"缺的資料可以從這裡複製，貼到上面的欄位。",
     aiReading:"Gemini 讀取名片中…",noCard:"照片裡找不到名片",dupSkipped:n=>`這張名片已經在名單裡，沒有重複新增（${n}）。`,multiFound:(n,k)=>`照片裡有 ${n} 張名片，新增了 ${k} 張。`,aiFallback:"Gemini 無法使用，改用基本辨識",loadingModel:"載入辨識模型中（第一次會比較久）…",reading:"辨識文字中…",done:"",failed:"無法辨識，請手動輸入",waiting:"排隊中…",saving:"儲存中…",
     stNew:"待同事檢查",stChecked:"待 Eva 確認",stApproved:"已確認，可匯出",stExported:"已匯入 HubSpot",stDup:"email 重複",
-    fTodo:"待處理",fApproved:"已確認",fExported:"已匯入",fAll:"全部",
+    fToday:"今天",fTodo:"待處理",fApproved:"已確認",fExported:"已匯入",fAll:"全部",bAddedToday:"🆕 今天新增",bExpToday:t=>`✓ 今天已匯入 HubSpot ${t}`,expMeta:(d,w)=>` · 匯入：${d}${w?"（"+w+"）":""}`,
     count:(n,a)=>`此檢視 ${n} 張 · 已確認 ${a} 張`,
-    exportBtn:(n)=>`下載已確認名片 CSV（${n}）`,noApproved:"沒有已確認的名片可下載，需要 Eva 先確認。",
+    exportBtn:(n)=>`下載已確認名片（${n}）`,noApproved:"沒有已確認的名片可下載，需要 Eva 先確認。",
     markExported:(n)=>`要把這 ${n} 張標記為「已匯入 HubSpot」嗎？（已經匯入 HubSpot 才按是）`,
     yes:"是",no:"否",confirmDel:"確定刪除這張名片？",delNo:"只有新增的人或 Eva 可以刪除。",
     nothing:"此檢視沒有名片。",added:(w,d)=>`${w} · ${d}`,saveErr:"儲存失敗：",
@@ -294,7 +298,10 @@ const CARDS=new Map();   // id -> {id, data, el, img, backImg, status, prog, rot
 let filter="todo";
 
 function stateOf(d){ if(d.exported) return "exported"; if(d.evaOk) return "approved"; if(d.staffOk) return "checked"; return "new"; }
+const dayKey=v=>{ if(!v) return ""; const d=new Date(v); return isNaN(d)?"":d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); };
+const isToday=v=>!!v&&dayKey(v)===dayKey(new Date());
 function inFilter(d){ const s=stateOf(d);
+  if(filter==="today") return isToday(d.at)||isToday(d.exportedAt);
   if(filter==="todo") return s==="new"||s==="checked"; if(filter==="approved") return s==="approved"; if(filter==="exported") return s==="exported"; return true; }
 
 function startList(){
@@ -479,8 +486,10 @@ function renderList(){
   const appr=list.filter(c=>c.data.evaOk).length;
   $("#count").textContent=T[lang].count(list.length,appr);
   const exportable=sorted().filter(c=>inFilter(c.data)&&c.data.evaOk);
+  const nT=[...CARDS.values()].filter(c=>isToday(c.data.at)||isToday(c.data.exportedAt)).length;
+  const tb=document.querySelector('#filters button[data-f="today"]'); if(tb) setTimeout(()=>{ tb.textContent=t("fToday")+(nT?` (${nT})`:""); });
   $("#export").textContent=T[lang].exportBtn(exportable.length);
-  document.querySelectorAll("#filters button").forEach(b=>{ b.textContent=t({todo:"fTodo",approved:"fApproved",exported:"fExported",all:"fAll"}[b.dataset.f]); b.classList.toggle("on",b.dataset.f===filter); });
+  document.querySelectorAll("#filters button").forEach(b=>{ b.textContent=t({today:"fToday",todo:"fTodo",approved:"fApproved",exported:"fExported",all:"fAll"}[b.dataset.f]); b.classList.toggle("on",b.dataset.f===filter); });
 }
 function build(c){
   const n=$("#tpl").content.firstElementChild.cloneNode(true); c.el=n;
@@ -525,6 +534,10 @@ function progress(c){ if(!c.el) return; const b=c.el.querySelector(".bar"); b.st
 function head(c){ if(!c.el) return; const d=c.data; const nm=[d.firstName,d.lastName].filter(Boolean).join(" ")||"—";
   c.el.querySelector(".cname").textContent=nm+(d.company?" · "+d.company:"");
   c.el.querySelector(".meta").textContent=T[lang].added(d.by||d.byEmail||"",fmt(d.at))+(d.source?" · "+d.source:"")+((!d.email||!domainOf(d))&&d.ocr==="done"?(lang==="tr"?" · ⚠ HubSpot'ta önce ara":" · ⚠ 匯入前先在 HubSpot 搜尋"):"");
+  if(d.exported&&d.exportedAt) c.el.querySelector(".meta").textContent+=T[lang].expMeta(fmt(d.exportedAt),d.exportedBy||"");
+  const tg=c.el.querySelector(".today"), et=isToday(d.exportedAt), at=isToday(d.at);
+  tg.hidden=!(et||at); tg.textContent=et?T[lang].bExpToday(new Date(d.exportedAt).toLocaleTimeString(lang==="tr"?"tr-TR":"zh-TW",{hour:"2-digit",minute:"2-digit"})):T[lang].bAddedToday;
+  c.el.classList.toggle("is-today",et||at);
   const b=c.el.querySelector(".state"); const s=stateOf(d); const dup=d.email&&!d.exported&&dupEmails()[d.email.toLowerCase()]>1;
   b.className="badge state"+(dup?" dup":{new:"",checked:" blue",approved:" ok",exported:" grey"}[s]);
   b.textContent=dup?t("stDup"):t({new:"stNew",checked:"stChecked",approved:"stApproved",exported:"stExported"}[s]); }
@@ -538,7 +551,7 @@ function ask(msg){return new Promise(res=>{const w=document.createElement("div")
   w.addEventListener("click",e=>{const v=e.target.dataset&&e.target.dataset.v;if(v!==undefined){w.remove();res(v==="1");}});document.body.appendChild(w);});}
 
 /* ---------- export ---------- */
-const COLS=["First Name","Last Name","Email","Phone Number","Mobile Phone Number","Job Title","Company Name","Company Domain Name","Website URL","Street Address","City","Country/Region","Contact Owner","Card Source","HubSpot Check","Check Notes"];
+const COLS=["First Name","Last Name","Email","Phone Number","Mobile Phone Number","Job Title","Company Name","Company Domain Name","Website URL","Street Address","City","Country/Region","Contact Owner","Card Source","HubSpot Check","Check Notes","Added On","Imported To HubSpot On"];
 const csvCell=v=>{v=(v==null?"":String(v));return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
 async function doExport(){
   const list=sorted().filter(c=>inFilter(c.data)&&c.data.evaOk);
@@ -550,11 +563,19 @@ async function doExport(){
     if(!f.email) hs.push("NO EMAIL - contact may be duplicated"); if(!domainOf(f)) hs.push("NO DOMAIN - company may be duplicated"); if(hs.length) risky++;
     if(!f.email)notes.push("no email"); if(!f.firstName&&!f.lastName)notes.push("no name"); if(!f.company)notes.push("no company");
     if(f.email&&dups[f.email.toLowerCase()]>1)notes.push("duplicate email"); if(f.exported)notes.push("already exported "+String(f.exportedAt||"").slice(0,10));
-    rows.push([f.firstName,f.lastName,f.email,f.phone,f.mobile,f.jobTitle,f.company,domainOf(f),f.website,f.address,f.city,f.country||$("#s-country").value.trim(),owner,f.source,hs.length?"SEARCH HUBSPOT FIRST: "+hs.join("; "):"OK",notes.join("; ")]); });
+    rows.push([f.firstName,f.lastName,f.email,f.phone,f.mobile,f.jobTitle,f.company,domainOf(f),f.website,f.address,f.city,f.country||$("#s-country").value.trim(),owner,f.source,hs.length?"SEARCH HUBSPOT FIRST: "+hs.join("; "):"OK",notes.join("; "),fmt(f.at),f.exportedAt?fmt(f.exportedAt):""]); });
+  const fmtSel=($("#fmt")&&$("#fmt").value)||"csv";
+  if(fmtSel==="xlsx"&&window.XLSX){
+    const wb=XLSX.utils.book_new(), ws=XLSX.utils.aoa_to_sheet(rows); ws["!cols"]=COLS.map(h=>({wch:Math.min(40,Math.max(12,h.length+4))}));
+    XLSX.utils.book_append_sheet(wb,ws,"Kartvizit");
+    const d=new Date(),p=n=>String(n).padStart(2,"0");
+    XLSX.writeFile(wb,`hubspot_kartvizit_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.xlsx`);
+  } else {
   const csv="﻿"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n");
   const d=new Date(),p=n=>String(n).padStart(2,"0");
   const name=`hubspot_kartvizit_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.csv`;
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
+  }
   $("#g-msg").textContent=risky?T_[lang].hsRisky(risky):"";
   const fresh=list.filter(c=>!c.data.exported);
   if(fresh.length&&await ask(T[lang].markExported(fresh.length))){
@@ -573,7 +594,7 @@ function applyLang(){
   renderList();
 }
 function bindSetting(id,k){const el=$(id);try{const v=localStorage.getItem(k);if(v!==null)el.value=v;}catch(e){}el.addEventListener("input",()=>{try{localStorage.setItem(k,el.value)}catch(e){}});}
-bindSetting("#s-owner","ttcOwner"); bindSetting("#s-source","ttcSource"); bindSetting("#s-country","ttcCountry");
+bindSetting("#s-owner","ttcOwner"); try{ const fv=localStorage.getItem("ttcFmt"); if(fv) $("#fmt").value=fv; }catch(e){} $("#fmt").addEventListener("change",()=>{ try{localStorage.setItem("ttcFmt",$("#fmt").value)}catch(e){} }); bindSetting("#s-source","ttcSource"); bindSetting("#s-country","ttcCountry");
 const drop=$("#drop"), file=$("#file");
 drop.addEventListener("click",e=>{ if(e.target.id!=="file-back") file.click(); });
 file.addEventListener("change",()=>{ addFiles([...file.files]); file.value=""; });
