@@ -1174,15 +1174,16 @@ async function saveHubSpot(list,owner,show,statusEl,ownerEl){
   // HubSpot finds duplicates only by Email (contacts) and Company Domain Name (companies); rows without them need a manual search first.
   let risky=0;
   const rows=[head,...list.map(x=>{ x=fixUrlCompany(x); const dom=domainOf(x), hs=[];
-    if(!x.email) hs.push('NO EMAIL - contact may be duplicated'); if(!dom) hs.push('NO DOMAIN - company may be duplicated'); if(hs.length) risky++;
+    // Companies are matched by domain (website), so a row with a website simply updates the existing company. Only rows without any website need care.
+    if(!dom) hs.push('NO WEBSITE - company may be created twice'); else if(!x.email&&x.contact) hs.push('no email - this person may be added again'); if(!dom) risky++;
     const n=String(x.contact||'').trim().split(/\s+/).filter(Boolean); const last=n.length>1?n.pop():''; const first=n.join(' ');
     const notes=[]; if(!x.contact) notes.push('no name'); if(!x.email) notes.push('no email'); if(!x.title) notes.push('no job title'); if(!x.city) notes.push('no city'); if(!x.grade) notes.push('not graded');
-    return [first,last,x.email,x.phone,x.mobile||'',x.title||'',x.company,domainOf(x),x.web,x.address||'',x.city||'',(!x.country||isTR(x.country))?'Turkey':x.country,owner,x.source,x.industry||'',x.btype||'',show,GRADE_EN[x.grade]||x.grade||'',(x.tb||[]).join(', '),x.origin==='scan'?'List scan':'Found by office',hs.length?'SEARCH HUBSPOT FIRST: '+hs.join('; '):'OK',notes.join('; ')];
+    return [first,last,x.email,x.phone,x.mobile||'',x.title||'',x.company,domainOf(x),x.web,x.address||'',x.city||'',(!x.country||isTR(x.country))?'Turkey':x.country,owner,x.source,x.industry||'',x.btype||'',show,GRADE_EN[x.grade]||x.grade||'',(x.tb||[]).join(', '),x.origin==='scan'?'List scan':'Found by office',hs.length?hs.join('; '):'OK',notes.join('; ')];
   })];
   const csv='﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
   const name=('hubspot_'+(show||'list')).replace(/[^\w\-]+/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.csv';
   if(!downloads){ statusEl.textContent=T('Bu görünümde indirme yapılamıyor','Downloads unavailable here'); return; }
-  try{ await downloads.save({filename:name,data:new Blob([csv],{type:'text/csv;charset=utf-8'})}); statusEl.textContent=T(`İndirildi: ${name} (${list.length} firma)`,`Saved: ${name} (${list.length} companies)`)+(how==='ai'?T(' · sektör ve firma tipi: yapay zekâ (kontrol et)',' · industry and business type: AI (please check)'):T(' · sektör: Tayvan fuarına göre (yapay zekâ çalışmadı)',' · industry: from the Taiwan show (AI did not run)'))+(risky?T(` · ⚠ ${risky} satırda e-posta veya alan adı yok: HubSpot bunların tekrar olup olmadığını anlayamaz. Yüklemeden önce bu firmaları HubSpot'ta ara (“HubSpot Check” sütunu).`,` · ⚠ ${risky} rows have no email or domain, so HubSpot cannot spot duplicates. Search these companies in HubSpot before importing (“HubSpot Check” column).`):''); }
+  try{ await downloads.save({filename:name,data:new Blob([csv],{type:'text/csv;charset=utf-8'})}); statusEl.textContent=T(`İndirildi: ${name} (${list.length} firma)`,`Saved: ${name} (${list.length} companies)`)+(how==='ai'?T(' · sektör ve firma tipi: yapay zekâ (kontrol et)',' · industry and business type: AI (please check)'):T(' · sektör: Tayvan fuarına göre (yapay zekâ çalışmadı)',' · industry: from the Taiwan show (AI did not run)'))+(risky?T(` · ⚠ ${risky} firmanın web sitesi yok; HubSpot bunları ikinci kez oluşturabilir (“HubSpot Check” sütunu).`,` · ⚠ ${risky} companies have no website; HubSpot may create them twice (“HubSpot Check” column).`):''); }
   catch(e){ statusEl.textContent=T('İndirme iptal edildi','Download not saved'); }
 }
 $('#b-share').addEventListener('click',()=>{
