@@ -390,7 +390,7 @@ Tayvan Ticaret Merkezi İstanbul (TAITRA)
 </section>
 </div>
 
-<script type="module" src="cardreader.js?v=2026120102"></script>
+<script type="module" src="cardreader.js?v=2026120801"></script>
 <script>
 const $=s=>document.querySelector(s);
 /* ===== Language (TR / EN): one language at a time, remembered on this browser ===== */
@@ -1155,22 +1155,34 @@ const domainOf=x=>{ const w=String(x.web||'').replace(/^https?:\/\//i,'').replac
 const csvCell=v=>{ v=v==null?'':String(v); return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
 // HubSpot CSV builder for the graded list on tab 3. Grade is always in English for HubSpot.
 const GRADE_EN={HIGH:'High',MEDIUM:'Medium',NORMAL:'Normal',IMPORTER:'Importer',MAKER:'Maker buyer',PARTNER:'Partner',CHECK:'Check',EXCLUDE:'Exclude'};
+// Without AI: the Taiwan show gives the industry, words in the company text give the business type.
+const SHOW_INDUSTRY={'TIMTOS':'工具機暨零組件','TAIPEI AMPA':'汽車零配件','TAIPEI CYCLE':'自行車/電動腳踏車及零配件','MEDICAL TAIWAN':'醫療器材','TaiSPO':'體育用品','COMPUTEX':'資通與視聽產品','TAITRONICS':'電子零組件','Energy Taiwan':'太陽能電池及模組','FOOD TAIPEI':'食品','TADTE':'航太'};
+function ruleClass(x,show){ const t=fold([x.company,x.info].join(' '));
+  const bt=/ithalat|ithal\b|import/.test(t)?'Importer':/distrib|bayi|yetkili satici/.test(t)?'Distributor':/toptan|wholesale/.test(t)?'Wholesaler':/temsilci|acente|agent/.test(t)?'Agent':/dernek|odasi|birligi|association|chamber/.test(t)?'Trade Organization':/uretim|imalat|fabrika|manufactur|factory/.test(t)?'Manufacturer':/magaza|perakende|retail/.test(t)?'Retailer':'';
+  return {industry:SHOW_INDUSTRY[kwKey(show||'')]||'',businessType:bt}; }
 async function saveHubSpot(list,owner,show,statusEl,ownerEl){
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(owner)){ statusEl.textContent=T('Contact Owner olarak kendi e-postanı yaz','Type your own email as Contact Owner'); ownerEl.focus(); return; }
   if(!list.length){ statusEl.textContent=T('İndirilecek firma yok; önce firmaları işaretle','No companies to download; tick some first'); return; }
-  const head=['First Name','Last Name','Email','Phone Number','Mobile Phone Number','Job Title','Company Name','Company Domain Name','Website URL','Street Address','City','Country/Region','Contact Owner','Card Source','Taiwan Show','Grade','Taiwanese Brands','Lead Origin','HubSpot Check','Check Notes'];
+  // TAITRA HubSpot properties: Company Industry (tt_company_industry) and Business Type (tt_business_type), sorted by Gemini; rules if Gemini is unavailable.
+  let cls=list.map(x=>ruleClass(x,show)), how='rules';
+  if(window.CardReader&&window.CardReader.classify){ try{ statusEl.textContent=T(`Yapay zekâ ${list.length} firmanın sektörünü seçiyor…`,`AI is choosing the industry of ${list.length} companies…`);
+      const ai=await window.CardReader.classify(list.map(x=>({company:x.company,info:x.info,web:x.web,show})),{show,onProgress:(i,n)=>{ statusEl.textContent=T(`Yapay zekâ sektör seçiyor… ${i}/${n}`,`AI is choosing industries… ${i}/${n}`); }});
+      cls=cls.map((r,i)=>({industry:ai[i].industry||r.industry,businessType:ai[i].businessType||r.businessType})); how='ai'; }
+    catch(e){ how='rules'; } }
+  list=list.map((x,i)=>({...x,industry:cls[i].industry,btype:cls[i].businessType}));
+  const head=['First Name','Last Name','Email','Phone Number','Mobile Phone Number','Job Title','Company Name','Company Domain Name','Website URL','Street Address','City','Country/Region','Contact Owner','Contact Source','Company Industry','Business Type','Taiwan Show','Grade','Taiwanese Brands','Lead Origin','HubSpot Check','Check Notes'];
   // HubSpot finds duplicates only by Email (contacts) and Company Domain Name (companies); rows without them need a manual search first.
   let risky=0;
   const rows=[head,...list.map(x=>{ x=fixUrlCompany(x); const dom=domainOf(x), hs=[];
     if(!x.email) hs.push('NO EMAIL - contact may be duplicated'); if(!dom) hs.push('NO DOMAIN - company may be duplicated'); if(hs.length) risky++;
     const n=String(x.contact||'').trim().split(/\s+/).filter(Boolean); const last=n.length>1?n.pop():''; const first=n.join(' ');
     const notes=[]; if(!x.contact) notes.push('no name'); if(!x.email) notes.push('no email'); if(!x.title) notes.push('no job title'); if(!x.city) notes.push('no city'); if(!x.grade) notes.push('not graded');
-    return [first,last,x.email,x.phone,x.mobile||'',x.title||'',x.company,domainOf(x),x.web,x.address||'',x.city||'',(!x.country||isTR(x.country))?'Turkey':x.country,owner,x.source,show,GRADE_EN[x.grade]||x.grade||'',(x.tb||[]).join(', '),x.origin==='scan'?'List scan':'Found by office',hs.length?'SEARCH HUBSPOT FIRST: '+hs.join('; '):'OK',notes.join('; ')];
+    return [first,last,x.email,x.phone,x.mobile||'',x.title||'',x.company,domainOf(x),x.web,x.address||'',x.city||'',(!x.country||isTR(x.country))?'Turkey':x.country,owner,x.source,x.industry||'',x.btype||'',show,GRADE_EN[x.grade]||x.grade||'',(x.tb||[]).join(', '),x.origin==='scan'?'List scan':'Found by office',hs.length?'SEARCH HUBSPOT FIRST: '+hs.join('; '):'OK',notes.join('; ')];
   })];
   const csv='﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
   const name=('hubspot_'+(show||'list')).replace(/[^\w\-]+/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.csv';
   if(!downloads){ statusEl.textContent=T('Bu görünümde indirme yapılamıyor','Downloads unavailable here'); return; }
-  try{ await downloads.save({filename:name,data:new Blob([csv],{type:'text/csv;charset=utf-8'})}); statusEl.textContent=T(`İndirildi: ${name} (${list.length} firma)`,`Saved: ${name} (${list.length} companies)`)+(risky?T(` · ⚠ ${risky} satırda e-posta veya alan adı yok: HubSpot bunların tekrar olup olmadığını anlayamaz. Yüklemeden önce bu firmaları HubSpot'ta ara (“HubSpot Check” sütunu).`,` · ⚠ ${risky} rows have no email or domain, so HubSpot cannot spot duplicates. Search these companies in HubSpot before importing (“HubSpot Check” column).`):''); }
+  try{ await downloads.save({filename:name,data:new Blob([csv],{type:'text/csv;charset=utf-8'})}); statusEl.textContent=T(`İndirildi: ${name} (${list.length} firma)`,`Saved: ${name} (${list.length} companies)`)+(how==='ai'?T(' · sektör ve firma tipi: yapay zekâ (kontrol et)',' · industry and business type: AI (please check)'):T(' · sektör: Tayvan fuarına göre (yapay zekâ çalışmadı)',' · industry: from the Taiwan show (AI did not run)'))+(risky?T(` · ⚠ ${risky} satırda e-posta veya alan adı yok: HubSpot bunların tekrar olup olmadığını anlayamaz. Yüklemeden önce bu firmaları HubSpot'ta ara (“HubSpot Check” sütunu).`,` · ⚠ ${risky} rows have no email or domain, so HubSpot cannot spot duplicates. Search these companies in HubSpot before importing (“HubSpot Check” column).`):''); }
   catch(e){ statusEl.textContent=T('İndirme iptal edildi','Download not saved'); }
 }
 $('#b-share').addEventListener('click',()=>{
@@ -1193,7 +1205,7 @@ $('#b-share').addEventListener('click',()=>{
 $('#b-hs').addEventListener('click',()=>{
   const g=(r,k)=>B.map[k]==null?'':String(r[B.map[k]]||'').trim();
   const list=sortedIdx().filter(i=>B.tick&&B.tick[i]&&B.results[i]).map(i=>{ const r=B.rows[i], x=B.results[i];
-    return {company:g(r,'company'),contact:g(r,'contact'),title:g(r,'title'),email:g(r,'email'),phone:g(r,'phone'),mobile:g(r,'mobile'),address:g(r,'address'),web:g(r,'web'),city:g(r,'city'),country:g(r,'country'),grade:x.priority,tb:x.taiwan_brands||[],source:g(r,'source')||$('#b-src').value.trim(),origin:B.local?'manual':'scan'}; });
+    return {company:g(r,'company'),contact:g(r,'contact'),title:g(r,'title'),email:g(r,'email'),phone:g(r,'phone'),mobile:g(r,'mobile'),address:g(r,'address'),web:g(r,'web'),city:g(r,'city'),country:g(r,'country'),grade:x.priority,tb:x.taiwan_brands||[],source:g(r,'source')||$('#b-src').value.trim(),info:g(r,'info'),origin:B.local?'manual':'scan'}; });
   saveHubSpot(list,$('#b-owner').value.trim(),$('#b-show').value.split(' — ')[0]||'',$('#b-status'),$('#b-owner'));
 });
 

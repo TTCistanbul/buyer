@@ -123,5 +123,37 @@ async function fileToJpeg(file,maxSide=1600,q=.8){
   const ctx=cv.getContext("2d"); ctx.fillStyle="#fff"; ctx.fillRect(0,0,cv.width,cv.height); ctx.drawImage(im,0,0,cv.width,cv.height);
   URL.revokeObjectURL(url); return cv.toDataURL("image/jpeg",q);
 }
-window.CardReader={read,fixCard,normPhone,fileToJpeg,init};
+
+/* ---------- HubSpot classification (TAITRA properties tt_company_industry, tt_business_type) ---------- */
+// Values are the HubSpot internal values of the enumeration options (checked in HubSpot, Dec 2026).
+const HS_INDUSTRY={"電子零組件": "Electronic Components", "電子零組件_積體電路": "Electronic Components > Integrated Circuits", "電子零組件_印刷電路": "Electronic Components > Printed Circuit Boards", "電子零組件_發光二極體(LED)": "Electronic Components > LEDs", "資通與視聽產品": "ICT and Audio-Visual Products", "資通與視聽產品_電腦及其附屬單元": "ICT and Audio-Visual Products > Computers and Peripheral Units", "資通與視聽產品_電腦零配件": "ICT and Audio-Visual Products > Computer Parts and Accessories", "資通與視聽產品_交換器及路由器": "ICT and Audio-Visual Products > Switches and Routers", "資通與視聽產品_儲存媒體": "ICT and Audio-Visual Products > Storage Media", "基本金屬及其製品": "Base Metals and Articles", "基本金屬及其製品_鋼鐵": "Base Metals and Articles > Iron and Steel", "基本金屬及其製品_扣件": "Base Metals and Articles > Fasteners", "基本金屬及其製品_手工具": "Base Metals and Articles > Hand Tools", "機械": "Machinery", "機械_半導體設備": "Machinery > Semiconductor Equipment", "機械_工具機": "Machinery > Machine Tools", "機械_軸承、齒輪、滾珠螺桿": "Machinery > Bearings, Gears and Ball Screws", "機械_工具機零組件": "Machinery > Machine Tool Components", "機械_橡塑膠機械": "Machinery > Rubber and Plastics Machinery", "機械_紡織用機械": "Machinery > Textile Machinery", "機械_木工機械": "Machinery > Woodworking Machinery", "機械_食品包裝與加工機": "Machinery > Food Packaging and Processing Machinery", "橡塑膠及其製品": "Rubber, Plastics and Articles", "化學品": "Chemicals", "化學品_有機化學品": "Chemicals > Organic Chemicals", "礦產品": "Mineral Products", "礦產品_石油煉製品": "Mineral Products > Refined Petroleum Products", "電機產品": "Electrical Products", "光學及精密儀器": "Optical and Precision Instruments", "運輸工具": "Transportation Equipment", "汽車零配件": "Auto Parts and Accessories", "自行車/電動腳踏車及零配件": "Bicycles/E-Bikes and Parts", "船舶": "Ships and Vessels", "紡織品": "Textiles", "醫療器材": "Medical Devices", "體育用品": "Sporting Goods", "縫紉及製鞋機械": "Sewing and Footwear Machinery", "機車及零件": "Motorcycles and Parts", "太陽能電池及模組": "Solar Cells and Modules", "工具機暨零組件": "Machine Tools and Components", "航太": "Aerospace", "石化": "Petrochemicals", "玩具": "Toys", "水五金": "Plumbing Hardware", "隱形眼鏡": "Contact Lenses", "血糖監控(含糖尿病試紙)": "Blood Glucose Monitoring", "行動輔具": "Mobility Aids", "美妝": "Beauty and Cosmetics", "蘭花": "Orchids", "食品": "Food Products"};
+const HS_BTYPE=["Importer", "Exporter", "Manufacturer", "Distributor", "Wholesaler", "Retailer", "Agent", "Service Company", "Trade Organization", "Government", "Others"];
+const CLS_PROMPT=`You sort Turkish companies for a CRM. For each company you get its name, what it does (if known), its website and the Taiwan trade show it was found for.
+Choose:
+- industry = the ONE option that best describes what the company makes, sells or imports. Prefer the most specific option (e.g. "Machinery > Machine Tools" over "Machinery") only when the text clearly supports it. The Taiwan show is a hint, not a rule: a food company found on a machine-tool list is still Food Products. If nothing fits or there is too little information, use "".
+- businessType = what the company is: Importer, Distributor, Wholesaler, Retailer, Agent, Manufacturer, Exporter, Service Company, Trade Organization (associations, chambers), Government, Others. Turkish hints: ithalat/ithalatçı = Importer; distribütör/yetkili satıcı/bayi = Distributor; toptan = Wholesaler; mağaza/perakende = Retailer; temsilci/acente = Agent; üretim/imalat/fabrika/sanayi = Manufacturer; ihracat only = Exporter. If unclear, use "".
+Never invent facts. Answer for every row, using its i.`;
+async function classify(items,opts={}){
+  const {ai,getGenerativeModel}=await init();
+  const keys=Object.keys(HS_INDUSTRY), labels=keys.map(k=>HS_INDUSTRY[k]);
+  const schema={type:"object",properties:{rows:{type:"array",items:{type:"object",properties:{i:{type:"integer"},industry:{type:"string",enum:[...labels,""]},businessType:{type:"string",enum:[...HS_BTYPE,""]}},required:["i","industry","businessType"]}}},required:["rows"]};
+  const out=items.map(()=>({industry:"",businessType:""}));
+  for(let s=0;s<items.length;s+=40){
+    const chunk=items.slice(s,s+40).map((x,j)=>({i:s+j,name:x.company||"",does:String(x.info||"").slice(0,300),web:x.web||"",show:x.show||opts.show||""}));
+    if(opts.onProgress) opts.onProgress(s,items.length);
+    let last, done=false;
+    for(const m of GEMINI_MODELS){
+      try{
+        const model=getGenerativeModel(ai,{model:m,generationConfig:{responseMimeType:"application/json",responseJsonSchema:schema,temperature:0}},{timeout:PER_MODEL_MS*2});
+        const res=await model.generateContent([{text:CLS_PROMPT+"\n\nCompanies (JSON):\n"+JSON.stringify(chunk)}]);
+        for(const r of (JSON.parse(res.response.text()).rows||[])){ if(r.i>=s&&r.i<s+chunk.length){ const k=keys[labels.indexOf(r.industry)]; out[r.i]={industry:k||"",businessType:HS_BTYPE.includes(r.businessType)?r.businessType:""}; } }
+        done=true; break;
+      }catch(e){ last=e; const msg=String(e&&e.message||e);
+        if(!/not found|404|not supported|unsupported|429|quota|RESOURCE_EXHAUSTED|500|502|503|504|overloaded|high demand|INTERNAL|UNAVAILABLE|timeout|timed out|abort|deadline/i.test(msg)) throw e; }
+    }
+    if(!done) throw last;
+  }
+  return out;
+}
+window.CardReader={read,fixCard,normPhone,fileToJpeg,init,classify,HS_INDUSTRY,HS_BTYPE};
 window.dispatchEvent(new Event("cardreader-ready"));
