@@ -810,6 +810,9 @@ function gradeByRules(company,info,tb,repr,show,ids){
     const other=o?srcList(o).filter(s=>fold(s)!==fold(src)):[];
     if(other.length){ const p=Math.min(other.length,3)*2; score+=p; tr.push(`${other.length} başka listede de var: ${other.join(', ')} (+${p})`); en.push(`Also on ${other.length} other list${other.length>1?'s':''}: ${other.join(', ')} (+${p})`); }
     else if(o){ tr.push('Zaten ortak listede'); en.push('Already in the shared list'); } }
+  // 5b) grading the shared list itself: the row already carries all its lists
+  if(B.local&&ids&&ids.src){ const ls=[...new Set(String(ids.src).split(SEP).map(x=>srcBase(x)).filter(Boolean))];
+    if(ls.length>1){ const p=Math.min(ls.length-1,3)*2; score+=p; tr.push(`${ls.length} listede var: ${ls.join(', ')} (+${p})`); en.push(`On ${ls.length} lists: ${ls.join(', ')} (+${p})`); } }
   const priority=score>=8?'HIGH':score>=5?'MEDIUM':score>=3?'NORMAL':'CHECK';
   if(!tr.length){ tr.push('Bilgi yetersiz; kontrol et'); en.push('Not enough information; check'); }
   return {priority,score,reason_tr:tr.join(' · '),reason_en:en.join(' · ')};
