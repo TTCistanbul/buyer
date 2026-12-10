@@ -512,7 +512,7 @@ function build(c){
   n.querySelector(".ok").addEventListener("change",e=>{ const p={staffOk:e.target.checked,staffBy:USER.email}; if(e.target.checked&&c.data.returned) p.returned=false; saveFields(c,p,true); renderList(); });
   n.querySelector(".retbtn").addEventListener("click",()=>returnCard(c));
   const ap=n.querySelector(".appr"); n.querySelector(".chk.admin").hidden=!isAdmin();
-  ap.addEventListener("change",e=>{ saveFields(c,{evaOk:e.target.checked,evaAt:new Date().toISOString()},true); renderList(); });
+  ap.addEventListener("change",e=>{ const p={evaOk:e.target.checked,evaAt:new Date().toISOString()}; if(e.target.checked&&c.data.returned) p.returned=false; saveFields(c,p,true); renderList(); });
   n.querySelector(".del").addEventListener("click",async()=>{
     if(!isAdmin()&&c.data.byEmail!==USER.email){ toast(t("delNo")); return; }
     if(!(await ask(t("confirmDel")))) return;
