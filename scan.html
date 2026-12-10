@@ -566,6 +566,21 @@ function ask(msg){return new Promise(res=>{const w=document.createElement("div")
   w.addEventListener("click",e=>{const v=e.target.dataset&&e.target.dataset.v;if(v!==undefined){w.remove();res(v==="1");}});document.body.appendChild(w);});}
 
 /* ---------- return to uploader ---------- */
+// One concrete Turkish line per reason, using what is (not) on the card
+function reasonTR(k,d,c){
+  const q=v=>"“"+v+"”", nm=[d.firstName,d.lastName].filter(Boolean).join(" "), dom=domainOf(d);
+  switch(k){
+    case "back": return "Sadece kartın ön yüzü yüklenmiş"+(!nm?" ve önde kişi adı yok":"")+". Kartın arka yüzünü çekip kartın altındaki “+ Arka yüz” düğmesiyle ekleyin; isim ve diğer bilgiler arkada olabilir.";
+    case "name": return (nm?"Ad soyad "+q(nm)+" kartla uyuşmuyor; karttaki gibi düzeltin.":"“Ad” ve “Soyad” alanları boş.")+(!nm&&(d.jobTitle||d.email)?" Ön yüzde sadece "+[d.jobTitle?q(d.jobTitle):"",d.email?q(d.email):""].filter(Boolean).join(" ve ")+" var.":"")+" İsim arkada yoksa firmayı ("+(d.phone||d.mobile||"karttaki numara")+") arayıp ilgili kişinin adını ve unvanını öğrenip yazın.";
+    case "email": return d.email?"E-posta "+q(d.email)+" kartla uyuşmuyor; harf harf kontrol edip düzeltin.":"“E-posta” alanı boş. Karttaki e-posta adresini yazın; kartta yoksa firmanın web sitesinden ("+(dom||"web sitesi")+") bulun.";
+    case "company": return d.company?"Firma adı "+q(d.company)+" eksik/hatalı; kartta veya web sitesinde yazan tam ticari unvanı yazın (ör. … San. ve Tic. A.Ş.).":"“Firma adı” alanı boş. Kartta veya web sitesinde yazan tam ticari unvanı yazın (ör. … San. ve Tic. A.Ş.).";
+    case "phone": return (!d.mobile&&!d.phone)?"“Cep telefonu” ve “Telefon” alanları boş. Karttaki numaraları yazın (5 ile başlayan cep → “Cep telefonu”, sabit hat → “Telefon”).":"Telefon numarası kartla uyuşmuyor; karttaki numarayı kontrol edip düzeltin.";
+    case "title": return "“Unvan” alanı boş. Kişinin unvanını karttaki gibi yazın; kartta yoksa ararken sorun.";
+    case "website": return "“Web sitesi” alanı boş."+(d.email&&!dom?" E-posta ücretsiz bir adres ("+d.email.split("@")[1]+"), firmanın web sitesini internetten bulup yazın.":" Kartta veya internette firmanın web sitesini bulup yazın.");
+    case "photo": return "Fotoğraf net değil, bazı bilgiler okunamıyor. Kartı düz, ışıklı bir yerde yeniden çekip yükleyin.";
+    case "source": return "“Kaynak / etkinlik” alanı boş. Kartı nerede aldığınızı yazın (ör. fuar adı ve yılı: Istanbul Hardware Fair 2026, ya da toplantı / ziyaret adı).";
+  } return "";
+}
 function missingOf(d,c){ const m=[]; if((!d.firstName&&!d.lastName||!d.email)&&!(c&&c.backSrc)) m.push("back"); if(!d.email) m.push("email"); if(!d.firstName&&!d.lastName) m.push("name"); if(!d.company) m.push("company");
   if(!d.mobile&&!d.phone) m.push("phone"); if(!d.jobTitle) m.push("title"); if(!domainOf(d)) m.push("website"); if(!d.source) m.push("source"); return m; }
 function returnCard(c){
@@ -580,11 +595,12 @@ function returnCard(c){
   w.addEventListener("click",async e=>{ const v=e.target.dataset&&e.target.dataset.v; if(v===undefined) return;
     if(v==="0"){ w.remove(); return; }
     const keys=[...w.querySelectorAll(".reasons input:checked")].map(i=>i.value);
-    const picked=keys.map(k=>T.tr.why[k]+" / "+T.zh.why[k]);
+    const lines=keys.map(k=>reasonTR(k,d,c));
     const note=w.querySelector("textarea").value.trim();
-    if(!picked.length&&!note){ w.querySelector(".msg").textContent=t("retNeed"); return; }
-    const txt=[...picked.map(x=>"• "+x),note?"• "+note:""].filter(Boolean).join("\n");
-    const mailTxt=[...keys.map(k=>"• "+T.tr.act[k]),note?"• "+note:""].filter(Boolean).join("\n");
+    if(!keys.length&&!note){ w.querySelector(".msg").textContent=t("retNeed"); return; }
+    // card note: same concrete Turkish lines (+ short Chinese label for Eva); e-mail: Turkish only
+    const txt=[...keys.map((k,i)=>"• "+lines[i]+"（"+T.zh.why[k]+"）"),note?"• "+note:""].filter(Boolean).join("\n");
+    const mailTxt=[...lines.map(x=>"• "+x),note?"• "+note:""].filter(Boolean).join("\n\n");
     w.remove();
     saveFields(c,{returned:true,returnNote:txt,returnedAt:new Date().toISOString(),returnedBy:USER.email,staffOk:false,evaOk:false},true); renderList();
     if(d.byEmail&&d.byEmail!==USER.email&&await ask(T[lang].retMailAsk(d.byEmail))){
