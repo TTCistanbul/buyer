@@ -50,7 +50,7 @@ function fixCard(r,defaultCountry){
   if(IST_DISTRICTS.includes(fc)||/^ist\.?$/.test(fc)||/istanbul/.test(fc)||(!o.city&&(/\bist\.?$/.test(fa)||/istanbul/.test(fa)))) o.city="İstanbul";
   const cc=CITIES.find(c=>fold(c)===fold(o.city)); if(cc) o.city=cc==="Gebze"?"Kocaeli":cc;
   // country: Türkiye / TURKIYE / Turkey -> the page default
-  if(/^(turkiye|turkey|tr)$/.test(fold(o.country))||(!o.country&&o.city)) o.country=defaultCountry||"Turkey";
+  if(/^(turkiye|turkey|tr)$/.test(fold(o.country))||(!o.country&&o.city)) o.country=defaultCountry||"Türkiye";
   o.raw=str(r.raw)?String(r.raw).trim():""; if(str(r.other)) o.raw=(o.raw?o.raw+"\n":"")+"[Not] "+str(r.other);
   return o;
 }

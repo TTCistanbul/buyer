@@ -101,7 +101,7 @@
     <section class="panel">
       <h2 data-i="settings"></h2>
       <div class="grid">
-        <div><label data-i="country"></label><input type="text" id="s-country" value="Turkey"></div>
+        <div><label data-i="country"></label><input type="text" id="s-country" value="Türkiye"></div>
         <div><label data-i="owner"></label><input type="email" id="s-owner" value="evatzeng@taitra.org.tw"></div>
       </div>
       <details id="bulksrc" hidden style="margin-top:10px"><summary data-i="bsTitle"></summary>
@@ -341,9 +341,11 @@ function startList(){
 
 let saveTimers={};
 function saveFields(c,patch,immediate){
+  if("company" in patch&&c.prevCompany==null) c.prevCompany=c.data.company||"";
   Object.assign(c.data,patch);
   const run=()=>{ const p={...patch,upAt:new Date().toISOString(),upEmail:USER.email};
-    db.collection("cards").doc(c.id).set(p,{merge:true}).then(()=>{$("#g-msg").textContent="";}).catch(e=>{$("#g-msg").textContent=t("saveErr")+(e.code||e.message);}); };
+    db.collection("cards").doc(c.id).set(p,{merge:true}).then(()=>{$("#g-msg").textContent="";}).catch(e=>{$("#g-msg").textContent=t("saveErr")+(e.code||e.message);});
+    if(c.data.evaOk&&!("evaOk" in patch)&&Object.keys(patch).some(k=>k in B_MAP)){ const old=c.prevCompany; c.prevCompany=null; syncBuyerEdit(c,patch,old).catch(e=>toast(t("bErr")+(e.code||e.message))); } else if("company" in patch) c.prevCompany=null; };
   if(immediate) return run();
   c.pending={...(c.pending||{}),...patch}; clearTimeout(saveTimers[c.id]);
   saveTimers[c.id]=setTimeout(()=>{ patch=c.pending; c.pending=null; run(); },700);
@@ -370,6 +372,33 @@ async function toBuyerList(d){
   if(!srcs.some(s=>bNorm(s)===bNorm(v.source))) add.source=[...srcs,v.source].join(BSEP).slice(0,1500);
   if(!Object.keys(add).length) return 'same';
   await ref.set({...add,upBy:who,upEmail:USER.email,upAt:now},{merge:true}); return 'merged';
+}
+// HubSpot wants "Turkey"; everywhere else we write "Türkiye"
+function hsCountry(v){ const s=String(v||"").trim(); return /^(t[uü]rk[iİı]ye|turkey|tr)$/i.test(s)?"Turkey":s; }
+// card field -> buyer field (an approved card's later edits are copied to the buyer list)
+const B_MAP={firstName:"contact",lastName:"contact",jobTitle:"title",email:"email",phone:"phone",mobile:"mobile",website:"web",address:"address",city:"city",country:"country",company:"company",source:"source"};
+async function syncBuyerEdit(c,patch,oldCompany){
+  const d=c.data, now=new Date().toISOString(), who=USER.displayName||USER.email, up={upBy:who,upEmail:USER.email,upAt:now};
+  const val={contact:[d.firstName,d.lastName].filter(Boolean).join(" "),title:d.jobTitle||"",email:d.email||"",phone:d.phone||"",mobile:d.mobile||"",web:d.website||"",address:d.address||"",city:d.city||"",country:d.country||"Türkiye"};
+  const fields=[...new Set(Object.keys(patch).map(k=>B_MAP[k]).filter(k=>k&&k!=="company"&&k!=="source"))];
+  const company=String(d.company||"").trim(); if(!company) return;
+  // company renamed: move the buyer row to the new name (merge into an existing row if there is one)
+  if(oldCompany!=null&&bId(oldCompany)!==bId(company)&&String(oldCompany).trim()){
+    const oref=db.collection("buyers").doc(bId(oldCompany)), os=await oref.get();
+    if(os.exists){ const nref=db.collection("buyers").doc(bId(company)), ns=await nref.get(), od=os.data();
+      if(ns.exists){ const nd=ns.data(), add={}; for(const k of Object.keys(od)) if(!/^(by|byEmail|at|upBy|upEmail|upAt|company|source)$/.test(k)&&od[k]&&!String(nd[k]||"").trim()) add[k]=od[k];
+        const srcs=[...new Set([...String(nd.source||"").split(BSEP),...String(od.source||"").split(BSEP)].map(x=>x.trim()).filter(Boolean))]; add.source=srcs.join(BSEP).slice(0,1500);
+        await nref.set({...add,...up},{merge:true}); }
+      else await nref.set({...od,company,...up});
+      await oref.delete(); }
+    else { await toBuyerList(d); return; }
+  } else if(oldCompany!=null&&String(oldCompany).trim()!==company){ await db.collection("buyers").doc(bId(company)).set({company,...up},{merge:true}); }
+  if("source" in patch) await toBuyerList(d);
+  if(!fields.length) return;
+  const ref=db.collection("buyers").doc(bId(company)), s=await ref.get();
+  if(!s.exists){ await toBuyerList(d); return; }
+  const set={}; for(const k of fields) if(val[k]) set[k]=String(val[k]).slice(0,300);
+  if(Object.keys(set).length) await ref.set({...set,...up},{merge:true});
 }
 async function approvedToBuyers(c){
   try{ const r=await toBuyerList(c.data); toast(t({new:"bNew",merged:"bMerged",same:"bSame",nocompany:"bNoCo"}[r])); }
@@ -469,7 +498,7 @@ async function runQueue(){
     if(window.CardReader){
       try{ c.status="ai"; paint(c);
         const back=job.side==="back", imgs=back?[c.frontSrc,c.backSrc].filter(Boolean):[c.frontSrc];
-        let found=await window.CardReader.read(imgs,{back,country:$("#s-country").value.trim()||"Turkey"});
+        let found=await window.CardReader.read(imgs,{back,country:$("#s-country").value.trim()||"Türkiye"});
         if(!found.length) throw new Error(t("noCard"));
         if(!back&&!job.single){
           const keep=[]; let dups=0;
@@ -690,7 +719,7 @@ async function doExport(){
     if(!f.email) hs.push("NO EMAIL - contact may be duplicated"); if(!domainOf(f)) hs.push("NO DOMAIN - company may be duplicated"); if(hs.length) risky++;
     if(!f.email)notes.push("no email"); if(!f.firstName&&!f.lastName)notes.push("no name"); if(!f.company)notes.push("no company");
     if(f.email&&dups[f.email.toLowerCase()]>1)notes.push("duplicate email"); if(f.exported)notes.push("already exported "+String(f.exportedAt||"").slice(0,10));
-    rows.push([f.firstName,f.lastName,f.email,f.phone,f.mobile,f.jobTitle,f.company,domainOf(f),f.website,f.address,f.city,f.country||$("#s-country").value.trim(),owner,f.source,hs.length?"SEARCH HUBSPOT FIRST: "+hs.join("; "):"OK",notes.join("; "),who(f.by,f.byEmail),ymd(f.at),hm(f.at),f.exported?who("",f.exportedBy):"",f.exported?ymd(f.exportedAt):"",f.exported?hm(f.exportedAt):""]); });
+    rows.push([f.firstName,f.lastName,f.email,f.phone,f.mobile,f.jobTitle,f.company,domainOf(f),f.website,f.address,f.city,hsCountry(f.country||$("#s-country").value.trim()),owner,f.source,hs.length?"SEARCH HUBSPOT FIRST: "+hs.join("; "):"OK",notes.join("; "),who(f.by,f.byEmail),ymd(f.at),hm(f.at),f.exported?who("",f.exportedBy):"",f.exported?ymd(f.exportedAt):"",f.exported?hm(f.exportedAt):""]); });
   const fmtSel=($("#fmt")&&$("#fmt").value)||"csv";
   if(fmtSel==="xlsx"&&window.XLSX){
     const di=[COLS.indexOf("Added Date"),COLS.indexOf("Imported Date")];
@@ -721,7 +750,7 @@ function applyLang(){
   renderList();
 }
 function bindSetting(id,k){const el=$(id);try{const v=localStorage.getItem(k);if(v!==null)el.value=v;}catch(e){}el.addEventListener("input",()=>{try{localStorage.setItem(k,el.value)}catch(e){}});}
-bindSetting("#s-owner","ttcOwner"); try{ const fv=localStorage.getItem("ttcFmt"); if(fv) $("#fmt").value=fv; }catch(e){} $("#fmt").addEventListener("change",()=>{ try{localStorage.setItem("ttcFmt",$("#fmt").value)}catch(e){} }); bindSetting("#s-source","ttcSource"); bindSetting("#s-country","ttcCountry");
+bindSetting("#s-owner","ttcOwner"); try{ const fv=localStorage.getItem("ttcFmt"); if(fv) $("#fmt").value=fv; }catch(e){} $("#fmt").addEventListener("change",()=>{ try{localStorage.setItem("ttcFmt",$("#fmt").value)}catch(e){} }); bindSetting("#s-source","ttcSource"); try{ if(/^(turkey|turkiye|türkiye)$/i.test(localStorage.getItem("ttcCountry")||"")) localStorage.setItem("ttcCountry","Türkiye"); }catch(e){} bindSetting("#s-country","ttcCountry");
 const drop=$("#drop"), file=$("#file");
 drop.addEventListener("click",e=>{ if(e.target.id!=="file-back") file.click(); });
 file.addEventListener("change",()=>{ addFiles([...file.files]); file.value=""; });
