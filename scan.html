@@ -183,7 +183,7 @@ const T = {
     rawHint:"Eksik bilgiyi buradan kopyalayıp yukarıdaki alanlara yapıştırabilirsiniz.",
     aiReading:"Gemini kartı okuyor…",noCard:"Fotoğrafta kart bulunamadı",dupSkipped:n=>`Bu kart zaten listede, tekrar eklenmedi (${n}).`,multiFound:(n,k)=>`Fotoğrafta ${n} kart bulundu, ${k} yeni kart eklendi.`,aiFallback:"Gemini kullanılamadı, basit OCR kullanıldı",loadingModel:"OCR modeli yükleniyor (ilk seferde biraz sürebilir)…",reading:"Metin okunuyor…",done:"",failed:"Okunamadı – bilgileri elle girin",waiting:"Sırada…",saving:"Kaydediliyor…",
     stNew:"Kontrol bekliyor",stChecked:"Eva onayı bekliyor",stApproved:"Onaylandı – aktarılabilir",stExported:"HubSpot'a aktarıldı",stDup:"Tekrar eden e-posta",
-    fToday:"Bugün",fReturned:"İade edilenler",retBtn:"↩ İade et",stReturned:"İade edildi – düzelt",retTitle:"Kartı yükleyene iade et",retPick:"Eksik / hatalı olanları işaretle:",retMore:"Not (isteğe bağlı)",retOk:"İade et",retCancel:"Vazgeç",retMailAsk:n=>`İade edildi. ${n} kişisine e-posta ile de haber verilsin mi?`,retBy:(w,d)=>`↩ İade eden: ${w} · ${d}`,retBanner:n=>`Size iade edilen ${n} kart var. Düzeltip “Kontrol ettim”i işaretleyin.`,retShow:"Göster",retNeed:"En az bir neden seçin veya not yazın.",retMailSubj:"Kartvizit iade edildi",retMailBody:(nm,why,url)=>`Merhaba,\n\nŞu kartvizit iade edildi: ${nm}\n\nDüzeltilmesi gerekenler:\n${why}\n\nLütfen düzeltip “Kontrol ettim”i işaretleyin:\n${url}\n\nTeşekkürler,\nEva`,why:{email:"E-posta yok / hatalı",name:"Ad soyad yok / hatalı",company:"Firma adı yok / hatalı",phone:"Telefon yok / hatalı",title:"Unvan yok",website:"Web sitesi / alan adı yok",photo:"Fotoğraf okunmuyor – yeniden çek",source:"Kaynak / etkinlik yok"},fTodo:"Bekleyenler",fApproved:"Onaylananlar",fExported:"Aktarılanlar",fAll:"Hepsi",bAddedToday:"🆕 Bugün eklendi",bExpToday:t=>`✓ Bugün HubSpot’a aktarıldı ${t}`,expMeta:(d,w)=>` · Aktarıldı: ${d}${w?" ("+w+")":""}`,
+    fToday:"Bugün",fReturned:"İade edilenler",retBtn:"↩ İade et",stReturned:"İade edildi – düzelt",retTitle:"Kartı yükleyene iade et",retPick:"Eksik / hatalı olanları işaretle:",retMore:"Not (isteğe bağlı)",retOk:"İade et",retCancel:"Vazgeç",retMailAsk:n=>`İade edildi. ${n} kişisine e-posta ile de haber verilsin mi?`,retBy:(w,d)=>`↩ İade eden: ${w} · ${d}`,retBanner:n=>`Size iade edilen ${n} kart var. Düzeltip “Kontrol ettim”i işaretleyin.`,retShow:"Göster",retNeed:"En az bir neden seçin veya not yazın.",retMailSubj:"Kartvizit iade edildi",retMailBody:(nm,why,url)=>`Merhaba,\n\nŞu kartvizit iade edildi: ${nm}\n\nDüzeltilmesi gerekenler:\n${why}\n\nLütfen düzeltip “Kontrol ettim”i işaretleyin:\n${url}\n\nTeşekkürler,\nEva`,why:{back:"Arka yüz eksik (isim/bilgi arkada olabilir)",email:"E-posta yok / hatalı",name:"Ad soyad yok / hatalı",company:"Firma adı yok / hatalı",phone:"Telefon yok / hatalı",title:"Unvan yok",website:"Web sitesi / alan adı yok",photo:"Fotoğraf okunmuyor – yeniden çek",source:"Kaynak / etkinlik yok"},act:{back:"Kartın arka yüzünü çekip kartın altındaki “+ Arka yüz” ile ekleyin; isim veya diğer bilgiler arkada olabilir.",email:"E-posta adresini karttan kontrol edip “E-posta” alanına doğru yazın.",name:"Kişinin adını ve soyadını yazın. Kartta isim yoksa (bölüm kartı) firmayı arayıp ilgili kişinin adını öğrenin.",company:"Firmanın tam ticari unvanını yazın (ör. … San. ve Tic. A.Ş.).",phone:"Telefon numarasını karttan kontrol edip yazın (cep → “Cep telefonu”, sabit hat → “Telefon”).",title:"Kişinin unvanını karttaki gibi yazın.",website:"Firmanın web sitesini yazın (www.… şeklinde).",photo:"Kartı düz ve ışıklı bir yerde yeniden çekip yükleyin.",source:"Kartı hangi fuarda / toplantıda aldığınızı “Kaynak / etkinlik” alanına yazın."},fTodo:"Bekleyenler",fApproved:"Onaylananlar",fExported:"Aktarılanlar",fAll:"Hepsi",bAddedToday:"🆕 Bugün eklendi",bExpToday:t=>`✓ Bugün HubSpot’a aktarıldı ${t}`,expMeta:(d,w)=>` · Aktarıldı: ${d}${w?" ("+w+")":""}`,
     count:(n,a)=>`Bu görünümde ${n} kart · ${a} onaylı`,
     exportBtn:(n)=>`Onaylı kartları indir (${n})`,noApproved:"İndirilecek onaylı kart yok. Eva'nın onaylaması gerekiyor.",
     markExported:(n)=>`${n} kart HubSpot'a aktarıldı olarak işaretlensin mi? (HubSpot'a yüklediyseniz evet deyin)`,
@@ -200,7 +200,7 @@ const T = {
     rawHint:"缺的資料可以從這裡複製，貼到上面的欄位。",
     aiReading:"Gemini 讀取名片中…",noCard:"照片裡找不到名片",dupSkipped:n=>`這張名片已經在名單裡，沒有重複新增（${n}）。`,multiFound:(n,k)=>`照片裡有 ${n} 張名片，新增了 ${k} 張。`,aiFallback:"Gemini 無法使用，改用基本辨識",loadingModel:"載入辨識模型中（第一次會比較久）…",reading:"辨識文字中…",done:"",failed:"無法辨識，請手動輸入",waiting:"排隊中…",saving:"儲存中…",
     stNew:"待同事檢查",stChecked:"待 Eva 確認",stApproved:"已確認，可匯出",stExported:"已匯入 HubSpot",stDup:"email 重複",
-    fToday:"今天",fReturned:"被退回",retBtn:"↩ 退回",stReturned:"已退回，請修正",retTitle:"退回給上傳的同事",retPick:"勾選缺漏或錯誤的項目：",retMore:"備註（可不填）",retOk:"退回",retCancel:"取消",retMailAsk:n=>`已退回。要不要也寄 email 通知 ${n}？`,retBy:(w,d)=>`↩ 退回者：${w} · ${d}`,retBanner:n=>`有 ${n} 張名片被退回給你，請修正後勾「已檢查」。`,retShow:"查看",retNeed:"請至少勾一個原因或寫備註。",retMailSubj:"Kartvizit iade edildi",retMailBody:(nm,why,url)=>`Merhaba,\n\nŞu kartvizit iade edildi: ${nm}\n\nDüzeltilmesi gerekenler:\n${why}\n\nLütfen düzeltip “Kontrol ettim”i işaretleyin:\n${url}\n\nTeşekkürler,\nEva`,why:{email:"沒有 email／錯誤",name:"沒有姓名／錯誤",company:"沒有公司名稱／錯誤",phone:"沒有電話／錯誤",title:"沒有職稱",website:"沒有網站／網域",photo:"照片看不清楚，請重拍",source:"沒有來源／活動"},fTodo:"待處理",fApproved:"已確認",fExported:"已匯入",fAll:"全部",bAddedToday:"🆕 今天新增",bExpToday:t=>`✓ 今天已匯入 HubSpot ${t}`,expMeta:(d,w)=>` · 匯入：${d}${w?"（"+w+"）":""}`,
+    fToday:"今天",fReturned:"被退回",retBtn:"↩ 退回",stReturned:"已退回，請修正",retTitle:"退回給上傳的同事",retPick:"勾選缺漏或錯誤的項目：",retMore:"備註（可不填）",retOk:"退回",retCancel:"取消",retMailAsk:n=>`已退回。要不要也寄 email 通知 ${n}？`,retBy:(w,d)=>`↩ 退回者：${w} · ${d}`,retBanner:n=>`有 ${n} 張名片被退回給你，請修正後勾「已檢查」。`,retShow:"查看",retNeed:"請至少勾一個原因或寫備註。",retMailSubj:"Kartvizit iade edildi",retMailBody:(nm,why,url)=>`Merhaba,\n\nŞu kartvizit iade edildi: ${nm}\n\nDüzeltilmesi gerekenler:\n${why}\n\nLütfen düzeltip “Kontrol ettim”i işaretleyin:\n${url}\n\nTeşekkürler,\nEva`,why:{back:"缺背面（姓名或資料可能在背面）",email:"沒有 email／錯誤",name:"沒有姓名／錯誤",company:"沒有公司名稱／錯誤",phone:"沒有電話／錯誤",title:"沒有職稱",website:"沒有網站／網域",photo:"照片看不清楚，請重拍",source:"沒有來源／活動"},fTodo:"待處理",fApproved:"已確認",fExported:"已匯入",fAll:"全部",bAddedToday:"🆕 今天新增",bExpToday:t=>`✓ 今天已匯入 HubSpot ${t}`,expMeta:(d,w)=>` · 匯入：${d}${w?"（"+w+"）":""}`,
     count:(n,a)=>`此檢視 ${n} 張 · 已確認 ${a} 張`,
     exportBtn:(n)=>`下載已確認名片（${n}）`,noApproved:"沒有已確認的名片可下載，需要 Eva 先確認。",
     markExported:(n)=>`要把這 ${n} 張標記為「已匯入 HubSpot」嗎？（已經匯入 HubSpot 才按是）`,
@@ -566,10 +566,10 @@ function ask(msg){return new Promise(res=>{const w=document.createElement("div")
   w.addEventListener("click",e=>{const v=e.target.dataset&&e.target.dataset.v;if(v!==undefined){w.remove();res(v==="1");}});document.body.appendChild(w);});}
 
 /* ---------- return to uploader ---------- */
-function missingOf(d){ const m=[]; if(!d.email) m.push("email"); if(!d.firstName&&!d.lastName) m.push("name"); if(!d.company) m.push("company");
+function missingOf(d,c){ const m=[]; if((!d.firstName&&!d.lastName||!d.email)&&!(c&&c.backSrc)) m.push("back"); if(!d.email) m.push("email"); if(!d.firstName&&!d.lastName) m.push("name"); if(!d.company) m.push("company");
   if(!d.mobile&&!d.phone) m.push("phone"); if(!d.jobTitle) m.push("title"); if(!domainOf(d)) m.push("website"); if(!d.source) m.push("source"); return m; }
 function returnCard(c){
-  const d=c.data, miss=missingOf(d), W=T[lang].why;
+  const d=c.data, miss=missingOf(d,c), W=T[lang].why;
   const w=document.createElement("div"); w.className="modal"; Object.assign(w.style,{position:"fixed",inset:"0",background:"rgba(0,0,0,.4)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:60,padding:"16px"});
   w.innerHTML=`<div style="background:#fff;border-radius:12px;padding:18px;max-width:420px;width:100%"><h3 style="margin:0 0 6px;font-size:16px"></h3><div class="hint who"></div><p style="margin:10px 0 4px;font-size:14px"></p><div class="reasons"></div><label style="margin-top:10px">${t("retMore")}</label><textarea rows="3" style="min-height:60px;font-family:inherit;font-size:14px"></textarea><div class="msg"></div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost" data-v="0">${t("retCancel")}</button><button class="btn" style="background:#dc2626" data-v="1">${t("retOk")}</button></div></div>`;
   w.querySelector("h3").textContent=t("retTitle");
@@ -579,16 +579,18 @@ function returnCard(c){
   document.body.appendChild(w);
   w.addEventListener("click",async e=>{ const v=e.target.dataset&&e.target.dataset.v; if(v===undefined) return;
     if(v==="0"){ w.remove(); return; }
-    const picked=[...w.querySelectorAll(".reasons input:checked")].map(i=>T.tr.why[i.value]+" / "+T.zh.why[i.value]);
+    const keys=[...w.querySelectorAll(".reasons input:checked")].map(i=>i.value);
+    const picked=keys.map(k=>T.tr.why[k]+" / "+T.zh.why[k]);
     const note=w.querySelector("textarea").value.trim();
     if(!picked.length&&!note){ w.querySelector(".msg").textContent=t("retNeed"); return; }
     const txt=[...picked.map(x=>"• "+x),note?"• "+note:""].filter(Boolean).join("\n");
+    const mailTxt=[...keys.map(k=>"• "+T.tr.act[k]),note?"• "+note:""].filter(Boolean).join("\n");
     w.remove();
     saveFields(c,{returned:true,returnNote:txt,returnedAt:new Date().toISOString(),returnedBy:USER.email,staffOk:false,evaOk:false},true); renderList();
     if(d.byEmail&&d.byEmail!==USER.email&&await ask(T[lang].retMailAsk(d.byEmail))){
       const nm=[[d.firstName,d.lastName].filter(Boolean).join(" "),d.company].filter(Boolean).join(" – ")||"(isimsiz kart)";
       const url=location.origin+location.pathname+"#returned";
-      const a=document.createElement("a"); a.href=`mailto:${encodeURIComponent(d.byEmail)}?subject=${encodeURIComponent(t("retMailSubj")+": "+nm)}&body=${encodeURIComponent(T[lang].retMailBody(nm,txt,url))}`; a.click();
+      const a=document.createElement("a"); a.href=`mailto:${encodeURIComponent(d.byEmail)}?subject=${encodeURIComponent(t("retMailSubj")+": "+nm)}&body=${encodeURIComponent(T.tr.retMailBody(nm,mailTxt,url))}`; a.click();
     } });
 }
 function updateRetBanner(){ const b=$("#retbanner"); if(!b) return; if(!USER){ b.hidden=true; return; }
