@@ -322,7 +322,7 @@ function stateOf(d){ if(d.exported) return "exported"; if(d.returned) return "re
 const dayKey=v=>{ if(!v) return ""; const d=new Date(v); return isNaN(d)?"":d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); };
 const isToday=v=>!!v&&dayKey(v)===dayKey(new Date());
 function inFilter(d){ const s=stateOf(d);
-  if(filter==="today") return isToday(d.at)||isToday(d.exportedAt);
+  if(filter==="today") return isToday(d.at)||isToday(d.evaAt)||isToday(d.exportedAt);
   if(filter==="returned") return s==="returned";
   if(filter==="todo") return s==="new"||s==="checked"||s==="returned"; if(filter==="approved") return s==="approved"; if(filter==="exported") return s==="exported"; return true; }
 
@@ -386,7 +386,7 @@ function renderSrcList(){ const dl=$("#srclist"); if(!dl) return; const m=new Ma
   dl.innerHTML=k.map(x=>`<option value="${x.replace(/"/g,"&quot;")}">`).join(""); }
 function renderBulk(){ renderSrcList(); if(!$("#bs-to").value) $("#bs-to").value=localDay(new Date().toISOString()); const el=$("#bulksrc"); el.hidden=!isAdmin(); if(el.hidden) return;
   const sel=$("#bs-who"), cur=sel.value, ws=[...new Set([...CARDS.values()].map(c=>(c.data.byEmail||"").toLowerCase()).filter(Boolean))].sort();
-  if(sel.dataset.k!==ws.join()){ sel.innerHTML=ws.map(w=>`<option>${w}</option>`).join(""); sel.dataset.k=ws.join(); sel.value=ws.includes(cur)?cur:(ws.find(w=>w.startsWith("donus"))||ws[0]||""); }
+  if(sel.dataset.k!==ws.join()){ sel.innerHTML=ws.map(w=>`<option>${w.replace(/[&<>]/g,"")}</option>`).join(""); sel.dataset.k=ws.join(); sel.value=ws.includes(cur)?cur:(ws.find(w=>w.startsWith("donus"))||ws[0]||""); }
   const n=bsMatch().length; $("#bs-go").textContent=T[lang].bsBtn(n); $("#bs-go").disabled=!n; }
 
 /* ---------- bulk: mark all shown as checked / approved ---------- */
@@ -556,7 +556,7 @@ function renderList(){
   const appr=list.filter(c=>c.data.evaOk).length;
   $("#count").textContent=T[lang].count(list.length,appr);
   const exportable=sorted().filter(c=>inFilter(c.data)&&c.data.evaOk);
-  const nT=[...CARDS.values()].filter(c=>isToday(c.data.at)||isToday(c.data.exportedAt)).length;
+  const nT=[...CARDS.values()].filter(c=>isToday(c.data.at)||isToday(c.data.evaAt)||isToday(c.data.exportedAt)).length;
   const tb=document.querySelector('#filters button[data-f="today"]'); if(tb) setTimeout(()=>{ tb.textContent=t("fToday")+(nT?` (${nT})`:""); });
   $("#export").textContent=T[lang].exportBtn(exportable.length); renderBulkRow(); renderBulk(); const nAp=[...CARDS.values()].filter(c=>c.data.evaOk).length; $("#bsync").hidden=!isAdmin()||!nAp; $("#bsync").textContent=T[lang].bSync(nAp);
   updateRetBanner();
