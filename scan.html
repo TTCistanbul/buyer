@@ -10,31 +10,35 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
-  :root{--bg:#f5f6f8;--card:#fff;--ink:#1d2330;--mute:#6b7280;--line:#e3e6eb;--accent:#0b6bcb;--warn:#b45309;--warnbg:#fff7ed;--ok:#15803d;--okbg:#f0fdf4;--blue:#1d4ed8;--bluebg:#eff6ff}
+  :root{--bg:#F3F2EF;--card:#fff;--ink:#1D1F22;--mute:#6B6E73;--line:#DDDBD5;--accent:#D98E1F;--accent-ink:#1D1F22;--accent-hover:#C47F15;--graphite:#24272B;--sel:#FBEBD2;--sel-ink:#6A3F00;--warn:#8A5300;--warnbg:#FBEBD2;--ok:#2D6A3E;--okbg:#E3EFE5;--blue:#2E3440;--bluebg:#E6E9EE}
   *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC",sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
-  header{background:#12325c;color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:5;flex-wrap:wrap}
+  body{margin:0;font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC",sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+  header{background:var(--graphite);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:5;flex-wrap:wrap}
   header h1{font-size:17px;margin:0;font-weight:600}
   header small{display:block;opacity:.75;font-weight:400;font-size:12px}
-  header a{color:#cfe0ff;font-size:13px}
+  header a{color:#F2C27A;font-size:13px}
   .hr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .lang button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:6px;padding:4px 10px;font-size:13px;cursor:pointer}
-  .lang button.on{background:#fff;color:#12325c}
-  main{max-width:880px;margin:0 auto;padding:16px}
+  .lang button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  main{max-width:1280px;margin:0 auto;padding:16px}
   .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
   .panel h2{font-size:15px;margin:0 0 10px}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
   label{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}
-  input[type=text],input[type=email],input[type=password],textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 9px;font-size:15px;font-family:inherit;background:#fff}
-  input.empty{border-color:#f0b37a;background:var(--warnbg)}
+  input[type=text],input[type=email],input[type=password],input[type=date],textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 9px;font-size:15px;font-family:inherit;background:#fff;color:var(--ink)}
+  input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  input.empty{border-color:#E5B467;background:#FFF8EC}
   input:disabled{background:#f3f4f6;color:#6b7280}
   textarea{min-height:90px;font-size:13px;font-family:ui-monospace,Menlo,monospace;color:#374151}
-  .drop{border:2px dashed #9db4d3;border-radius:12px;padding:22px;text-align:center;background:#f8fbff;cursor:pointer}
-  .drop.over{background:#e8f1fd}
+  .drop{border:2px dashed #C9C6BE;border-radius:12px;padding:22px;text-align:center;background:#FAF9F6;cursor:pointer}
+  .drop.over{background:var(--sel)}
   .drop strong{display:block;font-size:16px;margin-bottom:4px}
-  .btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 14px;font-size:14px;cursor:pointer;font-family:inherit}
-  .btn.ghost{background:#fff;color:var(--accent);border:1px solid var(--accent)}
-  .btn.danger{background:#fff;color:#b91c1c;border:1px solid #e5a3a3}
+  .btn{background:var(--accent);color:var(--accent-ink);font-weight:600;border:0;border-radius:8px;padding:9px 14px;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn:hover:not(:disabled){background:var(--accent-hover)}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid #C9C6BE;font-weight:500}
+  .btn.ghost:hover:not(:disabled){background:#F3F2EF}
+  .btn.danger{background:#fff;color:#b91c1c;border:1px solid #e5a3a3;font-weight:500}
+  .btn.danger:hover:not(:disabled){background:#fef2f2}
   .btn.sm{padding:6px 10px;font-size:13px}
   .btn:disabled{opacity:.5;cursor:default}
   .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -63,13 +67,32 @@
   select{border:1px solid var(--line);border-radius:8px;padding:8px;font-size:14px;font-family:inherit;background:#fff}
   details summary{cursor:pointer;font-size:13px;color:var(--mute);margin-top:8px}
   .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
-  .sticky{position:sticky;bottom:0;background:rgba(245,246,248,.96);padding:10px 0;border-top:1px solid var(--line)}
+  .sticky{position:sticky;bottom:0;background:rgba(243,242,239,.96);padding:10px 0;border-top:1px solid var(--line)}
   .count{font-size:14px;color:var(--mute)}
   .chk{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink);margin:0}
-  .chk.admin{color:var(--blue);font-weight:600}
+  .chk.admin{color:var(--sel-ink);font-weight:600}
   .filters button{background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;font-family:inherit}
-  .filters button.on{background:#12325c;color:#fff;border-color:#12325c}
+  .filters button.on{background:var(--graphite);color:#fff;border-color:var(--graphite)}
   .msg{font-size:13px;color:#b91c1c;margin-top:6px;min-height:1em}
+  .wb{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:14px;align-items:start}
+  #wb-list{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:auto;position:sticky;top:72px;max-height:calc(100vh - 170px)}
+  .wbr{display:flex;gap:10px;align-items:center;padding:9px 12px;border:0;border-bottom:1px solid #EEECE7;cursor:pointer;border-left:3px solid transparent;border-radius:0;width:100%;text-align:left;background:none;font:inherit;color:inherit}
+  .wbr:hover{background:#F8F7F4}
+  .wbr.sel{background:var(--sel);border-left-color:var(--accent)}
+  .wbr .t{flex:1;min-width:0}
+  .wbr .c{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wbr .p{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wbr .d{width:9px;height:9px;border-radius:50%;flex:none;background:#C9C6BE}
+  .wbr .d.checked{background:#5B6472}.wbr .d.approved{background:#2D6A3E}.wbr .d.returned{background:#dc2626}.wbr .d.new{background:var(--accent)}.wbr .d.exported{background:#A8A6A0}
+  .wbr img{width:46px;height:30px;object-fit:cover;border-radius:4px;background:#EEECE7;flex:none}
+  .wb #cards>.card{display:none;margin:0}
+  .wb #cards>.card.sel{display:block}
+  .gonext{white-space:nowrap}
+  .kbd{font-size:12px;color:var(--mute)}
+  .kbd b{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-weight:500;background:#fff;color:var(--ink)}
+  #wb-back{display:none}
+  @media(max-width:899px){header{position:static}.sticky{position:static}.wb{grid-template-columns:1fr}#wb-list{position:static;max-height:none}
+    body.wb-detail #wb-list{display:none}body:not(.wb-detail) .wb #cards{display:none}body.wb-detail #wb-back{display:inline-block;margin-bottom:10px}.kbd{display:none}}
   #zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:40;padding:10px}
   #zoom img{max-width:100%;max-height:100%}
 </style>
@@ -134,7 +157,8 @@
     </div>
 
     <div id="retbanner" hidden><span id="retbanner-t"></span><button class="btn sm" style="background:#dc2626" id="retbanner-b"></button></div>
-    <div id="cards"></div>
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="kbd" id="kbd"></span></div>
+    <div class="wb"><div id="wb-list" role="listbox"></div><div><button class="btn ghost sm" id="wb-back" type="button"></button><div id="cards"></div></div></div>
     <p class="hint" id="empty"></p>
 
     <div class="sticky">
@@ -156,6 +180,7 @@
         <span class="badge today" hidden></span><span class="badge state"></span>
         <label class="chk"><input type="checkbox" class="ok"> <span data-i="checked"></span></label>
         <label class="chk admin" hidden><input type="checkbox" class="appr"> <span data-i="approve"></span></label>
+        <button class="btn sm gonext" type="button"></button>
       </div>
     </div>
     <div class="retnote" hidden></div>
@@ -194,7 +219,7 @@ const T = {
     checked:"Kontrol ettim",approve:"Eva onayı",rotate:"↻ Döndür",addBack:"+ Arka yüz",delete:"Sil",rawText:"Okunan ham metin",
     rawHint:"Eksik bilgiyi buradan kopyalayıp yukarıdaki alanlara yapıştırabilirsiniz.",
     aiReading:"Gemini kartı okuyor…",noCard:"Fotoğrafta kart bulunamadı",dupSkipped:n=>`Bu kart zaten listede, tekrar eklenmedi (${n}).`,multiFound:(n,k)=>`Fotoğrafta ${n} kart bulundu, ${k} yeni kart eklendi.`,aiFallback:"Gemini kullanılamadı, basit OCR kullanıldı",loadingModel:"OCR modeli yükleniyor (ilk seferde biraz sürebilir)…",reading:"Metin okunuyor…",done:"",failed:"Okunamadı – bilgileri elle girin",waiting:"Sırada…",saving:"Kaydediliyor…",
-    bNew:"Alıcı listesine eklendi",bMerged:"Alıcı listesinde vardı – eksik bilgiler tamamlandı",bSame:"Alıcı listesinde zaten var",bNoCo:"Firma adı yok – alıcı listesine eklenmedi",bErr:"Alıcı listesine eklenemedi: ",bSync:n=>`↪ Onaylı ${n} kartı alıcı listesine ekle`,bSyncDone:(a,b,c)=>`Alıcı listesi: ${a} yeni, ${b} tamamlandı, ${c} zaten vardı`,bsTitle:"Kaynağı toplu değiştir (yönetici)",bsWho:"Yükleyen",bsFrom:"Başlangıç tarihi",bsTo:"Bitiş tarihi (dahil)",batchSrc:"Bu kartlar hangi fuar / etkinlikten?",batchHint:"Bir kez yazın; bu sayfadan yüklediğiniz tüm kartlara eklenir. Başka fuarın kartlarına geçince değiştirin.",noSrcAsk:"Kaynak (fuar / etkinlik) boş. Yine de yüklensin mi?",bsBtn:n=>`${n} kartın kaynağını değiştir`,bsDone:n=>`${n} kartın kaynağı güncellendi`,bulkOk:n=>`✓ Gösterilen ${n} kartı “Kontrol ettim” yap`,bulkEva:n=>`✓ Gösterilen ${n} kartı onayla (Eva)`,bulkEvaAsk:n=>`${n} kart onaylanacak ve alıcı listesine eklenecek. Devam?`,bulkDone:n=>`${n} kart güncellendi`,stNew:"Kontrol bekliyor",stChecked:"Eva onayı bekliyor",stApproved:"Onaylandı – aktarılabilir",stExported:"HubSpot'a aktarıldı",stDup:"Tekrar eden e-posta",
+    bNew:"Alıcı listesine eklendi",bMerged:"Alıcı listesinde vardı – eksik bilgiler tamamlandı",bSame:"Alıcı listesinde zaten var",bNoCo:"Firma adı yok – alıcı listesine eklenmedi",bErr:"Alıcı listesine eklenemedi: ",bSync:n=>`↪ Onaylı ${n} kartı alıcı listesine ekle`,bSyncDone:(a,b,c)=>`Alıcı listesi: ${a} yeni, ${b} tamamlandı, ${c} zaten vardı`,bsTitle:"Kaynağı toplu değiştir (yönetici)",bsWho:"Yükleyen",bsFrom:"Başlangıç tarihi",bsTo:"Bitiş tarihi (dahil)",batchSrc:"Bu kartlar hangi fuar / etkinlikten?",batchHint:"Bir kez yazın; bu sayfadan yüklediğiniz tüm kartlara eklenir. Başka fuarın kartlarına geçince değiştirin.",noSrcAsk:"Kaynak (fuar / etkinlik) boş. Yine de yüklensin mi?",bsBtn:n=>`${n} kartın kaynağını değiştir`,bsDone:n=>`${n} kartın kaynağı güncellendi`,bulkOk:n=>`✓ Gösterilen ${n} kartı “Kontrol ettim” yap`,bulkEva:n=>`✓ Gösterilen ${n} kartı onayla (Eva)`,bulkEvaAsk:n=>`${n} kart onaylanacak ve alıcı listesine eklenecek. Devam?`,bulkDone:n=>`${n} kart güncellendi`,wbBack:"← Liste",wbGoEva:"Onayla ve sonraki ↵",wbGoStaff:"Kontrol ettim, sonraki ↵",wbKeys:"Klavye: <b>↓</b> <b>↑</b> kartlar arasında · <b>Enter</b> onayla ve sonrakine geç",noCo:"(firma yok)",stNew:"Kontrol bekliyor",stChecked:"Eva onayı bekliyor",stApproved:"Onaylandı – aktarılabilir",stExported:"HubSpot'a aktarıldı",stDup:"Tekrar eden e-posta",
     fToday:"Bugün",fReturned:"İade edilenler",retBtn:"↩ İade et",stReturned:"İade edildi – düzelt",retTitle:"Kartı yükleyene iade et",retPick:"Eksik / hatalı olanları işaretle:",retMore:"Not (isteğe bağlı)",retOk:"İade et",retCancel:"Vazgeç",retMailAsk:n=>`İade edildi. ${n} kişisine e-posta ile de haber verilsin mi?`,retBy:(w,d)=>`↩ İade eden: ${w} · ${d}`,retBanner:n=>`Size iade edilen ${n} kart var. Düzeltip “Kontrol ettim”i işaretleyin.`,retShow:"Göster",retNeed:"En az bir neden seçin veya not yazın.",retMailSubj:"Kartvizit iade edildi",retMailBody:(nm,why,url)=>`Merhaba,\n\nŞu kartvizit iade edildi: ${nm}\n\nDüzeltilmesi gerekenler:\n${why}\n\nLütfen düzeltip “Kontrol ettim”i işaretleyin:\n${url}\n\nTeşekkürler,\nEva`,why:{back:"Kişi adı yok – arka yüzde olabilir, arka yüzü çekin",email:"E-posta yok / hatalı",name:"Ad soyad yok / hatalı",company:"Firma adı yok / hatalı",phone:"Telefon yok / hatalı",title:"Unvan yok",website:"Web sitesi / alan adı yok",photo:"Fotoğraf okunmuyor – yeniden çek",source:"Kaynak / etkinlik yok"},act:{back:"Kartın arka yüzünü çekip kartın altındaki “+ Arka yüz” ile ekleyin; isim veya diğer bilgiler arkada olabilir.",email:"E-posta adresini karttan kontrol edip “E-posta” alanına doğru yazın.",name:"Kişinin adını ve soyadını yazın. Kartta isim yoksa (bölüm kartı) firmayı arayıp ilgili kişinin adını öğrenin.",company:"Firmanın tam ticari unvanını yazın (ör. … San. ve Tic. A.Ş.).",phone:"Telefon numarasını karttan kontrol edip yazın (cep → “Cep telefonu”, sabit hat → “Telefon”).",title:"Kişinin unvanını karttaki gibi yazın.",website:"Firmanın web sitesini yazın (www.… şeklinde).",photo:"Kartı düz ve ışıklı bir yerde yeniden çekip yükleyin.",source:"Kartı hangi fuarda / toplantıda aldığınızı “Kaynak / etkinlik” alanına yazın."},fTodo:"Bekleyenler",fApproved:"Onaylananlar",fExported:"Aktarılanlar",fAll:"Hepsi",bAddedToday:"🆕 Bugün eklendi",bExpToday:t=>`✓ Bugün HubSpot’a aktarıldı ${t}`,expMeta:(d,w)=>` · Aktarıldı: ${d}${w?" ("+w+")":""}`,
     count:(n,a)=>`Bu görünümde ${n} kart · ${a} onaylı`,
     exportBtn:(n)=>`Onaylı kartları indir (${n})`,noApproved:"İndirilecek onaylı kart yok. Eva'nın onaylaması gerekiyor.",
@@ -211,7 +236,7 @@ const T = {
     checked:"已檢查",approve:"Eva 確認",rotate:"↻ 旋轉",addBack:"+ 背面",delete:"刪除",rawText:"辨識出的原始文字",
     rawHint:"缺的資料可以從這裡複製，貼到上面的欄位。",
     aiReading:"Gemini 讀取名片中…",noCard:"照片裡找不到名片",dupSkipped:n=>`這張名片已經在名單裡，沒有重複新增（${n}）。`,multiFound:(n,k)=>`照片裡有 ${n} 張名片，新增了 ${k} 張。`,aiFallback:"Gemini 無法使用，改用基本辨識",loadingModel:"載入辨識模型中（第一次會比較久）…",reading:"辨識文字中…",done:"",failed:"無法辨識，請手動輸入",waiting:"排隊中…",saving:"儲存中…",
-    bNew:"已加入買主名單",bMerged:"買主名單已有這家公司，已補上缺少的資料",bSame:"買主名單已有這筆資料",bNoCo:"沒有公司名稱，未加入買主名單",bErr:"加入買主名單失敗：",bSync:n=>`↪ 把已確認的 ${n} 張加入買主名單`,bSyncDone:(a,b,c)=>`買主名單：新增 ${a}、補資料 ${b}、已存在 ${c}`,bsTitle:"批次修改來源（管理員）",bsWho:"上傳者",bsFrom:"開始日期",bsTo:"結束日期（含）",batchSrc:"這批名片來自哪個展覽／活動？",batchHint:"填一次就好，之後上傳的每一張都會自動帶上；換成別的展覽的名片時再改。",noSrcAsk:"還沒填來源（展覽／活動），確定要上傳嗎？",bsBtn:n=>`修改 ${n} 張名片的來源`,bsDone:n=>`已更新 ${n} 張名片的來源`,bulkOk:n=>`✓ 這頁 ${n} 張全部標為「已檢查」`,bulkEva:n=>`✓ 這頁 ${n} 張全部 EVA 確認`,bulkEvaAsk:n=>`要確認這 ${n} 張，並加入買主名單嗎？`,bulkDone:n=>`已更新 ${n} 張`,stNew:"待同事檢查",stChecked:"待 Eva 確認",stApproved:"已確認，可匯出",stExported:"已匯入 HubSpot",stDup:"email 重複",
+    bNew:"已加入買主名單",bMerged:"買主名單已有這家公司，已補上缺少的資料",bSame:"買主名單已有這筆資料",bNoCo:"沒有公司名稱，未加入買主名單",bErr:"加入買主名單失敗：",bSync:n=>`↪ 把已確認的 ${n} 張加入買主名單`,bSyncDone:(a,b,c)=>`買主名單：新增 ${a}、補資料 ${b}、已存在 ${c}`,bsTitle:"批次修改來源（管理員）",bsWho:"上傳者",bsFrom:"開始日期",bsTo:"結束日期（含）",batchSrc:"這批名片來自哪個展覽／活動？",batchHint:"填一次就好，之後上傳的每一張都會自動帶上；換成別的展覽的名片時再改。",noSrcAsk:"還沒填來源（展覽／活動），確定要上傳嗎？",bsBtn:n=>`修改 ${n} 張名片的來源`,bsDone:n=>`已更新 ${n} 張名片的來源`,bulkOk:n=>`✓ 這頁 ${n} 張全部標為「已檢查」`,bulkEva:n=>`✓ 這頁 ${n} 張全部 EVA 確認`,bulkEvaAsk:n=>`要確認這 ${n} 張，並加入買主名單嗎？`,bulkDone:n=>`已更新 ${n} 張`,wbBack:"← 回清單",wbGoEva:"確認並下一張 ↵",wbGoStaff:"已檢查，下一張 ↵",wbKeys:"鍵盤：<b>↓</b> <b>↑</b> 切換名片 · <b>Enter</b> 確認並跳下一張",noCo:"（無公司名稱）",stNew:"待同事檢查",stChecked:"待 Eva 確認",stApproved:"已確認，可匯出",stExported:"已匯入 HubSpot",stDup:"email 重複",
     fToday:"今天",fReturned:"被退回",retBtn:"↩ 退回",stReturned:"已退回，請修正",retTitle:"退回給上傳的同事",retPick:"勾選缺漏或錯誤的項目：",retMore:"備註（可不填）",retOk:"退回",retCancel:"取消",retMailAsk:n=>`已退回。要不要也寄 email 通知 ${n}？`,retBy:(w,d)=>`↩ 退回者：${w} · ${d}`,retBanner:n=>`有 ${n} 張名片被退回給你，請修正後勾「已檢查」。`,retShow:"查看",retNeed:"請至少勾一個原因或寫備註。",retMailSubj:"Kartvizit iade edildi",retMailBody:(nm,why,url)=>`Merhaba,\n\nŞu kartvizit iade edildi: ${nm}\n\nDüzeltilmesi gerekenler:\n${why}\n\nLütfen düzeltip “Kontrol ettim”i işaretleyin:\n${url}\n\nTeşekkürler,\nEva`,why:{back:"沒有人名：可能印在名片背面，請拍背面",email:"沒有 email／錯誤",name:"沒有姓名／錯誤",company:"沒有公司名稱／錯誤",phone:"沒有電話／錯誤",title:"沒有職稱",website:"沒有網站／網域",photo:"照片看不清楚，請重拍",source:"沒有來源／活動"},fTodo:"待處理",fApproved:"已確認",fExported:"已匯入",fAll:"全部",bAddedToday:"🆕 今天新增",bExpToday:t=>`✓ 今天已匯入 HubSpot ${t}`,expMeta:(d,w)=>` · 匯入：${d}${w?"（"+w+"）":""}`,
     count:(n,a)=>`此檢視 ${n} 張 · 已確認 ${a} 張`,
     exportBtn:(n)=>`下載已確認名片（${n}）`,noApproved:"沒有已確認的名片可下載，需要 Eva 先確認。",
@@ -425,6 +450,34 @@ const bulkEvaList=()=>isAdmin()?shownCards().filter(c=>!c.data.evaOk):[];
 function renderBulkRow(){ const a=bulkOkList().length, b=bulkEvaList().length;
   $("#bulk-ok").hidden=!a; $("#bulk-ok").textContent=T[lang].bulkOk(a); $("#bulk-eva").hidden=!b; $("#bulk-eva").textContent=T[lang].bulkEva(b);
   const ex=document.querySelector('#filters button[data-f="exported"]'); if(ex) ex.hidden=![...CARDS.values()].some(c=>c.data.exported)&&filter!=="exported"; }
+
+/* ---------- workbench: list on the left, one card on the right ---------- */
+let SEL=null, SEL_IDX=0;
+function wbList(){ return sorted().filter(c=>inFilter(c.data)); }
+function renderWb(list){
+  if(!list.length){ SEL=null; } else if(!SEL||!list.some(c=>c.id===SEL)){ SEL=list[Math.min(SEL_IDX,list.length-1)].id; }
+  const box=$("#wb-list"); box.innerHTML="";
+  list.forEach((c,i)=>{ const d=c.data, b=document.createElement("button"); b.type="button"; b.className="wbr"+(c.id===SEL?" sel":""); b.dataset.id=c.id; b.setAttribute("role","option");
+    const im=document.createElement("img"); im.alt=""; if(c.frontSrc) im.src=c.frontSrc; else im.style.visibility="hidden";
+    const tx=document.createElement("span"); tx.className="t";
+    const co=document.createElement("span"); co.className="c"; co.style.display="block"; co.textContent=d.company||t("noCo");
+    const pe=document.createElement("span"); pe.className="p"; pe.style.display="block"; pe.textContent=[[d.firstName,d.lastName].filter(Boolean).join(" "),d.jobTitle].filter(Boolean).join(" · ")||(d.email||"—");
+    const dot=document.createElement("span"); dot.className="d "+stateOf(d); dot.title=t({new:"stNew",checked:"stChecked",approved:"stApproved",exported:"stExported",returned:"stReturned"}[stateOf(d)]);
+    tx.append(co,pe); b.append(im,tx,dot); box.appendChild(b);
+    if(c.id===SEL) SEL_IDX=i; });
+  for(const c of list) if(c.el) c.el.classList.toggle("sel",c.id===SEL);
+  $("#kbd").innerHTML=list.length?t("wbKeys"):""; $("#wb-back").textContent=t("wbBack");
+  const s=list.find(c=>c.id===SEL); if(s&&s.el){ const g=s.el.querySelector(".gonext"); g.textContent=isAdmin()?t("wbGoEva"):t("wbGoStaff"); g.hidden=!!s.data.exported||(!isAdmin()&&s.data.staffOk)||(isAdmin()&&s.data.evaOk); }
+}
+function selectCard(id,scroll){ SEL=id; const list=wbList(); SEL_IDX=Math.max(0,list.findIndex(c=>c.id===id)); renderWb(list);
+  const r=document.querySelector(`#wb-list .wbr[data-id="${CSS.escape(id)}"]`); if(r&&scroll!==false) r.scrollIntoView({block:"nearest"});
+  if(window.matchMedia("(max-width:899px)").matches){ document.body.classList.add("wb-detail"); $("#wb-back").scrollIntoView({block:"start"}); } }
+function moveSel(step){ const list=wbList(); if(!list.length) return; let i=list.findIndex(c=>c.id===SEL); i=Math.max(0,Math.min(list.length-1,(i<0?0:i)+step)); selectCard(list[i].id); }
+function goNext(c){ if(!c||c.data.exported) return; const list=wbList(); const i=list.findIndex(x=>x.id===c.id); const nxt=list[i+1]||null;
+  if(isAdmin()){ if(!c.data.evaOk){ const p={evaOk:true,evaAt:new Date().toISOString()}; if(c.data.returned) p.returned=false; saveFields(c,p,true); approvedToBuyers(c); } }
+  else if(!c.data.staffOk){ const p={staffOk:true,staffBy:USER.email}; if(c.data.returned) p.returned=false; saveFields(c,p,true); }
+  const after=wbList(); SEL=(after.some(x=>x.id===c.id)?(nxt&&after.some(x=>x.id===nxt.id)?nxt.id:c.id):(nxt&&after.some(x=>x.id===nxt.id)?nxt.id:null)); renderList();
+  const r=document.querySelector("#wb-list .wbr.sel"); if(r) r.scrollIntoView({block:"nearest"}); }
 /* ---------- images ---------- */
 function fileToImage(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=url;});}
 function srcToImage(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src;});}
@@ -581,7 +634,7 @@ function renderList(){
   list.forEach(c=>{ if(!c.el) build(c); paint(c);
     if(prev? prev.nextSibling!==c.el : box.firstChild!==c.el) box.insertBefore(c.el, prev? prev.nextSibling : box.firstChild);
     prev=c.el; });
-  $("#empty").textContent=list.length?"":t("nothing");
+  $("#empty").textContent=list.length?"":t("nothing"); renderWb(list);
   const appr=list.filter(c=>c.data.evaOk).length;
   $("#count").textContent=T[lang].count(list.length,appr);
   const exportable=sorted().filter(c=>inFilter(c.data)&&c.data.evaOk);
@@ -600,6 +653,7 @@ function build(c){
     inp.addEventListener("input",()=>{ c.touched=c.touched||{}; c.touched[f]=true; saveFields(c,{[f]:inp.value.trim()}); inp.classList.toggle("empty",!inp.value&&KEYF.includes(f)); head(c); }); });
   n.querySelector(".ok").addEventListener("change",e=>{ const p={staffOk:e.target.checked,staffBy:USER.email}; if(e.target.checked&&c.data.returned) p.returned=false; saveFields(c,p,true); renderList(); });
   n.querySelector(".retbtn").addEventListener("click",()=>returnCard(c));
+  n.querySelector(".gonext").addEventListener("click",()=>goNext(c));
   const ap=n.querySelector(".appr"); n.querySelector(".chk.admin").hidden=!isAdmin();
   ap.addEventListener("change",e=>{ const p={evaOk:e.target.checked,evaAt:new Date().toISOString()}; if(e.target.checked&&c.data.returned) p.returned=false; saveFields(c,p,true); renderList(); if(e.target.checked) approvedToBuyers(c); });
   n.querySelector(".del").addEventListener("click",async()=>{
@@ -617,6 +671,7 @@ function paint(c){
   if(!c.el) return; const n=c.el, d=c.data;
   const fr=n.querySelector(".front"), bk=n.querySelector(".backimg");
   if(c.frontSrc){ fr.src=c.frontSrc; fr.hidden=false; } else fr.hidden=true;
+  const ri=document.querySelector(`#wb-list .wbr[data-id="${CSS.escape(c.id)}"] img`); if(ri&&c.frontSrc&&ri.getAttribute("src")!==c.frontSrc){ ri.src=c.frontSrc; ri.style.visibility=""; }
   if(c.backSrc){ bk.src=c.backSrc; bk.hidden=false; } else bk.hidden=true;
   const locked=!!d.exported&&!isAdmin();
   FIELDS.forEach(f=>{ const inp=n.querySelector(`[data-f="${f}"]`); if(document.activeElement!==inp&&!(c.pending&&f in c.pending)) inp.value=d[f]||""; inp.disabled=locked; inp.classList.toggle("empty",!inp.value&&KEYF.includes(f)); });
@@ -769,6 +824,13 @@ $("#s-go").addEventListener("click",async()=>{ const em=$("#s-email").value.trim
 $("#s-pass").addEventListener("keydown",e=>{ if(e.key==="Enter") $("#s-go").click(); });
 $("#logout").addEventListener("click",()=>auth.signOut());
 $("#retbanner-b").addEventListener("click",()=>setFilter("returned"));
+$("#wb-list").addEventListener("click",e=>{ const b=e.target.closest(".wbr"); if(b) selectCard(b.dataset.id,false); });
+$("#wb-back").addEventListener("click",()=>{ document.body.classList.remove("wb-detail"); const r=document.querySelector("#wb-list .wbr.sel"); if(r) r.scrollIntoView({block:"center"}); });
+document.addEventListener("keydown",e=>{ if($("#app").hidden||document.querySelector(".modal,[data-v]")) return;
+  const tg=e.target, typing=tg&&(/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)||tg.isContentEditable); if(typing||e.ctrlKey||e.metaKey||e.altKey) return;
+  if(e.key==="ArrowDown"||e.key==="j"){ e.preventDefault(); moveSel(1); }
+  else if(e.key==="ArrowUp"||e.key==="k"){ e.preventDefault(); moveSel(-1); }
+  else if(e.key==="Enter"&&!(tg&&tg.tagName==="BUTTON")){ const c=CARDS.get(SEL); if(c){ e.preventDefault(); goNext(c); } } });
 $("#bulk-ok").addEventListener("click",()=>{ const L=bulkOkList(); L.forEach(c=>saveFields(c,{staffOk:true,staffBy:USER.email},true)); renderList(); toast(T[lang].bulkDone(L.length)); });
 $("#bulk-eva").addEventListener("click",async()=>{ const L=bulkEvaList(); if(!L.length||!(await ask(T[lang].bulkEvaAsk(L.length)))) return;
   const btn=$("#bulk-eva"); btn.disabled=true; const now=new Date().toISOString(); const n={new:0,merged:0,same:0,nocompany:0}; let bad=0, err="";
