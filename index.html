@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -155,6 +155,62 @@ input[type=text],textarea,select{border-radius:10px;background:var(--panel)}
 button{border-radius:999px}
 .notice{background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
 @media (max-width:560px){.tab{padding:0 6px;font-size:11px;max-width:25%}.tab::before{width:30px;height:30px}.tab:not(:last-child)::after{top:15px;left:calc(50% + 15px);width:calc(100% - 30px)}.panel{padding:18px}}
+
+/* ===== Theme: graphite + amber, projects / database views ===== */
+:root{--ink:#1D1F22;--muted:#6B6E73;--line:#DDDBD5;--bg:#F3F2EF;--panel:#FFFFFF;--soft:#F7F6F3;--accent:#D98E1F;--accent-ink:#1D1F22;--graphite:#24272B;--sel:#FBEBD2;--sel-ink:#6A3F00;
+  --high:#2D6A3E;--high-bg:#E3EFE5;--mid:#6A3F00;--mid-bg:#FBEBD2;--norm:#4A4F57;--norm-bg:#ECEBE7;--chk:#6B6E73;--chk-bg:#F1F0EC}
+.wrap{max-width:1180px;padding:0 20px 60px}
+header{display:none}
+.tabs{display:none!important}
+#topnav{position:sticky;top:0;z-index:30;background:var(--graphite);color:#F3F2EF;margin:0 0 18px;padding:10px max(20px,calc((100vw - 1140px)/2));display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+#topnav .brand{font:700 16px var(--display);margin-right:6px}
+#topnav .brand small{display:block;font:400 11px var(--body);opacity:.7}
+#topnav nav{display:flex;gap:4px;flex-wrap:wrap}
+#topnav nav a{color:#F3F2EF;text-decoration:none;font:600 14px var(--body);padding:7px 12px;border-radius:8px}
+#topnav nav a:hover{background:rgba(255,255,255,.08)}
+#topnav nav a[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
+#topnav .tools{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+#topnav .tools input{width:120px;padding:5px 8px;font-size:13px;background:#33373C;color:#F3F2EF;border-color:#4A4E54}
+#topnav .langsw{margin:0;border-color:#4A4E54}
+#topnav .langsw button{background:transparent;color:#F3F2EF}
+#topnav .langsw button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+button{border-radius:8px;border-color:#C9C6BE}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button.primary:hover:not(:disabled){background:#C47F15}
+button:hover:not(:disabled){border-color:var(--ink)}
+.panel{border-radius:12px;padding:22px}
+.view-h{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px;margin:4px 0 14px}
+.view-h h1{font:700 24px var(--display);margin:0}
+.view-h p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.shows{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.shcard{display:block;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;font:inherit;color:inherit;transition:transform .15s,border-color .15s}
+.shcard:hover{transform:translateY(-2px);border-color:var(--accent)}
+.shcard .n{font:700 16px var(--display)}
+.shcard .d{font-size:13px;color:var(--muted);margin:2px 0 10px}
+.shcard .st{display:flex;gap:6px;flex-wrap:wrap}
+.shcard .st span{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
+.shcard .st span.a{background:var(--high-bg);color:var(--high);border-color:transparent}
+.shcard .prog{height:5px;background:var(--soft);border-radius:3px;margin-top:10px;overflow:hidden}
+.shcard .prog i{display:block;height:100%;background:var(--accent)}
+.shcard.past{opacity:.7}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:0 0 14px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.step>header{display:flex!important;gap:12px;align-items:flex-start;justify-content:flex-start;border:0;padding:0;margin:0;flex-direction:row;text-align:left}
+.step>header .no{flex:none;width:32px;height:32px;border-radius:50%;background:var(--graphite);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.step>header h2{margin:2px 0 0;font-size:18px}
+.step>header p{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+.stepnav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px;position:sticky;top:58px;z-index:20;background:var(--bg);padding:8px 0}
+.stepnav a{font:600 13px var(--body);color:var(--ink);text-decoration:none;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+.stepnav a:hover{border-color:var(--accent)}
+.projh{background:var(--graphite);color:#F3F2EF;border-radius:12px;padding:16px 20px;margin:0 0 14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.projh h1{font:700 22px var(--display);margin:0}
+.projh .d{font-size:13px;opacity:.8}
+.projh a{color:#F2C27A}
+.projh select{width:auto;background:#33373C;color:#F3F2EF;border-color:#4A4E54}
+#v-db .lbox{border:0;padding:0}
+#v-db .lbox>summary{display:none}
+.dbbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.dbbar>div{min-width:220px}
+@media(max-width:700px){#topnav .tools{margin-left:0}.stepnav{top:0}#topnav{position:static}}
 </style>
 </head>
 <body>
@@ -1346,6 +1402,96 @@ function applyLang(l){
 }
 document.querySelectorAll('.langsw button').forEach(b=>b.addEventListener('click',()=>applyLang(b.dataset.lang)));
 applyLang();
+</script>
+
+<script>
+/* ===== Views: show projects (home), one show's project page, buyer database ===== */
+(function(){
+const W=document.querySelector('.wrap');
+const el=(h)=>{ const d=document.createElement('div'); d.innerHTML=h.trim(); return d.firstElementChild; };
+const L=(tr,en)=>`<span data-l="tr">${tr}</span><span data-l="en">${en}</span>`;
+// top bar
+const nav=el(`<div id="topnav"><div class="brand">${L('Türk Alıcı Bulucu','Turkish Buyer Finder')}<small>${L('Tayvan Ticaret Merkezi · İstanbul','Taiwan Trade Center · Istanbul')}</small></div>
+ <nav><a href="#/" data-v="home">${L('Tayvan fuar projeleri','Taiwan show projects')}</a><a href="#/db" data-v="db">${L('Alıcı veritabanı','Buyer database')}</a><a href="scan.html">${L('Kartvizit → HubSpot','Cards → HubSpot')}</a></nav>
+ <div class="tools"></div></div>`);
+document.body.prepend(nav);
+const tools=nav.querySelector('.tools'); const me=$('#me'); if(me){ me.style.width='120px'; tools.append(me); } tools.append(document.querySelector('.langsw'));
+// views
+const home=el(`<section id="v-home"><div class="view-h"><div><h1>${L('Hangi Tayvan fuarı için alıcı arıyoruz?','Which Taiwan show are we finding buyers for?')}</h1>
+ <p>${L('Bir fuar seç: adım adım Türk fuarlarını bul, listeleri al, puanla ve HubSpot’a aktar.','Pick a show and go step by step: find Turkish fairs, get their lists, grade, export to HubSpot.')}</p></div></div>
+ <div class="shows" id="shows"></div>
+ <details class="step" style="margin-top:18px"><summary><b>${L('2027 eşleştirme tablosunun tamamı','The full 2027 matching table')}</b></summary><div id="h-map"></div></details>
+ <details class="step"><summary><b>${L('Tüm fuarlar için genel firma rehberleri','General company directories')}</b></summary><div id="h-dir"></div></details></section>`);
+const proj=el(`<section id="v-proj" hidden>
+ <div class="projh"><div><a href="#/">← ${L('Tüm fuarlar','All shows')}</a><h1 id="pj-name"></h1><div class="d" id="pj-date"></div></div><div id="pj-sel"></div></div>
+ <div class="stepnav"><a href="#s1">1 · ${L('Türk fuarları','Turkish fairs')}</a><a href="#s2">2 · ${L('Liste nasıl alınır','Getting the list')}</a><a href="#s3">3 · ${L('Listeyi ekle','Add the list')}</a><a href="#s4">4 · ${L('Puanla ve aktar','Grade and export')}</a></div>
+ <div class="step" id="s1"><header><span class="no">1</span><div><h2>${L('Bu fuara uyan Türk fuarları ve dernekleri','Turkish fairs and associations for this show')}</h2><p>${L('Ürün anahtar kelimeleri ve katılımcı listesi alınacak kaynaklar. ✅ = listesi alınmış.','Product keywords and the sources to get exhibitor lists from. ✅ = list already taken.')}</p></div></header></div>
+ <div class="step" id="s2"><header><span class="no">2</span><div><h2>${L('Katılımcı listesini al','Get the exhibitor list')}</h2><p>${L('Kopyala, eklenti, e-posta ile iste: kaynağın yanındaki işarete göre yöntemi seç.','Copy, use the extension or ask by email: pick the method shown next to the source.')}</p></div></header></div>
+ <div class="step" id="s3"><header><span class="no">3</span><div><h2>${L('Listeyi buraya ekle','Add the list here')}</h2><p>${L('Excel/CSV seç veya tabloyu yapıştır, “Liste kaynağı”na fuarın adını yaz ve “Oku ve puanla”ya bas.','Choose an Excel/CSV or paste the table, write the fair in “List source” and press “Read and grade”.')}</p></div></header></div>
+ <div class="step" id="s4"><header><span class="no">4</span><div><h2>${L('Puanla ve HubSpot’a aktar','Grade and export to HubSpot')}</h2><p>${L('A = önce ara, D = kontrol et. İşaretlileri Excel’e veya HubSpot CSV’ye indir, ortak listeye ekle.','A = contact first, D = check. Download the ticked ones as Excel or HubSpot CSV, add them to the shared list.')}</p></div></header></div>
+ </section>`);
+const dbv=el(`<section id="v-db" hidden><div class="view-h"><div><h1>${L('Alıcı veritabanı','Buyer database')} <small class="hint" id="db-n"></small></h1>
+ <p>${L('Ofisin ortak listesi: kartvizitler, eklenen listeler ve formdan girilenler. Listeleri seç, hedef fuarı seç, puanla.','The office’s shared list: cards, added lists and the form. Tick lists, choose the target show, grade.')}</p></div></div>
+ <div class="step"><div class="dbbar"><div><label for="db-show">${L('Hedef Tayvan fuarı (puanlama için)','Target Taiwan show (for grading)')}</label><select id="db-show"></select></div></div><div id="db-sync"></div><div id="db-list"></div></div></section>`);
+W.append(home,proj,dbv);
+// move existing blocks (their scripts keep working: same elements, same ids)
+const mv=(sel,to)=>{ const n=typeof sel==='string'?document.querySelector(sel):sel; if(n) to.append(n); return n; };
+const pm=$('#pm'), pa=$('#pa'), pb=$('#pb');
+const pmKids=[...pm.children];
+mv(pmKids.find(n=>n.classList&&n.classList.contains('tbl')),$('#h-map'));
+const dirH=pmKids.filter(n=>n.tagName==='H2')[1]; if(dirH){ const i=pmKids.indexOf(dirH); [pmKids[i+1],pmKids[i+2]].forEach(n=>n&&$('#h-dir').append(n)); }
+mv('#a-status',$('#s1')); mv('#a-out',$('#s1'));
+{ const ao=$('#a-out'), sw=$('#a-src-wrap'), kt=$('#a-rows')&&$('#a-rows').closest('.tbl'); if(ao&&sw) ao.prepend(sw);
+  if(kt){ const d=document.createElement('details'); d.innerHTML=`<summary><b>${L('Ürün anahtar kelimeleri (puanlamada kullanılır)','Product keywords (used for grading)')}</b></summary>`; kt.before(d); d.append(kt); kt.style.marginTop='8px'; } }
+const hg=pm.querySelector('.howguide'); if(hg){ hg.open=true; $('#s2').append(hg); } mv('#m-add',$('#s2'));
+const bShowRow=$('#b-show').closest('.row'); $('#b-show').parentElement.hidden=true; $('#s3').append(bShowRow);
+[...pb.children].forEach(n=>{ if(n===bShowRow||n.classList.contains('steps')) return;
+  if(n.id==='l-box'){ $('#db-list').append(n); n.open=true; return; }
+  if(['b-map','b-bar','b-status','b-out','b-rules'].includes(n.id)||n.querySelector('#b-run')){ $('#s4').append(n); return; }
+  $('#s3').append(n); });
+mv('#sync',$('#db-sync')); 
+{ const e=document.createElement('p'); e.className='hint'; e.id='s4-empty'; e.innerHTML=L('Henüz puanlanmış liste yok. 3. adımda listeyi ekle ya da <a href="#/db">Alıcı veritabanı</a>nda listeleri seçip “Bu listeyi puanla”ya bas.','Nothing graded yet. Add a list in step 3, or tick lists in the <a href="#/db">Buyer database</a> and press “Grade this list”.'); $('#s4').querySelector('header').after(e);
+  new MutationObserver(()=>{ e.hidden=!$('#b-out').hidden; }).observe($('#b-out'),{attributes:true,attributeFilter:['hidden']}); }
+
+const aRow=$('#a-show').closest('.row'); if(aRow) aRow.hidden=true;
+[pm,pa,pb].forEach(x=>{ x.hidden=true; x.removeAttribute('role'); });
+// the shared-list block: add / form lives in the database view
+const fs=$('#f-form'); if(fs){ const d=document.createElement('details'); d.className='lbox'; d.style.cssText='border:1px solid var(--line);border-radius:10px;padding:8px 12px'; d.innerHTML=`<summary style="display:block;cursor:pointer"><b>＋ ${L('Tek firma ekle (form veya kartvizit)','Add one company (form or business card)')}</b></summary>`; fs.before(d); d.append(fs); fs.style.marginTop='10px'; }
+// show selects: project page and database share #b-show / #a-show
+function shortOf(v){ return String(v||'').split(' — ')[0].trim(); }
+function pickShow(v){ for(const id of ['#a-show','#b-show']){ setShow(id,v); } $('#a-show').dispatchEvent(new Event('change')); $('#b-show').dispatchEvent(new Event('change')); syncDb(); }
+function syncDb(){ const d=$('#db-show'), b=$('#b-show'); d.innerHTML=b.innerHTML; d.value=b.value; }
+$('#db-show').addEventListener('change',e=>{ pickShow(e.target.value); });
+// cards on the home view
+function srcStats(v){ const k=kwKey(v); const a=srcFor(k)||[]; let done=0; try{ const by=doneBySource(); done=a.filter(x=>(by[listKey(String(x.n).replace(/\s*✚$/,''))]||[]).length).length; }catch(e){} return {n:a.length,done}; }
+function coStats(short){ let n=0,a=0; for(const x of (typeof LOCAL!=='undefined'?LOCAL:[])){ if(effShows(x).includes(short)){ n++; if(x.grade==='HIGH') a++; } } return {n,a}; }
+function renderHome(){ const box=$('#shows'); if(!box) return;
+  const up=SHOWS.filter(x=>x[3]>=TODAY), past=SHOWS.filter(x=>x[3]<TODAY).reverse();
+  box.innerHTML=''; for(const x of [...up,...past.slice(0,4)]){ const v=showVal(x), s=srcStats(v), c=coStats(x[0]);
+    const b=document.createElement('button'); b.type='button'; b.className='shcard'+(x[3]<TODAY?' past':''); b.dataset.v=v;
+    b.innerHTML=`<div class="n">${esc(x[0])}</div><div class="d">${esc(dateL(x[2]))}${x[3]<TODAY?' · '+T('geçmiş','past'):''}</div>
+      <div class="st"><span>${c.n} ${T('firma','companies')}</span>${s.n?`<span>${s.done}/${s.n} ${T('liste alındı','lists taken')}</span>`:`<span>${T('kaynak yok','no sources')}</span>`}</div>
+      <div class="prog"><i style="width:${s.n?Math.round(100*s.done/s.n):0}%"></i></div>`;
+    box.append(b); } }
+$('#shows').addEventListener('click',e=>{ const b=e.target.closest('.shcard'); if(b) location.hash='#/show/'+encodeURIComponent(b.dataset.v); });
+// routing
+function route(){ const h=decodeURIComponent(location.hash||'');
+  const v=h.startsWith('#/show/')?h.slice(7):null, isDb=h==='#/db';
+  if(/^#s[1-4]$/.test(h)) return;
+  $('#v-home').hidden=!!v||isDb; $('#v-proj').hidden=!v; $('#v-db').hidden=!isDb;
+  nav.querySelectorAll('nav a[data-v]').forEach(a=>a.setAttribute('aria-current',(a.dataset.v==='db'?isDb:(!isDb))?'page':'false'));
+  if(v){ pickShow(v); const x=SHOWS.find(y=>showVal(y)===v)||[shortOf(v),'',v.replace(/^.*\(|\)$/g,'')]; $('#pj-name').textContent=x[0]; $('#pj-date').textContent=(x[1]&&x[1]!==x[0]?x[1]+' · ':'')+dateL(x[2]||''); }
+  if(!v&&!isDb) renderHome(); if(isDb){ syncDb(); if(typeof renderLocal==='function') renderLocal(); }
+  window.scrollTo(0,0); }
+window.addEventListener('hashchange',route);
+// grading from the database shows its result on the project page of the target show
+$('#l-grade').addEventListener('click',()=>{ const v=$('#b-show').value; if(v) setTimeout(()=>{ location.hash='#/show/'+encodeURIComponent(v); setTimeout(()=>$('#s4').scrollIntoView({behavior:'smooth'}),80); },30); },true);
+$('#b-read').addEventListener('click',()=>setTimeout(()=>$('#s4').scrollIntoView({behavior:'smooth'}),300));
+document.querySelectorAll('.langsw button').forEach(b=>b.addEventListener('click',()=>{ renderHome(); syncDb(); }));
+// stats need the shared list and done marks, which arrive later
+setInterval(()=>{ if(!$('#v-home').hidden) renderHome(); if(!$('#v-db').hidden){ const n=$('#l-count'); $('#db-n').textContent=n?n.textContent:''; } },3000);
+route();
+})();
 </script>
 </body>
 </html>
