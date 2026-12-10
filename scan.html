@@ -362,7 +362,7 @@ async function toBuyerList(d){
   const ref=db.collection('buyers').doc(bId(company)), now=new Date().toISOString(), who=USER.displayName||USER.email;
   const snap=await ref.get();
   if(!snap.exists){ const n=Object.fromEntries(Object.entries(v).filter(([k,x])=>x));
-    await ref.set({...n,by:d.by||d.byEmail||who,byEmail:d.byEmail||USER.email,at:now}); return 'new'; }
+    await ref.set({...n,by:String(d.by||d.byEmail||who).slice(0,100),byEmail:USER.email,at:now}); return 'new'; }
   const x=snap.data(), add={};
   for(const [k,val] of Object.entries(v)){ if(k==='company'||k==='source'||!val) continue; if(!String(x[k]||'').trim()) add[k]=val; }
   const srcs=String(x.source||'').split(BSEP).map(s=>s.trim()).filter(Boolean);
@@ -741,8 +741,9 @@ $("#retbanner-b").addEventListener("click",()=>setFilter("returned"));
 $("#bs-go").addEventListener("click",async()=>{ const L=bsMatch(), src=$("#bs-src").value.trim().slice(0,200); if(!L.length) return;
   $("#bs-go").disabled=true; for(const c of L) saveFields(c,{source:src},true); renderList(); $("#bs-n").textContent=T[lang].bsDone(L.length); });
 $("#bsync").addEventListener("click",async()=>{ const L=[...CARDS.values()].filter(c=>c.data.evaOk); const b=$("#bsync"); b.disabled=true; const n={new:0,merged:0,same:0,nocompany:0};
-  try{ for(const c of L){ n[await toBuyerList(c.data)]++; } toast(T[lang].bSyncDone(n.new,n.merged,n.same+n.nocompany)); }
-  catch(e){ toast(t("bErr")+(e.code||e.message)); } b.disabled=false; });
+  let bad=0, err="";
+  for(const c of L){ try{ n[await toBuyerList(c.data)]++; }catch(e){ bad++; if(!err) err=(e.code||e.message)+" · "+(c.data.company||""); console.warn("buyer sync",c.id,e); } }
+  toast(T[lang].bSyncDone(n.new,n.merged,n.same+n.nocompany)+(bad?` · ✗ ${bad} (${err})`:"")); b.disabled=false; });
 if(location.hash==="#returned") filter="returned";
 auth.onAuthStateChanged(u=>{
   if(u&&!OFFICE.test(u.email||"")){ $("#s-msg").textContent=t("notOffice"); auth.signOut(); return; }
