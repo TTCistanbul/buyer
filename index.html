@@ -817,11 +817,17 @@ $('#b-run').addEventListener('click',async()=>{
     B.results[i]={...gradeByRules(g(row,'company'),String(g(row,'info')||'')+' '+String(g(row,'brands')||''),tb,extra[i]||[],show,{web:g(row,'web'),email:g(row,'email'),src:String(g(row,'source')||'')}),taiwan_brands:tb,tb_unverified:amb,repr:extra[i]||[]};
   }
   B.tick=B.results.map(()=>false);
-  $('#b-run').disabled=false; renderB();
+  $('#b-run').disabled=false; renderB(); tagGradedShow(show);
   $('#b-status').textContent=T(`Tamamlandı · ${B.rows.length-nExcl()} firma listede, ${nExcl()} çıkarıldı${matched?` · ${matched} telefon eşleşmesi`:''}`,`Done · ${B.rows.length-nExcl()} kept, ${nExcl()} removed${matched?` · ${matched} phone matches`:''}`);
   if(B.lists){ const gs=B.map.source; B.lists.forEach(L=>logList({rows:B.rows.filter((r,i)=>String(r[gs]||'')===L.name&&!(B.results[i]&&B.results[i].priority==='EXCLUDE')).length},L.name)); }
   else logList({rows:B.rows.length-nExcl()});
 });
+// After grading the shared list: A and B companies are tagged with the target Taiwan show
+function tagGradedShow(showVal){ if(!B.local||!B.localIds) return; const sh=String(showVal||'').split(' — ')[0].trim().slice(0,80); if(!sh) return;
+  let n=0; B.results.forEach((r,j)=>{ if(!r||!['HIGH','MEDIUM'].includes(r.priority)) return; const id=B.localIds[j];
+    const i=LOCAL.findIndex(x=>(x._id||bid(x.company))===id); if(i<0) return; const have=showsOf(LOCAL[i]); if(have.includes(sh)) return;
+    LOCAL[i].shows=[...have,sh]; n++; try{ cloudPut({_id:id,company:LOCAL[i].company,shows:[sh]},false,false); }catch(e){ console.warn(e); } });
+  if(n){ try{ saveLocal(); }catch(e){} renderLocal(); $('#b-status').textContent+=T(` · ${n} A/B firma “${sh}” fuarına eklendi`,` · ${n} A/B companies tagged “${sh}”`); } }
 // Grading by rules (no AI): Taiwanese brands on the office list first, then words in the company name and activity.
 const fold=x=>String(x||'').toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ı/g,'i');
 const RX_EXCL=/\b(dernegi?|federasyonu?|vakfi|odasi|birligi|fuarcilik|fuar|medya|dergisi?|yayincilik|yayinlari|gazetesi?|televizyon|radyo|akaryakit|association|federation|chamber|magazine|media|publishing)\b/;
@@ -1115,7 +1121,7 @@ $('#l-grade').addEventListener('click',()=>{
   if(!need('#b-show','#f-status')) return;
   B.headers=['Firma','Yetkili','Görevi','E-posta','Telefon','Cep telefonu','Web','Adres','Şehir','Ülke','Ürün / Faaliyet','Kaynak'];
   B.rows=VI.map(i=>LOCAL[i]).map(x=>[x.company,x.contact,x.title,x.email,x.phone,x.mobile,x.web,x.address,x.city,x.country||'Türkiye',x.info,x.source].map(v=>String(v??'')));
-  B.results=[]; B.tick=null; B.local=true; WB=null; $('#b-sheet').hidden=true; $('#b-sheet-l').hidden=true; $('#b-file-name').textContent='';
+  B.localIds=VI.map(i=>LOCAL[i]._id||bid(LOCAL[i].company)); B.results=[]; B.tick=null; B.local=true; WB=null; $('#b-sheet').hidden=true; $('#b-sheet-l').hidden=true; $('#b-file-name').textContent='';
   if(!$('#b-src').value.trim()) $('#b-src').value=T('Kendi bulduklarımız (kartvizit, arama)','Found by us (cards, search)');
   showMap(); $('#b-status').textContent=T(`${VI.length} firma puanlanıyor…`,`Grading ${VI.length} companies…`); autoGrade();
   $('#b-map').scrollIntoView({behavior:'smooth',block:'start'});
