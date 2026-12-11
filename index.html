@@ -817,7 +817,7 @@ $('#b-run').addEventListener('click',async()=>{
     B.results[i]={...gradeByRules(g(row,'company'),String(g(row,'info')||'')+' '+String(g(row,'brands')||''),tb,extra[i]||[],show,{web:g(row,'web'),email:g(row,'email'),src:String(g(row,'source')||'')}),taiwan_brands:tb,tb_unverified:amb,repr:extra[i]||[]};
   }
   B.tick=B.results.map(()=>false);
-  $('#b-run').disabled=false; renderB(); tagGradedShow(show);
+  $('#b-run').disabled=false; renderB(); setTimeout(()=>tagGradedShow(show),0);
   $('#b-status').textContent=T(`Tamamlandı · ${B.rows.length-nExcl()} firma listede, ${nExcl()} çıkarıldı${matched?` · ${matched} telefon eşleşmesi`:''}`,`Done · ${B.rows.length-nExcl()} kept, ${nExcl()} removed${matched?` · ${matched} phone matches`:''}`);
   if(B.lists){ const gs=B.map.source; B.lists.forEach(L=>logList({rows:B.rows.filter((r,i)=>String(r[gs]||'')===L.name&&!(B.results[i]&&B.results[i].priority==='EXCLUDE')).length},L.name)); }
   else logList({rows:B.rows.length-nExcl()});
