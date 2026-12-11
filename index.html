@@ -962,8 +962,9 @@ const curShow=()=>$('#b-show').value.split(' — ')[0].trim().slice(0,80);
 const showsOf=x=>Array.isArray(x&&x.shows)?x.shows.filter(Boolean):[];
 // Old records without a show: guess it from the lists they came from (or a source that is a show name)
 function guessShows(x){ const out=new Set();
-  for(const s of srcList(x)){ const L=LISTS[listKey(s)]; if(L&&L.show) out.add(L.show);
-    const base=s.replace(/\s*\(kartvizit\)$/,'').trim(); if(SHOWS.some(y=>y[0]===base)) out.add(base); }
+  // business cards are not tied to a Taiwan show by their source; grading tags them (A/B) instead
+  for(const s of srcList(x)){ if(/\(kartvizit\)\s*$/i.test(s)) continue; const L=LISTS[listKey(s)]; if(L&&L.show) out.add(L.show);
+    const base=s.trim(); if(SHOWS.some(y=>y[0]===base)) out.add(base); }
   return [...out]; }
 const cloudErr=e=>{ $('#f-status').textContent=T('Ortak listeye kaydedilemedi: ','Could not save to the shared list: ')+((e&&e.code)||e); };
 function cloudPut(v,isNew,all){ if(!SHARED) return;
