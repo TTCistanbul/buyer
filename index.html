@@ -182,7 +182,17 @@ button:hover:not(:disabled){border-color:var(--ink)}
 .view-h{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px;margin:4px 0 14px}
 .view-h h1{font:700 24px var(--display);margin:0}
 .view-h p{margin:4px 0 0;color:var(--muted);font-size:14px}
-.shows{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.shows{display:block}
+.shows-in{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.grp{margin:0 0 22px}
+.grp h3{font:700 15px var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:0 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+details.grp summary{cursor:pointer;margin-bottom:10px}
+.pmf{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}
+.pmf button{border-radius:999px;padding:6px 14px;font-weight:600}
+.pmf button[aria-pressed="true"]{background:var(--graphite);color:#fff;border-color:var(--graphite)}
+.shcard .sub{display:block;width:100%;text-align:left;margin-top:10px;padding:7px 10px;border:1px dashed var(--line);border-radius:8px;background:var(--soft);font-size:12.5px;color:var(--ink)}
+.shcard .sub b{color:var(--sel-ink);font-size:11px;margin-right:4px}
+.shcard .sub:hover{border-color:var(--accent)}
 .shcard{display:block;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;font:inherit;color:inherit;transition:transform .15s,border-color .15s}
 .shcard:hover{transform:translateY(-2px);border-color:var(--accent)}
 .shcard .n{font:700 16px var(--display)}
@@ -471,31 +481,31 @@ const aoa=rows=>XLSX.utils.aoa_to_sheet(rows.map(r=>r.map(c=>c instanceof TLabel
 
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const BASE_SHOWS=[
- ["TIMTOS 2027","Taipei Int'l Machine Tool Show","2–6 Mart / Mar","2027-03-06",{type:"F",pm:"Donus",ebs:"1/15"}],
- ["Global Order Fair 2027","全球搶單大會","3 Mart / Mar","2027-03-03",{type:"P",pm:"產業處",ebs:""}],
- ["Security & Communications Procurement Fair 2027","Security and Communications Ecosystem Procurement Fair","15 Mart / Mar","2027-03-15",{type:"P",pm:"產業處",ebs:""}],
- ["TAIPEI CYCLE 2027","Taipei Int'l Cycle Show","24–27 Mart / Mar","2027-03-27",{type:"F",pm:"Donus",ebs:"3/8"}],
- ["Sports Industry Procurement Fair 2027","Sports Industry Ecosystem Procurement Fair","24 Mart / Mar","2027-03-24",{type:"P",pm:"產業處",ebs:""}],
- ["TAIPEI AMPA 2027","Taipei Int'l Automobile and Motorcycle Parts & Accessories Show, held together with 2035 E-Mobility Taiwan and Auto Tronics Taipei","13–16 Nisan / Apr","2027-04-16",{type:"F",pm:"Osman",ebs:""}],
- ["Smart Mobility Procurement Fair 2027","Smart Mobility Ecosystem Procurement Fair","13 Nisan / Apr","2027-04-13",{type:"P",pm:"產業處",ebs:""}],
- ["DG Taiwan 2027","Designed Giftionery Taiwan","15–18 Nisan / Apr","2027-04-18",{type:"F",pm:"Donus",ebs:""}],
- ["TaiSPO 2027","Sports and Fitness Taiwan","13–15 Mayıs / May","2027-05-15",{type:"F",pm:"Donus",ebs:""}],
- ["COMPUTEX TAIPEI 2027","COMPUTEX","1–4 Haziran / Jun","2027-06-04",{type:"F",pm:"Osman",ebs:""}],
- ["AI & Robotics Procurement Fair 2027","AI & Robotics Ecosystem Procurement Fair","2 Haziran / Jun","2027-06-02",{type:"P",pm:"產業處",ebs:""}],
- ["FOOD TAIPEI 2027","Taipei Int'l Food Show, held together with FOODTECH TAIPEI (food processing machinery), BIO/PHARMATECH TAIWAN (bio/pharma machinery), TAIPEI PACK (packaging) and TAIWAN HORECA (hotel and restaurant equipment)","23–26 Haziran / Jun","2027-06-26",{type:"F",pm:"Donus",ebs:""}],
- ["Packaging & Food Machinery Procurement Fair 2027","Packaging Materials, Packaging Machinery and Food Processing Machinery Supply Chain Procurement Fair","23 Haziran / Jun","2027-06-23",{type:"P",pm:"產業處",ebs:""}],
- ["MEDICAL TAIWAN 2027","Taiwan Int'l Medical, Health & Care Expo","24–26 Haziran / Jun","2027-06-26",{type:"F",pm:"Osman",ebs:""}],
- ["Smart Healthcare Procurement Fair 2027","Smart Hospitals & Smart Healthcare Ecosystem Procurement Fair","8 Temmuz / Jul","2027-07-08",{type:"P",pm:"產業處",ebs:""}],
- ["TCFB 2027","Taichung Int'l Tea, Coffee & Bakery Show","9–12 Temmuz / Jul","2027-07-12",{type:"F",pm:"Donus",ebs:""}],
- ["Hobby & Fun Festival 2027","Fun! 嗜100 — Hobby & Fun Festival","30 Temmuz – 1 Ağustos / Jul–Aug","2027-08-01",{type:"F",pm:"Donus",ebs:""}],
- ["Unmanned Vehicles Procurement Fair 2027","Unmanned Vehicles Ecosystem Procurement Fair","22 Eylül / Sep","2027-09-22",{type:"P",pm:"產業處",ebs:""}],
- ["TADTE 2027","Taipei Aerospace & Defense Technology Exhibition","23–25 Eylül / Sep","2027-09-25",{type:"F",pm:"Osman",ebs:""}],
- ["Hand Tools, Fasteners & Plumbing Procurement Fair 2027","Hand Tools, Fasteners and Plumbing Hardware Supply Chain Procurement Fair","1 Ekim / Oct (kesinleşmedi / TBC)","2027-10-01",{type:"P",pm:"產業處",ebs:""}],
- ["Taiwan Innotech Expo 2027","Taiwan Innotech Expo","14–16 Ekim / Oct","2027-10-16",{type:"F",pm:"Donus",ebs:""}],
- ["TAITRONICS 2027","Taipei Int'l Electronics Show, held together with AIoT Taiwan (Drone Taiwan Pavilion)","19–21 Ekim / Oct","2027-10-21",{type:"F",pm:"Osman",ebs:""}],
- ["Energy Taiwan 2027","Energy Taiwan, held together with Net-Zero Taiwan and Taiwan Int'l Water Week (TIWW)","27–29 Ekim / Oct","2027-10-29",{type:"F",pm:"Osman",ebs:""}],
- ["KAOHSIUNG FOOD SHOW 2027","Kaohsiung Int'l Food Show, held together with KAOHSIUNG HORECA","28–31 Ekim / Oct","2027-10-31",{type:"F",pm:"Donus",ebs:""}],
- ["Fastener Taiwan 2028","Taiwan Int'l Fastener Show, Kaohsiung (every 2 years)","Nisan 2028 (kesin tarih bekleniyor) / Apr 2028 (dates TBC)","2028-04-30",{type:"F",pm:"",ebs:""}]];
+ ["TIMTOS 2027","Taipei Int'l Machine Tool Show","2–6 Mart / Mar","2027-03-06",{type:"F",pm:"Donus",ebs:"1/15",g:"mach"}],
+ ["Global Order Fair 2027","全球搶單大會","3 Mart / Mar","2027-03-03",{type:"P",pm:"產業處",ebs:"",g:"life"}],
+ ["Security & Communications Procurement Fair 2027","Security and Communications Ecosystem Procurement Fair","15 Mart / Mar","2027-03-15",{type:"P",pm:"產業處",ebs:"",g:"elec",under:"TAITRONICS 2027"}],
+ ["TAIPEI CYCLE 2027","Taipei Int'l Cycle Show","24–27 Mart / Mar","2027-03-27",{type:"F",pm:"Donus",ebs:"3/8",g:"sport"}],
+ ["Sports Industry Procurement Fair 2027","Sports Industry Ecosystem Procurement Fair","24 Mart / Mar","2027-03-24",{type:"P",pm:"產業處",ebs:"",g:"sport",under:"TAIPEI CYCLE 2027"}],
+ ["TAIPEI AMPA 2027","Taipei Int'l Automobile and Motorcycle Parts & Accessories Show, held together with 2035 E-Mobility Taiwan and Auto Tronics Taipei","13–16 Nisan / Apr","2027-04-16",{type:"F",pm:"Osman",ebs:"",g:"auto"}],
+ ["Smart Mobility Procurement Fair 2027","Smart Mobility Ecosystem Procurement Fair","13 Nisan / Apr","2027-04-13",{type:"P",pm:"產業處",ebs:"",g:"auto",under:"TAIPEI AMPA 2027"}],
+ ["DG Taiwan 2027","Designed Giftionery Taiwan","15–18 Nisan / Apr","2027-04-18",{type:"F",pm:"Donus",ebs:"",g:"life"}],
+ ["TaiSPO 2027","Sports and Fitness Taiwan","13–15 Mayıs / May","2027-05-15",{type:"F",pm:"Donus",ebs:"",g:"sport"}],
+ ["COMPUTEX TAIPEI 2027","COMPUTEX","1–4 Haziran / Jun","2027-06-04",{type:"F",pm:"Osman",ebs:"",g:"elec"}],
+ ["AI & Robotics Procurement Fair 2027","AI & Robotics Ecosystem Procurement Fair","2 Haziran / Jun","2027-06-02",{type:"P",pm:"產業處",ebs:"",g:"elec",under:"COMPUTEX TAIPEI 2027"}],
+ ["FOOD TAIPEI 2027","Taipei Int'l Food Show, held together with FOODTECH TAIPEI (food processing machinery), BIO/PHARMATECH TAIWAN (bio/pharma machinery), TAIPEI PACK (packaging) and TAIWAN HORECA (hotel and restaurant equipment)","23–26 Haziran / Jun","2027-06-26",{type:"F",pm:"Donus",ebs:"",g:"food"}],
+ ["Packaging & Food Machinery Procurement Fair 2027","Packaging Materials, Packaging Machinery and Food Processing Machinery Supply Chain Procurement Fair","23 Haziran / Jun","2027-06-23",{type:"P",pm:"產業處",ebs:"",g:"food",under:"FOOD TAIPEI 2027"}],
+ ["MEDICAL TAIWAN 2027","Taiwan Int'l Medical, Health & Care Expo","24–26 Haziran / Jun","2027-06-26",{type:"F",pm:"Osman",ebs:"",g:"med"}],
+ ["Smart Healthcare Procurement Fair 2027","Smart Hospitals & Smart Healthcare Ecosystem Procurement Fair","8 Temmuz / Jul","2027-07-08",{type:"P",pm:"產業處",ebs:"",g:"med",under:"MEDICAL TAIWAN 2027"}],
+ ["TCFB 2027","Taichung Int'l Tea, Coffee & Bakery Show","9–12 Temmuz / Jul","2027-07-12",{type:"F",pm:"Donus",ebs:"",g:"food"}],
+ ["Hobby & Fun Festival 2027","Fun! 嗜100 — Hobby & Fun Festival","30 Temmuz – 1 Ağustos / Jul–Aug","2027-08-01",{type:"F",pm:"Donus",ebs:"",g:"life"}],
+ ["Unmanned Vehicles Procurement Fair 2027","Unmanned Vehicles Ecosystem Procurement Fair","22 Eylül / Sep","2027-09-22",{type:"P",pm:"產業處",ebs:"",g:"def",under:"TADTE 2027"}],
+ ["TADTE 2027","Taipei Aerospace & Defense Technology Exhibition","23–25 Eylül / Sep","2027-09-25",{type:"F",pm:"Osman",ebs:"",g:"def"}],
+ ["Hand Tools, Fasteners & Plumbing Procurement Fair 2027","Hand Tools, Fasteners and Plumbing Hardware Supply Chain Procurement Fair","1 Ekim / Oct (kesinleşmedi / TBC)","2027-10-01",{type:"P",pm:"產業處",ebs:"",g:"mach",under:"TIMTOS 2027"}],
+ ["Taiwan Innotech Expo 2027","Taiwan Innotech Expo","14–16 Ekim / Oct","2027-10-16",{type:"F",pm:"Donus",ebs:"",g:"life"}],
+ ["TAITRONICS 2027","Taipei Int'l Electronics Show, held together with AIoT Taiwan (Drone Taiwan Pavilion)","19–21 Ekim / Oct","2027-10-21",{type:"F",pm:"Osman",ebs:"",g:"elec"}],
+ ["Energy Taiwan 2027","Energy Taiwan, held together with Net-Zero Taiwan and Taiwan Int'l Water Week (TIWW)","27–29 Ekim / Oct","2027-10-29",{type:"F",pm:"Osman",ebs:"",g:"energy"}],
+ ["KAOHSIUNG FOOD SHOW 2027","Kaohsiung Int'l Food Show, held together with KAOHSIUNG HORECA","28–31 Ekim / Oct","2027-10-31",{type:"F",pm:"Donus",ebs:"",g:"food"}],
+ ["Fastener Taiwan 2028","Taiwan Int'l Fastener Show, Kaohsiung (every 2 years)","Nisan 2028 (kesin tarih bekleniyor) / Apr 2028 (dates TBC)","2028-04-30",{type:"F",pm:"",ebs:"",g:"mach"}]];
 const TODAY=new Date().toISOString().slice(0,10);
 const showVal=([s,full,d])=>`${s} — ${full} (${d})`;
 let SHOWS=BASE_SHOWS.slice(), EXTRA_SHOWS=[];
@@ -1505,16 +1515,29 @@ $('#db-show').addEventListener('change',e=>{ pickShow(e.target.value); });
 // cards on the home view
 function srcStats(v){ const k=kwKey(v); const a=srcFor(k)||[]; let done=0; try{ const by=doneBySource(); done=a.filter(x=>(by[listKey(String(x.n).replace(/\s*✚$/,''))]||[]).length).length; }catch(e){} return {n:a.length,done}; }
 function coStats(short){ let n=0,a=0; for(const x of (typeof LOCAL!=='undefined'?LOCAL:[])){ if(effShows(x).includes(short)){ n++; if(x.grade==='HIGH') a++; } } return {n,a}; }
+const GROUPS=[['mach','Makine · el aletleri · bağlantı elemanları','Machinery · tools · fasteners'],['auto','Otomotiv · mobilite','Automotive · mobility'],['sport','Bisiklet · spor','Cycling · sports'],['elec','Elektronik · yapay zekâ · iletişim','Electronics · AI · communications'],['food','Gıda · ambalaj · otel-restoran','Food · packaging · hospitality'],['med','Sağlık','Healthcare'],['def','Havacılık · savunma','Aerospace · defence'],['energy','Enerji · net sıfır','Energy · net zero'],['life','Hediyelik · yaşam · inovasyon','Gifts · lifestyle · innovation'],['other','Diğer','Other']];
+let PMF='';
 function renderHome(){ const box=$('#shows'); if(!box) return;
-  const up=SHOWS.filter(x=>x[3]>=TODAY), past=SHOWS.filter(x=>x[3]<TODAY).reverse();
-  box.innerHTML=''; for(const x of [...up,...past.slice(0,4)]){ const v=showVal(x), s=srcStats(v), c=coStats(x[0]);
-    const b=document.createElement('button'); b.type='button'; b.className='shcard'+(x[3]<TODAY?' past':''); b.dataset.v=v;
-    b.innerHTML=`${x[4]&&x[4].type==='P'?`<span class="kind">${T('Alım görüşmesi','Procurement fair')}</span>`:''}<div class="n">${esc(x[0])}</div><div class="d">${esc(dateL(x[2]))}${x[4]&&x[4].pm?' · '+esc(x[4].pm):''}${x[4]&&x[4].ebs?' · EBS '+esc(x[4].ebs):''}${x[3]<TODAY?' · '+T('geçmiş','past'):''}</div>
-      <div class="st"><span>${c.n} ${T('firma','companies')}</span>${s.n?`<span>${s.done}/${s.n} ${T('liste alındı','lists taken')}</span>`:`<span>${T('kaynak yok','no sources')}</span>`}</div>
-      <div class="prog"><i style="width:${s.n?Math.round(100*s.done/s.n):0}%"></i></div>`;
-    box.append(b); } }
+  const meta=x=>x[4]||{}, all=SHOWS.slice(), subs=all.filter(x=>meta(x).under);
+  const pms=[...new Set(all.map(x=>meta(x).pm).filter(p=>p&&!/產業處/.test(p)))];
+  const card=x=>{ const v=showVal(x), st=srcStats(v), c=coStats(x[0]), m=meta(x), past=x[3]<TODAY;
+    const kids=subs.filter(y=>meta(y).under===x[0]);
+    return `<div class="shcard${past?' past':''}" data-v="${esc(v)}" role="button" tabindex="0">${m.type==='P'?`<span class="kind">${T('Alım görüşmesi','Procurement fair')}</span>`:''}<div class="n">${esc(x[0])}</div>
+      <div class="d">${esc(dateL(x[2]))}${m.pm?' · '+esc(m.pm):''}${m.ebs?' · EBS '+esc(m.ebs):''}${past?' · '+T('geçmiş','past'):''}</div>
+      <div class="st"><span>${c.n} ${T('firma','companies')}</span>${st.n?`<span>${st.done}/${st.n} ${T('liste alındı','lists taken')}</span>`:`<span>${T('kaynak yok','no sources')}</span>`}</div>
+      <div class="prog"><i style="width:${st.n?Math.round(100*st.done/st.n):0}%"></i></div>
+      ${kids.map(y=>`<button type="button" class="sub" data-v="${esc(showVal(y))}"><b>${T('Alım görüşmesi','Procurement fair')}</b> ${esc(y[0].replace(/ Procurement Fair 2027$/,''))} · ${esc(dateL(y[2]))}</button>`).join('')}</div>`; };
+  const vis=x=>!meta(x).under&&(!PMF||meta(x).pm===PMF);
+  const up=all.filter(x=>x[3]>=TODAY&&vis(x)), past=all.filter(x=>x[3]<TODAY&&vis(x));
+  let h=`<div class="pmf">${['',...pms].map(p=>`<button type="button" data-pm="${esc(p)}" aria-pressed="${p===PMF}">${p?esc(p)+' '+T('sorumlu','in charge'):T('Hepsi','All')}</button>`).join('')}</div>`;
+  for(const [id,tr,en] of GROUPS){ const xs=up.filter(x=>(meta(x).g||'other')===id); if(!xs.length) continue;
+    h+=`<section class="grp"><h3>${esc(T(tr,en))}</h3><div class="shows-in">${xs.map(card).join('')}</div></section>`; }
+  if(past.length) h+=`<details class="grp"><summary><h3 style="display:inline">${T('Geçmiş fuarlar','Past shows')} (${past.length})</h3></summary><div class="shows-in">${past.map(card).join('')}</div></details>`;
+  box.innerHTML=h; }
 $('#h-shows').addEventListener('click',()=>openAddShow());
-$('#shows').addEventListener('click',e=>{ const b=e.target.closest('.shcard'); if(b) location.hash='#/show/'+encodeURIComponent(b.dataset.v); });
+$('#shows').addEventListener('click',e=>{ const pm=e.target.closest('[data-pm]'); if(pm){ PMF=pm.dataset.pm; renderHome(); return; }
+  const b=e.target.closest('.sub')||e.target.closest('.shcard'); if(b) location.hash='#/show/'+encodeURIComponent(b.dataset.v); });
+$('#shows').addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.classList.contains('shcard')) location.hash='#/show/'+encodeURIComponent(e.target.dataset.v); });
 // routing
 function route(){ const h=decodeURIComponent(location.hash||'');
   const v=h.startsWith('#/show/')?h.slice(7):null, isDb=h==='#/db';
