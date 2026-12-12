@@ -622,14 +622,23 @@ const KW_ALIAS={'Security & Communications':'TAITRONICS','Sports Industry':'TaiS
 const kwKey=show=>{ const u=String(show).toUpperCase(); const a=Object.keys(KW_ALIAS).find(k=>u.startsWith(k.toUpperCase())); if(a) return KW_ALIAS[a]; return Object.keys(KW).find(k=>u.startsWith(k.toUpperCase())); };
 const kwRows=()=>{ const k=kwKey($('#a-show').value); return k?KW[k]:null; };
 const kwZone=z=>z==='*'?T('Genel (hepsiyle birleşir)','General (combine with any)'):z;
+// Method tag (Kopyala / Eklenti / İste / Merkez) for a source row in step 1. Uses the same key as the overview table,
+// so a tag changed here is saved for everyone and the ✅ "list done" badge shows next to it.
+function howCell(s){ const base=s.n.replace(/ ✚$/,''), short=base.split(' (')[0];
+  let ex=null; try{ ex=EXTRA.find(x=>x.name===base); }catch(e){}
+  const keys=[...document.querySelectorAll('#h-map select.how')].map(el=>[el.dataset.k,el.dataset.def]);
+  const hit=keys.find(([k])=>k===base||k===short)||keys.filter(([k])=>short.startsWith(k+' ')||k.startsWith(short+' ')).sort((x,y)=>y[0].length-x[0].length)[0];
+  const k=ex?ex.name:hit?hit[0]:short, def=ex?(ex.how||'copy'):hit?hit[1]:'copy';
+  return `<select class="how" data-k="${esc(k)}" data-def="${esc(def)}" aria-label="${esc(k)}"></select>`; }
 function renderKW(){
   const show=$('#a-show').value, rows=show?kwRows():null;
   $('#a-out').hidden=!rows;
   $('#a-status').textContent=show&&!rows?T('Bu fuar için henüz anahtar kelime yok; Eva\'ya haber ver.','No keywords for this show yet; tell Eva.'):'';
   const src=show?srcFor(kwKey(show)):null;
   $('#a-src-wrap').hidden=!src;
-  if(src) $('#a-src').innerHTML=`<tr><th>${T('Kaynak','Source')}</th><th>${T('Ne için','What for')}</th><th>${T('Tarih','Dates')}</th></tr>`+
-    src.map(s=>`<tr><td><b>${s.u?`<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.n)}</a>`:`${esc(s.n)} <a class="srch" href="https://www.google.com/search?q=${encodeURIComponent(s.n.split(' (')[0]+' '+(s.n.match(/\(([^)]*)\)/)||['',''])[1])}" target="_blank" rel="noopener" title="${esc(T('Resmî site doğrulanmadı; Google araması açılır','Official site not confirmed; opens a Google search'))}">🔎</a>`}</b></td><td>${esc(T(...s.use))}</td><td style="white-space:nowrap">${s.d?esc(T(...s.d)):''}</td></tr>`).join('');
+  if(src) $('#a-src').innerHTML=`<tr><th>${T('Kaynak','Source')}</th><th>${T('Liste nasıl alınır? · ✅ alındı','How to get the list · ✅ done')}</th><th>${T('Ne için','What for')}</th><th>${T('Tarih','Dates')}</th></tr>`+
+    src.map(s=>`<tr><td><b>${s.u?`<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.n)}</a>`:`${esc(s.n)} <a class="srch" href="https://www.google.com/search?q=${encodeURIComponent(s.n.split(' (')[0]+' '+(s.n.match(/\(([^)]*)\)/)||['',''])[1])}" target="_blank" rel="noopener" title="${esc(T('Resmî site doğrulanmadı; Google araması açılır','Official site not confirmed; opens a Google search'))}">🔎</a>`}</b></td><td style="white-space:nowrap">${howCell(s)}</td><td>${esc(T(...s.use))}</td><td style="white-space:nowrap">${s.d?esc(T(...s.d)):''}</td></tr>`).join('');
+  try{ renderHow(); renderDone(); }catch(e){}
   if(!rows) return;
   $('#a-rows').innerHTML=`<tr><th>${T('Ürün grubu','Zone')}</th><th>English keywords</th><th>Türkçe anahtar kelimeler</th><th>${T('Not','Note')}</th></tr>`+
     rows.map(([z,en,tr])=>`<tr><td><b>${esc(kwZone(z))}</b></td><td class="kw">${esc(en)}</td><td class="kw">${esc(tr)}</td><td class="hint">${esc(KW_NOTE[z]?T(...KW_NOTE[z]):'')}</td></tr>`).join('');
