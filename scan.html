@@ -134,7 +134,7 @@
       <h2 data-i="settings"></h2>
       <div class="grid">
         <div><label data-i="country"></label><input type="text" id="s-country" value="Türkiye"></div>
-        <div><label data-i="owner"></label><input type="email" id="s-owner" value="evatzeng@taitra.org.tw"></div>
+        <div><label data-i="owner"></label><input type="email" id="s-owner" value=""></div>
       </div>
       <details id="bulksrc" hidden style="margin-top:10px"><summary data-i="bsTitle"></summary>
         <div class="grid" style="margin-top:8px">
@@ -858,6 +858,7 @@ if(location.hash==="#returned") filter="returned";
 auth.onAuthStateChanged(u=>{
   if(u&&!OFFICE.test(u.email||"")){ $("#s-msg").textContent=t("notOffice"); auth.signOut(); return; }
   USER=u; $("#signin").hidden=!!u; $("#app").hidden=!u; $("#logout").hidden=!u; $("#who").textContent=u?u.email:"";
+  if(u){ let saved=null; try{ saved=localStorage.getItem("ttcOwner"); }catch(e){} if(!saved) $("#s-owner").value=u.email; }
   if(u){ startList(); } else { if(unsub) unsub(); unsub=null; CARDS.clear(); $("#cards").innerHTML=""; }
 });
 applyLang();
