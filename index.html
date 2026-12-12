@@ -199,8 +199,13 @@ button:hover:not(:disabled){border-color:var(--ink)}
 .step>header h2{margin:2px 0 0;font-size:18px}
 .step>header p{margin:2px 0 0;color:var(--muted);font-size:13.5px}
 .stepnav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px;position:sticky;top:58px;z-index:20;background:var(--bg);padding:8px 0}
-.stepnav a{font:600 13px var(--body);color:var(--ink);text-decoration:none;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
-.stepnav a:hover{border-color:var(--accent)}
+.stepnav button{font:600 14px var(--body);color:var(--ink);padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);display:flex;gap:6px;align-items:center}
+.stepnav button:hover{border-color:var(--accent)}
+.stepnav button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.stepnav button .ok{color:var(--high);font-weight:700}
+.stepnav button[aria-selected="true"] .ok{color:var(--accent-ink)}
+#v-proj .step.off{display:none}
+.stepfoot{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:14px}
 .projh{background:var(--graphite);color:#F3F2EF;border-radius:12px;padding:16px 20px;margin:0 0 14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 .projh h1{font:700 22px var(--display);margin:0}
 .projh .d{font-size:13px;opacity:.8}
@@ -1095,7 +1100,7 @@ $('#l-tbl').addEventListener('click',e=>{
     LOCAL.splice(i,1); saveLocal(); resetForm(); renderLocal(); }
 });
 $('#l-filter').addEventListener('change',renderLocal);
-document.addEventListener('click',e=>{ const a=e.target.closest('a[href="#how-ext"]'); if(!a) return; e.preventDefault(); const d=$('#how-ext'); d.open=true; d.scrollIntoView({behavior:'smooth',block:'start'}); });
+document.addEventListener('click',e=>{ const a=e.target.closest('a[href="#how-ext"]'); if(!a) return; e.preventDefault(); if(window.setStep) window.setStep(2,false); const d=$('#how-ext'); d.open=true; d.scrollIntoView({behavior:'smooth',block:'start'}); });
 $('#l-fixurl').addEventListener('click',async()=>{ if(!SHARED||AUTHU.email!==ADMIN) return;
   const todo=LOCAL.filter(x=>URLCO.test(String(x.company||''))); if(!todo.length) return;
   if(!confirm(T(`${todo.length} kayıt düzeltilsin mi? Web adresi “Web sitesi”ne, ürünler “Ürünler”e taşınır; firma adı web adresinden alınır (kontrol et). Aynı web sitesi listede zaten varsa iki kayıt birleştirilir.`,`Fix ${todo.length} records? The web address moves to Website, products to Products; the company name is taken from the web address (check it). If the same website is already in the list, the two records are merged.`))) return;
@@ -1431,7 +1436,7 @@ const home=el(`<section id="v-home"><div class="view-h"><div><h1>${L('Hangi Tayv
  <details class="step"><summary><b>${L('Tüm fuarlar için genel firma rehberleri','General company directories')}</b></summary><div id="h-dir"></div></details></section>`);
 const proj=el(`<section id="v-proj" hidden>
  <div class="projh"><div><a href="#/">← ${L('Tüm fuarlar','All shows')}</a><h1 id="pj-name"></h1><div class="d" id="pj-date"></div></div><div id="pj-sel"></div></div>
- <div class="stepnav"><a href="#s1">1 · ${L('Türk fuarları','Turkish fairs')}</a><a href="#s2">2 · ${L('Liste nasıl alınır','Getting the list')}</a><a href="#s3">3 · ${L('Listeyi ekle','Add the list')}</a><a href="#s4">4 · ${L('Puanla ve aktar','Grade and export')}</a></div>
+ <div class="stepnav" role="tablist"><button type="button" data-s="1">1 · ${L('Türk fuarları','Turkish fairs')}</button><button type="button" data-s="2">2 · ${L('Liste nasıl alınır','Getting the list')}</button><button type="button" data-s="3">3 · ${L('Listeyi ekle','Add the list')}</button><button type="button" data-s="4">4 · ${L('Puanla ve aktar','Grade and export')}</button></div>
  <div class="step" id="s1"><header><span class="no">1</span><div><h2>${L('Bu fuara uyan Türk fuarları ve dernekleri','Turkish fairs and associations for this show')}</h2><p>${L('Ürün anahtar kelimeleri ve katılımcı listesi alınacak kaynaklar. ✅ = listesi alınmış.','Product keywords and the sources to get exhibitor lists from. ✅ = list already taken.')}</p></div></header></div>
  <div class="step" id="s2"><header><span class="no">2</span><div><h2>${L('Katılımcı listesini al','Get the exhibitor list')}</h2><p>${L('Kopyala, eklenti, e-posta ile iste: kaynağın yanındaki işarete göre yöntemi seç.','Copy, use the extension or ask by email: pick the method shown next to the source.')}</p></div></header></div>
  <div class="step" id="s3"><header><span class="no">3</span><div><h2>${L('Listeyi buraya ekle','Add the list here')}</h2><p>${L('Excel/CSV seç veya tabloyu yapıştır, “Liste kaynağı”na fuarın adını yaz ve “Oku ve puanla”ya bas.','Choose an Excel/CSV or paste the table, write the fair in “List source” and press “Read and grade”.')}</p></div></header></div>
@@ -1492,12 +1497,27 @@ function route(){ const h=decodeURIComponent(location.hash||'');
   window.scrollTo(0,0); }
 window.addEventListener('hashchange',route);
 // grading from the database shows its result on the project page of the target show
-$('#l-grade').addEventListener('click',()=>{ const v=$('#b-show').value; if(v) setTimeout(()=>{ location.hash='#/show/'+encodeURIComponent(v); setTimeout(()=>$('#s4').scrollIntoView({behavior:'smooth'}),80); },30); },true);
-$('#b-read').addEventListener('click',()=>setTimeout(()=>$('#s4').scrollIntoView({behavior:'smooth'}),300));
+// one step at a time
+let STEP=1;
+window.setStep=(n,sc)=>setStep(n,sc);
+function setStep(n,scroll){ STEP=n; for(let k=1;k<=4;k++){ $('#s'+k).classList.toggle('off',k!==n); }
+  document.querySelectorAll('.stepnav button').forEach(b=>b.setAttribute('aria-selected',String(+b.dataset.s===n)));
+  if(scroll!==false) $('.projh').scrollIntoView({block:'start'}); }
+function stepDone(){ const v=$('#b-show').value, st=srcStats(v); return {1:st.n>0&&st.done>0,2:st.n>0&&st.done===st.n,3:!$('#b-out').hidden,4:false}; }
+function markSteps(){ const d=stepDone(); document.querySelectorAll('.stepnav button').forEach(b=>{ let o=b.querySelector('.ok'); if(d[b.dataset.s]){ if(!o){ o=document.createElement('span'); o.className='ok'; o.textContent='✓'; b.prepend(o); } } else if(o) o.remove(); }); }
+function firstOpenStep(){ if(!$('#b-out').hidden) return 4; const st=srcStats($('#b-show').value); if(!st.n||!st.done) return 1; if(st.done<st.n) return 2; return 3; }
+document.querySelector('.stepnav').addEventListener('click',e=>{ const b=e.target.closest('button[data-s]'); if(b) setStep(+b.dataset.s); });
+for(let k=1;k<=4;k++){ const f=document.createElement('div'); f.className='stepfoot';
+  f.innerHTML=(k>1?`<button type="button" data-go="${k-1}">← ${L('Önceki adım','Previous step')}</button>`:'<span></span>')+(k<4?`<button type="button" class="primary" data-go="${k+1}">${L('Sonraki adım','Next step')} →</button>`:'<span></span>');
+  f.addEventListener('click',e=>{ const b=e.target.closest('[data-go]'); if(b) setStep(+b.dataset.go); }); $('#s'+k).append(f); }
+window.addEventListener('hashchange',()=>{ if(!$('#v-proj').hidden){ setStep(firstOpenStep(),false); markSteps(); } });
+setInterval(()=>{ if(!$('#v-proj').hidden) markSteps(); },3000);
+$('#l-grade').addEventListener('click',()=>{ const v=$('#b-show').value; if(v) setTimeout(()=>{ location.hash='#/show/'+encodeURIComponent(v); setTimeout(()=>setStep(4),80); },30); },true);
+$('#b-read').addEventListener('click',()=>setTimeout(()=>setStep(4),200));
 document.querySelectorAll('.langsw button').forEach(b=>b.addEventListener('click',()=>{ renderHome(); syncDb(); }));
 // stats need the shared list and done marks, which arrive later
 setInterval(()=>{ if(!$('#v-home').hidden) renderHome(); if(!$('#v-db').hidden){ const n=$('#l-count'); $('#db-n').textContent=n?n.textContent:''; } },3000);
-route();
+route(); if(!$('#v-proj').hidden){ setStep(firstOpenStep(),false); markSteps(); }
 })();
 </script>
 </body>
