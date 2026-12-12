@@ -115,7 +115,7 @@ a{color:var(--mid)}
 a.srch{text-decoration:none;font-size:12px}
 .how{width:auto;display:inline-block;padding:0 4px;margin:0 2px;height:20px;font:600 11px var(--body);border-radius:999px;border:1px solid var(--line);vertical-align:1px;cursor:pointer}
 .how.guess{border-style:dashed;opacity:.75}
-#a-src td.howcell{white-space:nowrap} #a-src td.howcell .done{display:block;margin-top:4px;font-size:12px;white-space:nowrap}
+#a-src td.howcell{white-space:nowrap} #a-src td.howcell .done{display:block;margin-top:4px;font-size:12px;white-space:nowrap} #a-src td.howcell .markdone{display:block;margin-top:4px;font-size:12px;padding:2px 8px;height:auto;background:none;border:1px dashed var(--line);border-radius:999px;color:inherit;opacity:.8;cursor:pointer} #a-src td.howcell .markdone[hidden]{display:none}
 .done{font:600 11px var(--body);color:#1d6b3a;white-space:nowrap;cursor:help}
 .how[data-v="copy"],.h-copy{background:#e8f3ec;color:#1d6b3a}
 .how[data-v="ext"],.h-ext{background:#e7eefb;color:#1f4f9a}
@@ -630,7 +630,8 @@ function howCell(s){ const base=s.n.replace(/ ✚$/,''), short=base.split(' (')[
   const keys=[...document.querySelectorAll('#h-map select.how')].map(el=>[el.dataset.k,el.dataset.def]);
   const hit=keys.find(([k])=>k===base||k===short)||keys.filter(([k])=>short.startsWith(k+' ')||k.startsWith(short+' ')).sort((x,y)=>y[0].length-x[0].length)[0];
   const k=ex?ex.name:hit?hit[0]:short, def=ex?(ex.how||'copy'):hit?hit[1]:'copy';
-  return `<select class="how" data-k="${esc(k)}" data-def="${esc(def)}" aria-label="${esc(k)}"></select>`; }
+  const alt=(base.match(/\(([^)]*)\)/)||[])[1]||'';
+  return `<select class="how" data-k="${esc(k)}" data-alt="${esc(alt)}" data-def="${esc(def)}" aria-label="${esc(k)}"></select>`; }
 function renderKW(){
   const show=$('#a-show').value, rows=show?kwRows():null;
   $('#a-out').hidden=!rows;
@@ -1453,7 +1454,7 @@ const listLine=x=>T(`${x.by||x.byEmail||'—'} · ${fmt(x.at)}${x.rows!=null?` �
 // Which tab-1 source does a worked-through list belong to? Exact name first; otherwise the list name
 // containing the source name as whole words ("Motobike Istanbul 2026 katılımcı listesi" → "Motobike Istanbul").
 // When several sources fit, the longest (most specific) wins, so "MAKTEK Konya 2026" goes to "MAKTEK Konya", not "MAKTEK".
-function doneBySource(){ const srcs=[...new Set([...document.querySelectorAll('select.how')].map(el=>listKey(el.dataset.k)))].filter(Boolean);
+function doneBySource(){ const srcs=[...new Set([...document.querySelectorAll('select.how')].flatMap(el=>[listKey(el.dataset.k),listKey(el.dataset.alt||'')]))].filter(Boolean);
   const out={}; for(const [lk,x] of Object.entries(LISTS)){ const key=listKey(x.name||lk)||lk, w='-'+key+'-';
     const fit=srcs.filter(k=>k===key||(k.length>=3&&w.includes('-'+k+'-'))).sort((a,b)=>b.length-a.length)[0];
     if(fit) (out[fit]=out[fit]||[]).push(x); }
@@ -1466,9 +1467,19 @@ function shortName(v){ const raw=String(v||'').trim(); if(!raw) return ''; const
   const first=(raw.includes('@')?loc.split(/[._-]/)[0]:raw.split(/\s+/)[0]); return first.charAt(0).toLocaleUpperCase('tr')+first.slice(1); }
 function renderDone(){ const by=doneBySource();
   document.querySelectorAll('select.how').forEach(el=>{ let b=el.nextElementSibling; if(!b||!b.classList.contains('done')){ b=document.createElement('span'); b.className='done'; el.after(b); }
-    const xs=by[listKey(el.dataset.k)]||[], x=xs[0]; b.hidden=!x;
+    const xs=[...(by[listKey(el.dataset.k)]||[]),...(el.dataset.alt?by[listKey(el.dataset.alt)]||[]:[])].sort((a,b)=>String(b.at).localeCompare(String(a.at))), x=xs[0]; b.hidden=!x;
     const who=shortName(x&&x.by); b.textContent=x?' ✅ '+(who?who+' ':'')+fmt(x.at).split(' ')[0]+(xs.length>1?` (+${xs.length-1})`:''):'';
-    b.title=x?xs.map(y=>T('Tarandı: ','Done: ')+(y.name?y.name+' — ':'')+listLine(y)+(y.show?' · '+y.show:'')).join('\n'):''; }); }
+    b.title=x?xs.map(y=>T('Tarandı: ','Done: ')+(y.name?y.name+' — ':'')+listLine(y)+(y.show?' · '+y.show:'')).join('\n'):'';
+    // in a project's step 1: a list taken some other way can be ticked by hand
+    if(el.closest('#a-src')){ let m=b.nextElementSibling; if(!m||!m.classList.contains('markdone')){ m=document.createElement('button'); m.type='button'; m.className='markdone'; b.after(m); }
+      m.hidden=!!x; m.dataset.k=el.dataset.k; m.textContent=T('☐ Alındı olarak işaretle','☐ Mark as done'); } }); }
+document.addEventListener('click',async e=>{ const m=e.target.closest('button.markdone'); if(!m) return;
+  if(!db||!SHARED||!AUTHU){ alert(T('Önce ofis hesabınla giriş yap.','Sign in with your office account first.')); return; }
+  const k=m.dataset.k, show=($('#b-show').value||'').split(' — ')[0];
+  if(!confirm(T(`“${k}” listesi alındı olarak işaretlensin mi?`,`Mark the “${k}” list as done?`))) return;
+  const who=me()!=='—'?me():AUTHU.email;
+  try{ await db.collection('lists').doc(listKey(k)).set({name:k.slice(0,200),show:show.slice(0,80),by:who,byEmail:AUTHU.email,at:new Date().toISOString(),manual:true},{merge:true}); }
+  catch(err){ alert(T('Kaydedilemedi: ','Could not save: ')+(err&&err.code||err)); } });
 const doneBefore=n=>{ const x=LISTS[listKey(n)]; return x&&!(AUTHU&&x.byEmail===AUTHU.email&&B.readAt&&String(x.at)>=B.readAt)?x:null; };
 function srcWarn(){ if(B.lists&&B.lists.length){ const done=B.lists.filter(L=>doneBefore(L.name));
     $('#b-src-warn').textContent=done.length?T(`⚠ Daha önce taranan listeler: `,`⚠ Already done: `)+done.map(L=>`${L.name} (${listLine(LISTS[listKey(L.name)])})`).join(' · '):''; return; }
