@@ -1504,7 +1504,7 @@ document.addEventListener('click',async e=>{ const m=e.target.closest('button.ma
   const k=m.dataset.k, show=($('#b-show').value||'').split(' — ')[0];
   if(!confirm(T(`“${k}” listesi alındı olarak işaretlensin mi?`,`Mark the “${k}” list as done?`))) return;
   const who=me()!=='—'?me():AUTHU.email;
-  try{ await db.collection('lists').doc(listKey(k)).set({name:k.slice(0,200),show:show.slice(0,80),by:who,byEmail:AUTHU.email,at:new Date().toISOString(),manual:true},{merge:true}); }
+  try{ await db.collection('lists').doc(listKey(k)).set({name:k.slice(0,200),show:show.slice(0,80),by:who,byEmail:AUTHU.email,at:new Date().toISOString()},{merge:true}); }
   catch(err){ alert(T('Kaydedilemedi: ','Could not save: ')+(err&&err.code||err)); } });
 const doneBefore=n=>{ const x=LISTS[listKey(n)]; return x&&!(AUTHU&&x.byEmail===AUTHU.email&&B.readAt&&String(x.at)>=B.readAt)?x:null; };
 function srcWarn(){ if(B.lists&&B.lists.length){ const done=B.lists.filter(L=>doneBefore(L.name));
