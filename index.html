@@ -1096,7 +1096,7 @@ function startAuth(){ if(!db||!firebase.auth) { $('#sync').style.display='none';
     const uid=u?u.uid:null; if(LAST_UID!==undefined&&LAST_UID!==uid){ watchHow(); watchLists(); watchExtra(); watchShows(); } LAST_UID=uid; const ok=!!(u&&OFFICE.test(u.email||''));
     $('#sync-off').hidden=!!u; $('#sync-off').style.display=u?'none':'contents'; $('#sync-on').hidden=!u; $('#s-who').textContent=u?u.email:'';
     $('#s-msg').textContent=u&&!ok?T('Bu hesap ofis hesabı değil.','This is not an office account.'):'';
-    if(ok&&!SHARED) startShared(); if(!ok&&SHARED) stopShared(); });
+    try{ renderBackup(); }catch(e){} if(ok&&!SHARED) startShared(); if(!ok&&SHARED) stopShared(); });
 }
 $('#s-in').addEventListener('click',async()=>{ const em=$('#s-email').value.trim(), pw=$('#s-pass').value; if(!em||!pw){ $('#s-msg').textContent=T('E-posta ve şifre gir.','Enter email and password.'); return; }
   $('#s-msg').textContent='…'; try{ await firebase.auth().signInWithEmailAndPassword(em,pw); $('#s-pass').value=''; $('#s-msg').textContent=''; }
@@ -1524,7 +1524,41 @@ document.addEventListener('change',async e=>{ const el=e.target.closest('select.
   try{ await db.collection('config').doc('srchow').set({map:HOWDB,by:me(),at:v.at},{merge:true}); }catch(err){ toastHow(T('Kaydedilemedi: ','Could not save: ')+(err&&err.code||err)); } });
 function toastHow(t){ let b=$('#how-toast'); if(!b){ b=document.createElement('div'); b.id='how-toast'; b.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#333;color:#fff;padding:8px 14px;border-radius:8px;z-index:9999;font-size:14px;max-width:90vw'; document.body.append(b); } b.textContent=t; b.hidden=false; clearTimeout(b._t); b._t=setTimeout(()=>b.hidden=true,4000); }
 renderHow();
-function watchHow(){ if(!db) return; try{ if(UNSUB.watchHow) UNSUB.watchHow(); UNSUB.watchHow=db.collection('config').doc('srchow').onSnapshot(d=>{ const v=d&&d.exists!==false&&d.data?d.data():null; if(v&&v.map){ HOWDB=v.map; renderHow(); } if(v&&v.hide&&typeof v.hide==='object'){ SRCHIDE=v.hide; if($('#a-show').value) renderKW(); } },()=>{}); }catch(e){} }
+
+/* ===== Full backup (Eva only) and a reminder every 15 days ===== */
+const BACKUP_DAYS=15;
+let LAST_BACKUP=null; try{ LAST_BACKUP=localStorage.getItem('lastBackup')||null; }catch(e){}
+const isEva=()=>!!(AUTHU&&String(AUTHU.email||'').toLowerCase()===ADMIN);
+function backupDue(){ if(!LAST_BACKUP) return true; return (Date.now()-new Date(LAST_BACKUP).getTime())/864e5>=BACKUP_DAYS; }
+function renderBackup(){ const nav=$('#topnav'); if(!nav) return;
+  let b=$('#bk-btn'); if(!b){ b=document.createElement('button'); b.id='bk-btn'; b.type='button'; b.style.cssText='margin-left:auto;background:none;color:#F3F2EF;border:1px solid rgba(243,242,239,.4);border-radius:8px;padding:6px 12px;font:600 13px var(--body);cursor:pointer'; nav.append(b); b.addEventListener('click',fullBackup); }
+  b.hidden=!isEva(); b.textContent=T('💾 Tam yedek','💾 Full backup');
+  b.title=LAST_BACKUP?T('Son yedek: ','Last backup: ')+fmt(LAST_BACKUP):T('Henüz yedek yok','No backup yet');
+  let w=$('#bk-warn'); if(!w){ w=document.createElement('div'); w.id='bk-warn'; w.style.cssText='margin:-8px auto 16px;max-width:1140px;padding:10px 14px;border-radius:10px;background:#FBEBD2;color:#6b4a10;font-weight:600;display:flex;gap:12px;align-items:center;flex-wrap:wrap'; nav.after(w); }
+  w.hidden=!(isEva()&&backupDue()); w.style.display=w.hidden?'none':'flex';
+  const days=LAST_BACKUP?Math.floor((Date.now()-new Date(LAST_BACKUP).getTime())/864e5):null;
+  w.innerHTML=`<span>⚠ ${esc(LAST_BACKUP?T(`Son tam yedek ${days} gün önce alındı. Her ${BACKUP_DAYS} günde bir yedek alın.`,`Last full backup was ${days} days ago. Back up every ${BACKUP_DAYS} days.`):T('Henüz tam yedek alınmadı.','No full backup yet.'))}</span><button type="button" class="primary" id="bk-now" style="padding:4px 12px">${esc(T('Şimdi yedek al','Back up now'))}</button>`;
+  const nb=$('#bk-now'); if(nb) nb.addEventListener('click',fullBackup); }
+const cellV=v=>{ if(v==null) return ''; if(Array.isArray(v)) v=v.map(x=>typeof x==='object'?JSON.stringify(x):x).join(' · '); else if(typeof v==='object') v=JSON.stringify(v); v=String(v); return v.length>32000?v.slice(0,32000)+'…':v; };
+function sheetOf(docs){ const keys=[]; docs.forEach(d=>Object.keys(d).forEach(k=>{ if(!keys.includes(k)) keys.push(k); }));
+  const front=['_id','company','name','short'].filter(k=>keys.includes(k)); const ks=[...front,...keys.filter(k=>!front.includes(k)).sort()];
+  return aoa([ks,...docs.map(d=>ks.map(k=>cellV(d[k])))]); }
+async function fullBackup(){ if(!isEva()||!db) return; const b=$('#bk-btn'), old=b.textContent; b.disabled=true; b.textContent=T('Yedekleniyor…','Backing up…');
+  const wb=XLSX.utils.book_new(), sum=[];
+  const cols=[['buyers','Alıcılar'],['cards','Kartvizitler'],['lists','Listeler'],['shows','Eklenen fuarlar'],['extrasrc','Eklenen kaynaklar'],['config','Ayarlar']];
+  try{
+    for(const [c,label] of cols){ let docs=[]; try{ const qs=await db.collection(c).get(); docs=qs.docs.map(d=>({_id:d.id,...d.data()})); }catch(e){ sum.push(`${label}: ✗ ${e.code||e}`); continue; }
+      if(c==='cards') docs=docs.map(({raw,...r})=>r); // photos are not included (cardPhotos); raw OCR text left out
+      XLSX.utils.book_append_sheet(wb,docs.length?sheetOf(docs):aoa([['(boş / empty)']]),label.slice(0,31)); sum.push(`${label}: ${docs.length}`); }
+    XLSX.utils.book_append_sheet(wb,aoa([[T('Tam yedek','Full backup'),new Date().toISOString()],[T('Alan','By'),AUTHU.email],[''],...sum.map(x=>[x]),[''],[T('Kartvizit fotoğrafları dahil değildir.','Business card photos are not included.')]]),'Özet');
+    const nd=new Date(), name='TurkAliciBulucu_yedek_'+new Date(nd.getTime()-nd.getTimezoneOffset()*6e4).toISOString().slice(0,10)+'.xlsx';
+    const msg=await saveFile(name,wb);
+    LAST_BACKUP=new Date().toISOString(); try{ localStorage.setItem('lastBackup',LAST_BACKUP); }catch(e){}
+    try{ await db.collection('config').doc('srchow').set({lastBackup:LAST_BACKUP,lastBackupBy:AUTHU.email},{merge:true}); }catch(e){}
+    toastHow(T(`Yedek indirildi: ${name} · `,`Backup saved: ${name} · `)+sum.join(' · '));
+  }catch(e){ toastHow(T('Yedek alınamadı: ','Backup failed: ')+(e.code||e.message||e)); }
+  b.disabled=false; b.textContent=old; renderBackup(); }
+function watchHow(){ if(!db) return; try{ if(UNSUB.watchHow) UNSUB.watchHow(); UNSUB.watchHow=db.collection('config').doc('srchow').onSnapshot(d=>{ const v=d&&d.exists!==false&&d.data?d.data():null; if(v&&v.map){ HOWDB=v.map; renderHow(); } if(v&&v.hide&&typeof v.hide==='object'){ SRCHIDE=v.hide; if($('#a-show').value) renderKW(); }  if(v&&v.lastBackup&&(!LAST_BACKUP||v.lastBackup>LAST_BACKUP)){ LAST_BACKUP=v.lastBackup; try{ localStorage.setItem('lastBackup',LAST_BACKUP); }catch(e){} renderBackup(); } },()=>{}); }catch(e){} }
 $('#m-mail-copy').addEventListener('click',async()=>{ try{ await navigator.clipboard.writeText($('#m-mail').value); $('#m-mail-st').textContent=T('Kopyalandı','Copied'); }catch(e){ $('#m-mail').select(); $('#m-mail-st').textContent=T('Ctrl+C ile kopyala','Press Ctrl+C'); } });
 
 function applyLang(l){
