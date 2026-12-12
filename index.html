@@ -383,7 +383,7 @@ button:hover:not(:disabled){border-color:var(--ink)}
     <p class="hint" id="ff-warn"></p>
     <div class="btns"><button class="primary" id="ff-save"><span data-l="tr">Listeye ekle</span><span data-l="en">Add to the list</span></button><button id="ff-cancel" hidden><span data-l="tr">Vazgeç</span><span data-l="en">Cancel</span></button></div>
   </fieldset>
-    <div class="btns" style="align-items:center"><label for="l-filter" style="margin:0"><span data-l="tr">Fuara göre göster</span><span data-l="en">Show by trade show</span></label><select id="l-filter" style="width:auto;padding:5px 8px"></select><details id="l-srcf" style="position:relative"><summary style="cursor:pointer;border:1px solid var(--line,#555);border-radius:8px;padding:5px 10px;list-style:none" id="l-srcf-s"></summary><div id="l-srcf-box" style="position:absolute;z-index:20;margin-top:4px;background:var(--panel,#222);border:1px solid var(--line,#555);border-radius:10px;padding:10px;max-height:320px;overflow:auto;min-width:min(300px,85vw);max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.35)"></div></details><button id="l-backfill" type="button" hidden style="font-size:12px"></button><button id="l-fixurl" type="button" hidden style="font-size:12px"></button></div>
+    <div class="btns" style="align-items:center"><label for="l-filter" style="margin:0"><span data-l="tr">Fuara göre göster</span><span data-l="en">Show by trade show</span></label><select id="l-filter" style="width:auto;padding:5px 8px"></select><select id="l-sort" aria-label="Sıralama / Sort" style="width:auto;padding:5px 8px"><option value="az">A → Z</option><option value="za">Z → A</option><option value="new">En yeni · Newest</option></select><details id="l-srcf" style="position:relative"><summary style="cursor:pointer;border:1px solid var(--line,#555);border-radius:8px;padding:5px 10px;list-style:none" id="l-srcf-s"></summary><div id="l-srcf-box" style="position:absolute;z-index:20;margin-top:4px;background:var(--panel,#222);border:1px solid var(--line,#555);border-radius:10px;padding:10px;max-height:320px;overflow:auto;min-width:min(300px,85vw);max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.35)"></div></details><button id="l-backfill" type="button" hidden style="font-size:12px"></button><button id="l-fixurl" type="button" hidden style="font-size:12px"></button></div>
     <div class="tbl" style="max-height:360px"><table id="l-tbl"></table></div>
     <div class="btns"><button class="primary" id="l-grade"><span data-l="tr">Bu listeyi puanla</span><span data-l="en">Grade this list</span></button><button id="l-export"><span data-l="tr">⬇ Bu listeyi Excel indir</span><span data-l="en">⬇ Download this list (Excel)</span></button><button id="l-clear"><span data-l="tr">Listeyi temizle</span><span data-l="en">Clear the list</span></button></div>
     <div class="status" id="f-status" aria-live="polite"></div>
@@ -1129,10 +1129,15 @@ const effShows=x=>{ const s=showsOf(x); return s.length?s:guessShows(x); };
 const SRCSEL=new Set();
 const srcBase=s=>String(s||'').replace(/\s*\(kartvizit\)\s*$/i,'').trim();
 const srcKeys=x=>[...new Set(srcList(x).map(s=>srcBase(s)).filter(Boolean))];
+const coCmp=new Intl.Collator('tr',{sensitivity:'base',numeric:true});
+function sortIdx(ix){ const m=($('#l-sort')&&$('#l-sort').value)||'az';
+  if(m==='new') return ix; // LOCAL is already newest first
+  const name=x=>String(x.company||'').replace(/^[\s"'“”‘’(\[.\-]+/,'');
+  return ix.slice().sort((a,b)=>coCmp.compare(name(LOCAL[a]),name(LOCAL[b]))*(m==='za'?-1:1)); }
 function viewIdx(){ const f=$('#l-filter').value; let all=LOCAL.map((x,i)=>i);
   if(SRCSEL.size) all=all.filter(i=>srcKeys(LOCAL[i]).some(k=>SRCSEL.has(k)));
-  if(!f) return all; if(f===NOSHOW) return all.filter(i=>!effShows(LOCAL[i]).length);
-  return all.filter(i=>effShows(LOCAL[i]).includes(f)); }
+  if(f===NOSHOW) all=all.filter(i=>!effShows(LOCAL[i]).length); else if(f) all=all.filter(i=>effShows(LOCAL[i]).includes(f));
+  return sortIdx(all); }
 function renderSrcFilter(){ const cnt=new Map(); for(const x of LOCAL) for(const k of srcKeys(x)) cnt.set(k,(cnt.get(k)||0)+1);
   for(const k of [...SRCSEL]) if(!cnt.has(k)) SRCSEL.delete(k);
   const keys=[...cnt.keys()].sort((a,b)=>cnt.get(b)-cnt.get(a)||a.localeCompare(b));
@@ -1164,6 +1169,7 @@ function renderLocal(){
       :`<tr><td colspan="10" class="hint">${LOCAL.length?T('Bu fuar için firma yok.','No companies for this show.'):T('Henüz firma yok. Formu doldur veya kartvizit fotoğrafı seç.','No companies yet. Fill in the form or pick business card photos.')}</td></tr>`);
 }
 // Download the list as shown (respects "Fuara göre göster"), no grading needed
+$('#l-sort').addEventListener('change',renderLocal);
 $('#l-export').addEventListener('click',async()=>{
   const VI=viewIdx(); if(!VI.length) return;
   const head=[T('Firma','Company'),T('Yetkili','Contact'),T('Görevi','Job title'),T('E-posta','Email'),T('Telefon','Phone'),T('Cep','Mobile'),T('Web','Website'),T('Adres','Address'),T('Şehir','City'),T('Ülke','Country'),T('Ürünler / markalar','Products / brands'),T('Fuar','Show'),T('Kaynak','Source'),T('Puan','Grade'),T('Ekleyen','Added by'),T('Eklenme','Added on')];
