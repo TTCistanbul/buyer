@@ -1164,7 +1164,7 @@ function renderFilter(){ const el=$('#l-filter'), cur=el.value, cnt={}; let none
   const bad=LOCAL.filter(x=>URLCO.test(String(x.company||''))).length, fu=$('#l-fixurl');
   fu.hidden=!(SHARED&&AUTHU&&AUTHU.email===ADMIN&&bad); fu.textContent=T(`🔧 Firma adı yerine web adresi olan ${bad} kaydı düzelt`,`🔧 Fix ${bad} records with a web address as company name`); }
 function renderLocal(){
-  renderFilter(); renderSrcFilter(); const VI=viewIdx();
+  renderFilter(); renderSrcFilter(); try{ renderDone(); }catch(e){} const VI=viewIdx();
   $('#l-count').textContent=LOCAL.length?T(`(${LOCAL.length} firma)`,`(${LOCAL.length} companies)`):'';
   $('#l-grade').disabled=!LOCAL.length; $('#l-clear').disabled=!LOCAL.length; $('#l-export').disabled=!VI.length;
   $('#l-tbl').innerHTML=`<tr><th>${T('Firma','Company')}</th><th>${T('Yetkili','Contact')}</th><th>${T('Görevi','Job title')}</th><th>${T('E-posta','Email')}</th><th>${T('Telefon','Phone')}</th><th>${T('Şehir','City')}</th><th>${T('Fuar','Show')}</th><th>${T('Kaynak','Source')}</th>${SHARED?`<th>${T('Ekleyen','Added by')}</th>`:''}<th></th></tr>`+
@@ -1491,14 +1491,31 @@ function shortName(v){ const raw=String(v||'').trim(); if(!raw) return ''; const
   return first.charAt(0).toLocaleUpperCase('tr')+first.slice(1); }
 // who added a row: the office email decides first (evatzeng@… → Eva), else the name they typed
 function personName(x){ const e=String(x&&(x.byEmail||x.upEmail)||'').toLowerCase(), loc=e.split('@')[0]; if(NAME_MAP[loc]) return NAME_MAP[loc]; return shortName(x&&(x.by||x.byEmail)||''); }
+// Lists already in the buyer database, read from each company's "source": {listKey: {name, n, at, by}}
+function dbSources(){ const out={}; for(const x of (typeof LOCAL!=='undefined'?LOCAL:[])) for(const sn of srcList(x)){ if(/\(kartvizit\)\s*$/i.test(sn)) continue;
+    const k=listKey(sn); if(!k) continue; const o=out[k]||(out[k]={name:sn,n:0,at:'',x:null}); o.n++; const t=String(x.at||x.upAt||''); if(t>o.at){ o.at=t; o.x=x; } }
+  return out; }
+const fitKey=(lk,k)=>lk===k||(k.length>=3&&('-'+lk+'-').includes('-'+k+'-'));
+function dbDoneFor(keys){ const src=dbSources(), hits=[];
+  const all=[...new Set([...document.querySelectorAll('select.how')].flatMap(el=>[listKey(el.dataset.k),listKey(el.dataset.alt||'')]))].filter(Boolean);
+  for(const k of keys.filter(Boolean)) for(const [lk,o] of Object.entries(src)) if(fitKey(lk,k)){
+    // "MAKTEK Konya 2025" belongs to "MAKTEK Konya", not to "MAKTEK": the longest fitting source wins
+    const best=all.filter(k2=>fitKey(lk,k2)).sort((a,b)=>b.length-a.length)[0]; if(best&&best!==k&&!keys.includes(best)) continue;
+    if(!hits.includes(o)) hits.push(o); }
+  return hits.sort((a,b)=>b.n-a.n); }
 function renderDone(){ const by=doneBySource();
   document.querySelectorAll('select.how').forEach(el=>{ let b=el.nextElementSibling; if(!b||!b.classList.contains('done')){ b=document.createElement('span'); b.className='done'; el.after(b); }
     const xs=[...(by[listKey(el.dataset.k)]||[]),...(el.dataset.alt?by[listKey(el.dataset.alt)]||[]:[])].sort((a,b)=>String(b.at).localeCompare(String(a.at))), x=xs[0]; b.hidden=!x;
     const who=personName(x); b.textContent=x?' ✅ '+(who?who+' ':'')+fmt(x.at).split(' ')[0]+(xs.length>1?` (+${xs.length-1})`:''):'';
     b.title=x?xs.map(y=>T('Tarandı: ','Done: ')+(y.name?y.name+' — ':'')+listLine(y)+(y.show?' · '+y.show:'')).join('\n'):'';
+    let done=!!x;
+    if(!x){ const hs=dbDoneFor([listKey(el.dataset.k),listKey(el.dataset.alt||'')]); // no list record: look in the buyer database itself
+      if(hs.length){ done=true; b.hidden=false; const n=hs.reduce((a,h)=>a+h.n,0), h=hs[0], who2=h.x?personName(h.x):'';
+        b.textContent=' ✅ '+(who2?who2+' ':'')+(h.at?fmt(h.at).split(' ')[0]+' · ':'')+T(`${n} firma`,`${n} companies`);
+        b.title=T('Alıcı veritabanında bu kaynaktan firmalar var:\n','The buyer database has companies from this source:\n')+hs.map(o=>`${o.name}: ${o.n}`).join('\n'); } }
     // in a project's step 1: a list taken some other way can be ticked by hand
     if(el.closest('#a-src')){ let m=b.nextElementSibling; if(!m||!m.classList.contains('markdone')){ m=document.createElement('button'); m.type='button'; m.className='markdone'; b.after(m); }
-      m.hidden=!!x; m.dataset.k=el.dataset.k; m.textContent=T('☐ Alındı olarak işaretle','☐ Mark as done'); } }); }
+      m.hidden=done; m.dataset.k=el.dataset.k; m.textContent=T('☐ Alındı olarak işaretle','☐ Mark as done'); } }); }
 document.addEventListener('click',async e=>{ const m=e.target.closest('button.markdone'); if(!m) return;
   if(!db||!SHARED||!AUTHU){ alert(T('Önce ofis hesabınla giriş yap.','Sign in with your office account first.')); return; }
   const k=m.dataset.k, show=($('#b-show').value||'').split(' — ')[0];
