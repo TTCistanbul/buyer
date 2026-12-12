@@ -115,6 +115,7 @@ a{color:var(--mid)}
 a.srch{text-decoration:none;font-size:12px}
 .how{width:auto;display:inline-block;padding:0 4px;margin:0 2px;height:20px;font:600 11px var(--body);border-radius:999px;border:1px solid var(--line);vertical-align:1px;cursor:pointer}
 .how.guess{border-style:dashed;opacity:.75}
+#a-src td.howcell{white-space:nowrap} #a-src td.howcell .done{display:block;margin-top:4px;font-size:12px;white-space:nowrap}
 .done{font:600 11px var(--body);color:#1d6b3a;white-space:nowrap;cursor:help}
 .how[data-v="copy"],.h-copy{background:#e8f3ec;color:#1d6b3a}
 .how[data-v="ext"],.h-ext{background:#e7eefb;color:#1f4f9a}
@@ -637,7 +638,7 @@ function renderKW(){
   const src=show?srcFor(kwKey(show)):null;
   $('#a-src-wrap').hidden=!src;
   if(src) $('#a-src').innerHTML=`<tr><th>${T('Kaynak','Source')}</th><th>${T('Liste nasıl alınır? · ✅ alındı','How to get the list · ✅ done')}</th><th>${T('Ne için','What for')}</th><th>${T('Tarih','Dates')}</th></tr>`+
-    src.map(s=>`<tr><td><b>${s.u?`<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.n)}</a>`:`${esc(s.n)} <a class="srch" href="https://www.google.com/search?q=${encodeURIComponent(s.n.split(' (')[0]+' '+(s.n.match(/\(([^)]*)\)/)||['',''])[1])}" target="_blank" rel="noopener" title="${esc(T('Resmî site doğrulanmadı; Google araması açılır','Official site not confirmed; opens a Google search'))}">🔎</a>`}</b></td><td style="white-space:nowrap">${howCell(s)}</td><td>${esc(T(...s.use))}</td><td style="white-space:nowrap">${s.d?esc(T(...s.d)):''}</td></tr>`).join('');
+    src.map(s=>`<tr><td><b>${s.u?`<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.n)}</a>`:`${esc(s.n)} <a class="srch" href="https://www.google.com/search?q=${encodeURIComponent(s.n.split(' (')[0]+' '+(s.n.match(/\(([^)]*)\)/)||['',''])[1])}" target="_blank" rel="noopener" title="${esc(T('Resmî site doğrulanmadı; Google araması açılır','Official site not confirmed; opens a Google search'))}">🔎</a>`}</b></td><td class="howcell">${howCell(s)}</td><td>${esc(T(...s.use))}</td><td style="white-space:nowrap">${s.d?esc(T(...s.d)):''}</td></tr>`).join('');
   try{ renderHow(); renderDone(); }catch(e){}
   if(!rows) return;
   $('#a-rows').innerHTML=`<tr><th>${T('Ürün grubu','Zone')}</th><th>English keywords</th><th>Türkçe anahtar kelimeler</th><th>${T('Not','Note')}</th></tr>`+
@@ -1461,7 +1462,7 @@ function doneBySource(){ const srcs=[...new Set([...document.querySelectorAll('s
 function renderDone(){ const by=doneBySource();
   document.querySelectorAll('select.how').forEach(el=>{ let b=el.nextElementSibling; if(!b||!b.classList.contains('done')){ b=document.createElement('span'); b.className='done'; el.after(b); }
     const xs=by[listKey(el.dataset.k)]||[], x=xs[0]; b.hidden=!x;
-    b.textContent=x?' ✅ '+(x.by||'')+' '+fmt(x.at).split(' ')[0]+(x.show?' · '+x.show:'')+(xs.length>1?` (+${xs.length-1})`:''):'';
+    const who=String(x&&x.by||'').split('@')[0]; b.textContent=x?' ✅ '+(who?who.charAt(0).toUpperCase()+who.slice(1)+' ':'')+fmt(x.at).split(' ')[0]+(xs.length>1?` (+${xs.length-1})`:''):'';
     b.title=x?xs.map(y=>T('Tarandı: ','Done: ')+(y.name?y.name+' — ':'')+listLine(y)+(y.show?' · '+y.show:'')).join('\n'):''; }); }
 const doneBefore=n=>{ const x=LISTS[listKey(n)]; return x&&!(AUTHU&&x.byEmail===AUTHU.email&&B.readAt&&String(x.at)>=B.readAt)?x:null; };
 function srcWarn(){ if(B.lists&&B.lists.length){ const done=B.lists.filter(L=>doneBefore(L.name));
