@@ -436,11 +436,16 @@ async function syncBuyerEdit(c,patch,oldCompany){
 }
 // add a card to the buyer list and remember on the card that it is there, so the
 // "add confirmed cards to the buyer list" button only counts cards not added yet
-const IN_BUYERS=new Set(); // cards added this session, even if the "inBuyers" mark could not be saved
-const inBuyers=c=>!!c.data.inBuyers||IN_BUYERS.has(c.id);
+const IN_BUYERS=new Set(); // cards added to the buyer list in this session
+// Which companies are already in the buyer list: read once from the buyer list itself
+// (card documents cannot take an extra field under the database rules, so nothing is written on the card)
+let BUYER_IDS=null;
+async function loadBuyerIds(){ if(!isAdmin()) return;
+  try{ const snap=await db.collection("buyers").get(); BUYER_IDS=new Set(snap.docs.map(d=>d.id)); }catch(e){ console.warn("buyer ids",e); BUYER_IDS=new Set(); }
+  renderList(); }
+const inBuyers=c=>IN_BUYERS.has(c.id)||!!c.data.inBuyers||(BUYER_IDS?BUYER_IDS.has(bId(String(c.data.company||"").trim())):true);
 async function syncCard(c){ const r=await toBuyerList(c.data);
-  if(r!=="nocompany"&&!inBuyers(c)){ IN_BUYERS.add(c.id);
-    try{ await db.collection("cards").doc(c.id).set({inBuyers:true,upAt:new Date().toISOString(),upEmail:USER.email},{merge:true}); }catch(e){ console.warn("inBuyers",c.id,e); } }
+  if(r!=="nocompany"){ IN_BUYERS.add(c.id); if(BUYER_IDS) BUYER_IDS.add(bId(String(c.data.company||"").trim())); }
   return r; }
 async function approvedToBuyers(c){
   try{ const r=await syncCard(c); toast(t({new:"bNew",merged:"bMerged",same:"bSame",nocompany:"bNoCo"}[r])); }
@@ -870,7 +875,7 @@ $("#bsync").addEventListener("click",async()=>{ const L=[...CARDS.values()].filt
 if(location.hash==="#returned") filter="returned";
 auth.onAuthStateChanged(u=>{
   if(u&&!OFFICE.test(u.email||"")){ $("#s-msg").textContent=t("notOffice"); auth.signOut(); return; }
-  USER=u; $("#signin").hidden=!!u; $("#app").hidden=!u; $("#logout").hidden=!u; $("#who").textContent=u?u.email:"";
+  USER=u; if(u) setTimeout(loadBuyerIds,1500); $("#signin").hidden=!!u; $("#app").hidden=!u; $("#logout").hidden=!u; $("#who").textContent=u?u.email:"";
   if(u){ let saved=null; try{ saved=localStorage.getItem("ttcOwner"); }catch(e){} if(!saved) $("#s-owner").value=u.email; }
   if(u){ startList(); } else { if(unsub) unsub(); unsub=null; CARDS.clear(); $("#cards").innerHTML=""; }
 });
