@@ -1459,10 +1459,15 @@ function doneBySource(){ const srcs=[...new Set([...document.querySelectorAll('s
     if(fit) (out[fit]=out[fit]||[]).push(x); }
   for(const k in out) out[k].sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   return out; }
+// "evatzeng@taitra.org.tw" -> "Eva"; other people: first name from the address or the saved name
+const NAME_MAP={evatzeng:'Eva'};
+function shortName(v){ const raw=String(v||'').trim(); if(!raw) return ''; const loc=raw.split('@')[0].toLowerCase();
+  if(NAME_MAP[loc]) return NAME_MAP[loc];
+  const first=(raw.includes('@')?loc.split(/[._-]/)[0]:raw.split(/\s+/)[0]); return first.charAt(0).toLocaleUpperCase('tr')+first.slice(1); }
 function renderDone(){ const by=doneBySource();
   document.querySelectorAll('select.how').forEach(el=>{ let b=el.nextElementSibling; if(!b||!b.classList.contains('done')){ b=document.createElement('span'); b.className='done'; el.after(b); }
     const xs=by[listKey(el.dataset.k)]||[], x=xs[0]; b.hidden=!x;
-    const who=String(x&&x.by||'').split('@')[0]; b.textContent=x?' ✅ '+(who?who.charAt(0).toUpperCase()+who.slice(1)+' ':'')+fmt(x.at).split(' ')[0]+(xs.length>1?` (+${xs.length-1})`:''):'';
+    const who=shortName(x&&x.by); b.textContent=x?' ✅ '+(who?who+' ':'')+fmt(x.at).split(' ')[0]+(xs.length>1?` (+${xs.length-1})`:''):'';
     b.title=x?xs.map(y=>T('Tarandı: ','Done: ')+(y.name?y.name+' — ':'')+listLine(y)+(y.show?' · '+y.show:'')).join('\n'):''; }); }
 const doneBefore=n=>{ const x=LISTS[listKey(n)]; return x&&!(AUTHU&&x.byEmail===AUTHU.email&&B.readAt&&String(x.at)>=B.readAt)?x:null; };
 function srcWarn(){ if(B.lists&&B.lists.length){ const done=B.lists.filter(L=>doneBefore(L.name));
