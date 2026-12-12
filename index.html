@@ -115,7 +115,7 @@ a{color:var(--mid)}
 a.srch{text-decoration:none;font-size:12px}
 .how{width:auto;display:inline-block;padding:0 4px;margin:0 2px;height:20px;font:600 11px var(--body);border-radius:999px;border:1px solid var(--line);vertical-align:1px;cursor:pointer}
 .how.guess{border-style:dashed;opacity:.75}
-#a-src td.howcell{white-space:nowrap} #a-src td.howcell .done{display:block;margin-top:4px;font-size:12px;white-space:nowrap} #a-src td.howcell .markdone{display:block;margin-top:4px;font-size:12px;padding:2px 8px;height:auto;background:none;border:1px dashed var(--line);border-radius:999px;color:inherit;opacity:.8;cursor:pointer} #a-src td.howcell .markdone[hidden]{display:none}
+#a-src td.howcell{white-space:nowrap} #a-src td.howcell .done{display:block;margin-top:4px;font-size:12px;white-space:nowrap} #a-src td.howcell .markdone{display:block;margin-top:4px;font-size:12px;padding:2px 8px;height:auto;background:none;border:1px dashed var(--line);border-radius:999px;color:inherit;opacity:.8;cursor:pointer} #a-src td.howcell .markdone[hidden]{display:none} #a-src .srcdel{float:right;margin-left:8px;height:22px;width:22px;padding:0;border:1px solid var(--line);border-radius:999px;background:none;color:inherit;opacity:.45;cursor:pointer;font-size:12px;line-height:1} #a-src .srcdel:hover{opacity:1;color:#b3261e;border-color:#b3261e} .srcback{height:auto;padding:1px 8px;font-size:12px;border:1px solid var(--line);border-radius:999px;background:none;color:inherit;cursor:pointer}
 .done{font:600 11px var(--body);color:#1d6b3a;white-space:nowrap;cursor:help}
 .how[data-v="copy"],.h-copy{background:#e8f3ec;color:#1d6b3a}
 .how[data-v="ext"],.h-ext{background:#e7eefb;color:#1f4f9a}
@@ -625,6 +625,16 @@ const kwRows=()=>{ const k=kwKey($('#a-show').value); return k?KW[k]:null; };
 const kwZone=z=>z==='*'?T('Genel (hepsiyle birleşir)','General (combine with any)'):z;
 // Method tag (Kopyala / Eklenti / İste / Merkez) for a source row in step 1. Uses the same key as the overview table,
 // so a tag changed here is saved for everyone and the ✅ "list done" badge shows next to it.
+// Sources removed from a show's step 1 list, per show: config/srchow.hide = {showKey: [names]}
+let SRCHIDE={}; try{ SRCHIDE=JSON.parse(localStorage.getItem('srcHide')||'{}')||{}; }catch(e){}
+async function saveHide(){ try{ localStorage.setItem('srcHide',JSON.stringify(SRCHIDE)); }catch(e){}
+  if(!db||!(AUTHU&&OFFICE.test(AUTHU.email||''))){ toastHow(T('Sadece bu tarayıcıda kaldırıldı — herkes için kaydetmek için giriş yap.','Removed in this browser only — sign in to save it for everyone.')); return; }
+  try{ await db.collection('config').doc('srchow').set({hide:SRCHIDE,by:me(),at:new Date().toISOString()},{merge:true}); }catch(err){ toastHow(T('Kaydedilemedi: ','Could not save: ')+(err&&err.code||err)); } }
+document.addEventListener('click',e=>{ const d=e.target.closest('button.srcdel, button.srcback'); if(!d) return;
+  const k=kwKey($('#a-show').value), n=d.dataset.n; if(!k||!n) return; const cur=new Set(SRCHIDE[k]||[]);
+  if(d.classList.contains('srcdel')){ if(!confirm(T(`“${n}” bu fuarın kaynak listesinden kaldırılsın mı? Sonra “geri getir” ile geri alabilirsin.`,`Remove “${n}” from this show’s sources? You can restore it later.`))) return; cur.add(n); }
+  else cur.delete(n);
+  SRCHIDE={...SRCHIDE,[k]:[...cur]}; renderKW(); saveHide(); });
 function howCell(s){ const base=s.n.replace(/ ✚$/,''), short=base.split(' (')[0];
   let ex=null; try{ ex=EXTRA.find(x=>x.name===base); }catch(e){}
   const keys=[...document.querySelectorAll('#h-map select.how')].map(el=>[el.dataset.k,el.dataset.def]);
@@ -636,10 +646,13 @@ function renderKW(){
   const show=$('#a-show').value, rows=show?kwRows():null;
   $('#a-out').hidden=!rows;
   $('#a-status').textContent=show&&!rows?T('Bu fuar için henüz anahtar kelime yok; Eva\'ya haber ver.','No keywords for this show yet; tell Eva.'):'';
-  const src=show?srcFor(kwKey(show)):null;
-  $('#a-src-wrap').hidden=!src;
+  const allSrc=show?srcFor(kwKey(show)):null, hid=show?(SRCHIDE[kwKey(show)]||[]):[];
+  const src=allSrc?allSrc.filter(s=>!hid.includes(s.n.replace(/ ✚$/,''))):null;
+  $('#a-src-wrap').hidden=!allSrc;
+  let hn=$('#a-src-hidden'); if(!hn){ hn=document.createElement('p'); hn.id='a-src-hidden'; hn.className='hint'; $('#a-src').closest('.tbl').after(hn); }
+  hn.innerHTML=hid.length?T('Kaldırılan kaynaklar: ','Removed sources: ')+hid.map(n=>`${esc(n)} <button type="button" class="srcback" data-n="${esc(n)}">${T('geri getir','restore')}</button>`).join(' · '):'';
   if(src) $('#a-src').innerHTML=`<tr><th>${T('Kaynak','Source')}</th><th>${T('Liste nasıl alınır? · ✅ alındı','How to get the list · ✅ done')}</th><th>${T('Ne için','What for')}</th><th>${T('Tarih','Dates')}</th></tr>`+
-    src.map(s=>`<tr><td><b>${s.u?`<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.n)}</a>`:`${esc(s.n)} <a class="srch" href="https://www.google.com/search?q=${encodeURIComponent(s.n.split(' (')[0]+' '+(s.n.match(/\(([^)]*)\)/)||['',''])[1])}" target="_blank" rel="noopener" title="${esc(T('Resmî site doğrulanmadı; Google araması açılır','Official site not confirmed; opens a Google search'))}">🔎</a>`}</b></td><td class="howcell">${howCell(s)}</td><td>${esc(T(...s.use))}</td><td style="white-space:nowrap">${s.d?esc(T(...s.d)):''}</td></tr>`).join('');
+    src.map(s=>`<tr><td><button type="button" class="srcdel" data-n="${esc(s.n.replace(/ ✚$/,''))}" title="${esc(T('Bu fuar için listeden kaldır','Remove from this show’s list'))}">✕</button><b>${s.u?`<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.n)}</a>`:`${esc(s.n)} <a class="srch" href="https://www.google.com/search?q=${encodeURIComponent(s.n.split(' (')[0]+' '+(s.n.match(/\(([^)]*)\)/)||['',''])[1])}" target="_blank" rel="noopener" title="${esc(T('Resmî site doğrulanmadı; Google araması açılır','Official site not confirmed; opens a Google search'))}">🔎</a>`}</b></td><td class="howcell">${howCell(s)}</td><td>${esc(T(...s.use))}</td><td style="white-space:nowrap">${s.d?esc(T(...s.d)):''}</td></tr>`).join('');
   try{ renderHow(); renderDone(); }catch(e){}
   if(!rows) return;
   $('#a-rows').innerHTML=`<tr><th>${T('Ürün grubu','Zone')}</th><th>English keywords</th><th>Türkçe anahtar kelimeler</th><th>${T('Not','Note')}</th></tr>`+
@@ -1502,10 +1515,10 @@ document.addEventListener('change',async e=>{ const el=e.target.closest('select.
   const v={v:el.value,by:me(),at:new Date().toISOString()}; HOWDB[el.dataset.k]=v; renderHow();
   if(!db) return;
   if(!(AUTHU&&OFFICE.test(AUTHU.email||''))){ el.title+='\n'+T('Sadece bu sayfada değişti — herkese kaydetmek için 3. sekmede giriş yap.','Changed on this page only — sign in on tab 3 to save it for everyone.'); toastHow(T('Kaydedilmedi: önce 3. sekmede ofis hesabınla giriş yap.','Not saved: sign in with your office account on tab 3 first.')); return; }
-  try{ await db.collection('config').doc('srchow').set({map:HOWDB,by:me(),at:v.at}); }catch(err){ toastHow(T('Kaydedilemedi: ','Could not save: ')+(err&&err.code||err)); } });
+  try{ await db.collection('config').doc('srchow').set({map:HOWDB,by:me(),at:v.at},{merge:true}); }catch(err){ toastHow(T('Kaydedilemedi: ','Could not save: ')+(err&&err.code||err)); } });
 function toastHow(t){ let b=$('#how-toast'); if(!b){ b=document.createElement('div'); b.id='how-toast'; b.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#333;color:#fff;padding:8px 14px;border-radius:8px;z-index:9999;font-size:14px;max-width:90vw'; document.body.append(b); } b.textContent=t; b.hidden=false; clearTimeout(b._t); b._t=setTimeout(()=>b.hidden=true,4000); }
 renderHow();
-function watchHow(){ if(!db) return; try{ if(UNSUB.watchHow) UNSUB.watchHow(); UNSUB.watchHow=db.collection('config').doc('srchow').onSnapshot(d=>{ const v=d&&d.exists!==false&&d.data?d.data():null; if(v&&v.map){ HOWDB=v.map; renderHow(); } },()=>{}); }catch(e){} }
+function watchHow(){ if(!db) return; try{ if(UNSUB.watchHow) UNSUB.watchHow(); UNSUB.watchHow=db.collection('config').doc('srchow').onSnapshot(d=>{ const v=d&&d.exists!==false&&d.data?d.data():null; if(v&&v.map){ HOWDB=v.map; renderHow(); } if(v&&v.hide&&typeof v.hide==='object'){ SRCHIDE=v.hide; if($('#a-show').value) renderKW(); } },()=>{}); }catch(e){} }
 $('#m-mail-copy').addEventListener('click',async()=>{ try{ await navigator.clipboard.writeText($('#m-mail').value); $('#m-mail-st').textContent=T('Kopyalandı','Copied'); }catch(e){ $('#m-mail').select(); $('#m-mail-st').textContent=T('Ctrl+C ile kopyala','Press Ctrl+C'); } });
 
 function applyLang(l){
