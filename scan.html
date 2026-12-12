@@ -436,8 +436,11 @@ async function syncBuyerEdit(c,patch,oldCompany){
 }
 // add a card to the buyer list and remember on the card that it is there, so the
 // "add confirmed cards to the buyer list" button only counts cards not added yet
+const IN_BUYERS=new Set(); // cards added this session, even if the "inBuyers" mark could not be saved
+const inBuyers=c=>!!c.data.inBuyers||IN_BUYERS.has(c.id);
 async function syncCard(c){ const r=await toBuyerList(c.data);
-  if(r!=="nocompany"&&!c.data.inBuyers){ c.data.inBuyers=true; try{ await db.collection("cards").doc(c.id).set({inBuyers:true},{merge:true}); }catch(e){ console.warn("inBuyers",c.id,e); } }
+  if(r!=="nocompany"&&!inBuyers(c)){ IN_BUYERS.add(c.id);
+    try{ await db.collection("cards").doc(c.id).set({inBuyers:true,upAt:new Date().toISOString(),upEmail:USER.email},{merge:true}); }catch(e){ console.warn("inBuyers",c.id,e); } }
   return r; }
 async function approvedToBuyers(c){
   try{ const r=await syncCard(c); toast(t({new:"bNew",merged:"bMerged",same:"bSame",nocompany:"bNoCo"}[r])); }
@@ -654,7 +657,7 @@ function renderList(){
   const exportable=sorted().filter(c=>inFilter(c.data)&&canExport(c));
   const nT=[...CARDS.values()].filter(c=>isToday(c.data.at)||isToday(c.data.evaAt)||isToday(c.data.exportedAt)).length;
   const tb=document.querySelector('#filters button[data-f="today"]'); if(tb) setTimeout(()=>{ tb.textContent=t("fToday")+(nT?` (${nT})`:""); });
-  $("#export").textContent=T[lang].exportBtn(exportable.length); renderBulkRow(); renderBulk(); const nAp=[...CARDS.values()].filter(c=>c.data.evaOk&&!c.data.inBuyers).length; $("#bsync").hidden=!isAdmin()||!nAp; $("#bsync").textContent=T[lang].bSync(nAp);
+  $("#export").textContent=T[lang].exportBtn(exportable.length); renderBulkRow(); renderBulk(); const nAp=[...CARDS.values()].filter(c=>c.data.evaOk&&!inBuyers(c)&&String(c.data.company||"").trim()).length; $("#bsync").hidden=!isAdmin()||!nAp; $("#bsync").textContent=T[lang].bSync(nAp);
   updateRetBanner();
   document.querySelectorAll("#filters button").forEach(b=>{ b.textContent=t({today:"fToday",returned:"fReturned",todo:"fTodo",approved:"fApproved",exported:"fExported",all:"fAll"}[b.dataset.f]); b.classList.toggle("on",b.dataset.f===filter); });
 }
@@ -860,7 +863,7 @@ $("#bulk-eva").addEventListener("click",async()=>{ const L=bulkEvaList(); if(!L.
 ["#bs-who","#bs-from","#bs-to","#bs-src"].forEach(k=>$(k).addEventListener("input",renderBulk));
 $("#bs-go").addEventListener("click",async()=>{ const L=bsMatch(), src=$("#bs-src").value.trim().slice(0,200); if(!L.length) return;
   $("#bs-go").disabled=true; for(const c of L) saveFields(c,{source:src},true); renderList(); $("#bs-n").textContent=T[lang].bsDone(L.length); });
-$("#bsync").addEventListener("click",async()=>{ const L=[...CARDS.values()].filter(c=>c.data.evaOk&&!c.data.inBuyers); const b=$("#bsync"); b.disabled=true; const n={new:0,merged:0,same:0,nocompany:0};
+$("#bsync").addEventListener("click",async()=>{ const L=[...CARDS.values()].filter(c=>c.data.evaOk&&!inBuyers(c)&&String(c.data.company||"").trim()); const b=$("#bsync"); b.disabled=true; const n={new:0,merged:0,same:0,nocompany:0};
   let bad=0, err="";
   for(const c of L){ try{ n[await syncCard(c)]++; }catch(e){ bad++; if(!err) err=(e.code||e.message)+" · "+(c.data.company||""); console.warn("buyer sync",c.id,e); } }
   toast(T[lang].bSyncDone(n.new,n.merged,n.same+n.nocompany)+(bad?` · ✗ ${bad} (${err})`:"")); b.disabled=false; renderList(); });
