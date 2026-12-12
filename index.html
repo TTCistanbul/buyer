@@ -183,16 +183,30 @@ button:hover:not(:disabled){border-color:var(--ink)}
 .view-h h1{font:700 24px var(--display);margin:0}
 .view-h p{margin:4px 0 0;color:var(--muted);font-size:14px}
 .shows{display:block}
-.shows-in{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
-.grp{margin:0 0 22px}
-.grp h3{font:700 15px var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:0 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
-details.grp summary{cursor:pointer;margin-bottom:10px}
-.pmf{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}
+.pmf{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
 .pmf button{border-radius:999px;padding:6px 14px;font-weight:600}
 .pmf button[aria-pressed="true"]{background:var(--graphite);color:#fff;border-color:var(--graphite)}
-.shcard .sub{display:block;width:100%;text-align:left;margin-top:10px;padding:7px 10px;border:1px dashed var(--line);border-radius:8px;background:var(--soft);font-size:12.5px;color:var(--ink)}
-.shcard .sub b{color:var(--sel-ink);font-size:11px;margin-right:4px}
-.shcard .sub:hover{border-color:var(--accent)}
+.panels{column-count:3;column-gap:16px}
+@media(max-width:1000px){.panels{column-count:2}}
+@media(max-width:640px){.panels{column-count:1}}
+.panelg{break-inside:avoid;display:inline-block;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 6px 6px;margin:0 0 16px}
+.panelg h3{font:700 12.5px var(--body);color:var(--muted);letter-spacing:.4px;margin:0 10px 6px}
+.srow{padding:10px 10px;border-radius:8px;cursor:pointer}
+.srow+.srow{border-top:1px solid var(--line);border-radius:0}
+.srow:hover{background:var(--soft)}
+.srow .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.srow .n{font:700 15px var(--display)}
+.srow .dt{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.srow .meta{display:flex;gap:6px;font-size:12px;color:var(--muted);margin-top:3px}
+.srow .meta b{color:var(--sel-ink);font-weight:700}
+.srow .cnt{margin-left:auto;white-space:nowrap}
+.srow .prog{height:4px;background:var(--soft);border-radius:2px;margin-top:7px;overflow:hidden}
+.srow .prog i{display:block;height:100%;background:var(--accent)}
+.srow .kind{font:700 10.5px var(--body);color:var(--sel-ink);background:var(--sel);border-radius:5px;padding:1px 6px;vertical-align:2px}
+.srow .sub{display:block;width:100%;text-align:left;margin-top:8px;padding:5px 8px;border:0;border-radius:6px;background:var(--soft);font-size:12px;color:var(--ink)}
+.srow .sub:hover{background:var(--sel)}
+.srow.past{opacity:.65}
+.pastg summary{cursor:pointer;font-weight:700;color:var(--muted);margin:4px 0 12px}
 .shcard{display:block;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;font:inherit;color:inherit;transition:transform .15s,border-color .15s}
 .shcard:hover{transform:translateY(-2px);border-color:var(--accent)}
 .shcard .n{font:700 16px var(--display)}
@@ -500,7 +514,7 @@ const BASE_SHOWS=[
  ["Hobby & Fun Festival 2027","Fun! 嗜100 — Hobby & Fun Festival","30 Temmuz – 1 Ağustos / Jul–Aug","2027-08-01",{type:"F",pm:"Donus",ebs:"",g:"life"}],
  ["Unmanned Vehicles Procurement Fair 2027","Unmanned Vehicles Ecosystem Procurement Fair","22 Eylül / Sep","2027-09-22",{type:"P",pm:"產業處",ebs:"",g:"def",under:"TADTE 2027"}],
  ["TADTE 2027","Taipei Aerospace & Defense Technology Exhibition","23–25 Eylül / Sep","2027-09-25",{type:"F",pm:"Osman",ebs:"",g:"def"}],
- ["Hand Tools, Fasteners & Plumbing Procurement Fair 2027","Hand Tools, Fasteners and Plumbing Hardware Supply Chain Procurement Fair","1 Ekim / Oct (kesinleşmedi / TBC)","2027-10-01",{type:"P",pm:"產業處",ebs:"",g:"mach",under:"TIMTOS 2027"}],
+ ["Hand Tools, Fasteners & Plumbing Procurement Fair 2027","Hand Tools, Fasteners and Plumbing Hardware Supply Chain Procurement Fair","1 Ekim / Oct (kesinleşmedi / TBC)","2027-10-01",{type:"P",pm:"產業處",ebs:"",g:"mach"}],
  ["Taiwan Innotech Expo 2027","Taiwan Innotech Expo","14–16 Ekim / Oct","2027-10-16",{type:"F",pm:"Donus",ebs:"",g:"life"}],
  ["TAITRONICS 2027","Taipei Int'l Electronics Show, held together with AIoT Taiwan (Drone Taiwan Pavilion)","19–21 Ekim / Oct","2027-10-21",{type:"F",pm:"Osman",ebs:"",g:"elec"}],
  ["Energy Taiwan 2027","Energy Taiwan, held together with Net-Zero Taiwan and Taiwan Int'l Water Week (TIWW)","27–29 Ekim / Oct","2027-10-29",{type:"F",pm:"Osman",ebs:"",g:"energy"}],
@@ -1520,24 +1534,25 @@ let PMF='';
 function renderHome(){ const box=$('#shows'); if(!box) return;
   const meta=x=>x[4]||{}, all=SHOWS.slice(), subs=all.filter(x=>meta(x).under);
   const pms=[...new Set(all.map(x=>meta(x).pm).filter(p=>p&&!/產業處/.test(p)))];
-  const card=x=>{ const v=showVal(x), st=srcStats(v), c=coStats(x[0]), m=meta(x), past=x[3]<TODAY;
+  const row=x=>{ const v=showVal(x), st=srcStats(v), c=coStats(x[0]), m=meta(x), past=x[3]<TODAY, pct=st.n?Math.round(100*st.done/st.n):0;
     const kids=subs.filter(y=>meta(y).under===x[0]);
-    return `<div class="shcard${past?' past':''}" data-v="${esc(v)}" role="button" tabindex="0">${m.type==='P'?`<span class="kind">${T('Alım görüşmesi','Procurement fair')}</span>`:''}<div class="n">${esc(x[0])}</div>
-      <div class="d">${esc(dateL(x[2]))}${m.pm?' · '+esc(m.pm):''}${m.ebs?' · EBS '+esc(m.ebs):''}${past?' · '+T('geçmiş','past'):''}</div>
-      <div class="st"><span>${c.n} ${T('firma','companies')}</span>${st.n?`<span>${st.done}/${st.n} ${T('liste alındı','lists taken')}</span>`:`<span>${T('kaynak yok','no sources')}</span>`}</div>
-      <div class="prog"><i style="width:${st.n?Math.round(100*st.done/st.n):0}%"></i></div>
-      ${kids.map(y=>`<button type="button" class="sub" data-v="${esc(showVal(y))}"><b>${T('Alım görüşmesi','Procurement fair')}</b> ${esc(y[0].replace(/ Procurement Fair 2027$/,''))} · ${esc(dateL(y[2]))}</button>`).join('')}</div>`; };
+    return `<div class="srow${past?' past':''}" data-v="${esc(v)}" role="button" tabindex="0">
+      <div class="top"><span class="n">${esc(x[0].replace(/ 20\d\d$/,''))}${m.type==='P'?` <span class="kind">${T('Alım görüşmesi','Procurement')}</span>`:''}</span><span class="dt">${esc(dateL(x[2]).replace(/\s*\/.*$/,''))}</span></div>
+      <div class="meta">${m.pm?esc(m.pm):''}${m.ebs?` · <b>EBS ${esc(m.ebs)}</b>`:''}<span class="cnt">${c.n} ${T('firma','co.')} · ${st.n?`${st.done}/${st.n} ${T('liste','lists')}`:T('kaynak yok','no sources')}</span></div>
+      <div class="prog"><i style="width:${pct}%"></i></div>
+      ${kids.map(y=>`<button type="button" class="sub" data-v="${esc(showVal(y))}">↳ ${T('Alım görüşmesi','Procurement fair')}: ${esc(y[0].replace(/ Procurement Fair 2027$/,''))} · ${esc(dateL(y[2]).replace(/\s*\/.*$/,''))}</button>`).join('')}</div>`; };
   const vis=x=>!meta(x).under&&(!PMF||meta(x).pm===PMF);
   const up=all.filter(x=>x[3]>=TODAY&&vis(x)), past=all.filter(x=>x[3]<TODAY&&vis(x));
-  let h=`<div class="pmf">${['',...pms].map(p=>`<button type="button" data-pm="${esc(p)}" aria-pressed="${p===PMF}">${p?esc(p)+' '+T('sorumlu','in charge'):T('Hepsi','All')}</button>`).join('')}</div>`;
+  let h=`<div class="pmf">${['',...pms].map(p=>`<button type="button" data-pm="${esc(p)}" aria-pressed="${p===PMF}">${p?esc(p)+' '+T('sorumlu','in charge'):T('Hepsi','All')}</button>`).join('')}</div><div class="panels">`;
   for(const [id,tr,en] of GROUPS){ const xs=up.filter(x=>(meta(x).g||'other')===id); if(!xs.length) continue;
-    h+=`<section class="grp"><h3>${esc(T(tr,en))}</h3><div class="shows-in">${xs.map(card).join('')}</div></section>`; }
-  if(past.length) h+=`<details class="grp"><summary><h3 style="display:inline">${T('Geçmiş fuarlar','Past shows')} (${past.length})</h3></summary><div class="shows-in">${past.map(card).join('')}</div></details>`;
+    h+=`<section class="panelg"><h3>${esc(T(tr,en))}</h3>${xs.map(row).join('')}</section>`; }
+  h+='</div>';
+  if(past.length) h+=`<details class="pastg"><summary>${T('Geçmiş fuarlar','Past shows')} (${past.length})</summary><div class="panels"><section class="panelg">${past.map(row).join('')}</section></div></details>`;
   box.innerHTML=h; }
 $('#h-shows').addEventListener('click',()=>openAddShow());
 $('#shows').addEventListener('click',e=>{ const pm=e.target.closest('[data-pm]'); if(pm){ PMF=pm.dataset.pm; renderHome(); return; }
-  const b=e.target.closest('.sub')||e.target.closest('.shcard'); if(b) location.hash='#/show/'+encodeURIComponent(b.dataset.v); });
-$('#shows').addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.classList.contains('shcard')) location.hash='#/show/'+encodeURIComponent(e.target.dataset.v); });
+  const b=e.target.closest('.sub')||e.target.closest('.srow'); if(b) location.hash='#/show/'+encodeURIComponent(b.dataset.v); });
+$('#shows').addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.classList.contains('srow')) location.hash='#/show/'+encodeURIComponent(e.target.dataset.v); });
 // routing
 function route(){ const h=decodeURIComponent(location.hash||'');
   const v=h.startsWith('#/show/')?h.slice(7):null, isDb=h==='#/db';
