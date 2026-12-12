@@ -264,7 +264,7 @@ button:hover:not(:disabled){border-color:var(--ink)}
   <div class="langsw" role="group" aria-label="Dil / Language"><button type="button" data-lang="tr" aria-pressed="true">TR</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
   <div class="org"><span data-l="tr">Tayvan Ticaret Merkezi · İstanbul</span><span data-l="en">Taiwan Trade Center Istanbul</span>
     <div style="margin-top:6px"><label for="me" style="display:inline;font:500 12px var(--mono);color:var(--muted)"><span data-l="tr">Adın </span><span data-l="en">Your name </span></label><input type="text" id="me" placeholder="Adın" style="width:130px;padding:4px 6px"></div>
-    <div style="margin-top:6px"><a href="scan.html" style="font:500 13px var(--mono)"><span data-l="tr">📇 Kartvizit tara → HubSpot</span><span data-l="en">📇 Scan business cards → HubSpot</span></a></div></div>
+    <div style="margin-top:6px"><a href="scan.html" style="font:500 13px var(--mono)"><span data-l="tr">📇 Kartvizit tara</span><span data-l="en">📇 Scan business cards</span></a></div></div>
 </header>
 
 <div class="tabs" role="tablist">
@@ -1316,7 +1316,7 @@ $('#ff-photo').addEventListener('change',async e=>{
   finally{ $('#ff-photo-btn').disabled=false; }
 });
 
-/* ---- HubSpot CSV (same columns as the Kartvizit → HubSpot page) ---- */
+/* ---- HubSpot CSV (same columns as the card scan page) ---- */
 try{ const o=localStorage.getItem('ttcOwner'); if(o) $('#b-owner').value=o; }catch(e){}
 $('#b-owner').addEventListener('change',()=>{ try{ localStorage.setItem('ttcOwner',$('#b-owner').value.trim()); }catch(e){} });
 const FREEMAIL=['gmail','hotmail','yahoo','outlook','yandex','icloud','live','msn','mynet','windowslive','superonline','ttmail','turk','isnet','e-kolay','protonmail','proton','aol','gmx','zoho','mail','me','ymail','rocketmail','googlemail'];
@@ -1517,7 +1517,7 @@ const el=(h)=>{ const d=document.createElement('div'); d.innerHTML=h.trim(); ret
 const L=(tr,en)=>`<span data-l="tr">${tr}</span><span data-l="en">${en}</span>`;
 // top bar
 const nav=el(`<div id="topnav"><div class="brand">${L('Türk Alıcı Bulucu','Turkish Buyer Finder')}<small>${L('Tayvan Ticaret Merkezi · İstanbul','Taiwan Trade Center · Istanbul')}</small></div>
- <nav><a href="#/" data-v="home">${L('Tayvan fuar projeleri','Taiwan show projects')}</a><a href="#/db" data-v="db">${L('Alıcı veritabanı','Buyer database')}</a><a href="scan.html">${L('Kartvizit → HubSpot','Cards → HubSpot')}</a></nav>
+ <nav><a href="#/" data-v="home">${L('Tayvan fuar projeleri','Taiwan show projects')}</a><a href="#/db" data-v="db">${L('Alıcı veritabanı','Buyer database')}</a><a href="scan.html">${L('Kartvizit tarama','Scan cards')}</a></nav>
  <div class="tools"></div></div>`);
 document.body.prepend(nav);
 const tools=nav.querySelector('.tools'); const me=$('#me'); if(me){ me.style.width='120px'; tools.append(me); } tools.append(document.querySelector('.langsw'));
