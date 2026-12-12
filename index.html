@@ -511,7 +511,7 @@ const HL=h=>T(h,HDR_EN[String(h).trim()]||h);
 // Lazy label for tables built once at load: turns into the current language whenever it is printed.
 class TLabel{ constructor(tr,en){ this.tr=tr; this.en=en; } toString(){ return T(this.tr,this.en); } valueOf(){ return this.toString(); } }
 const TL=(tr,en)=>new TLabel(tr,en);
-const dateL=d=>{ const m=String(d).match(/^(\S+) (\S+) \/ (\S+)$/); if(m) return T(`${m[1]} ${m[2]}`,`${m[1]} ${m[3]}`); const k=String(d).split(' / '); return k.length===2?T(k[0],k[1]):d; };
+const dateL=d=>{ if(String(d).includes('|')){ const k=String(d).split('|'); return T(k[0].trim(),k[1].trim()); } const m=String(d).match(/^(\S+) (\S+) \/ (\S+)$/); if(m) return T(`${m[1]} ${m[2]}`,`${m[1]} ${m[3]}`); const k=String(d).split(' / '); return k.length===2?T(k[0],k[1]):d; };
 const RS=x=>!x?'':LANG==='en'?(x.reason_en||x.reason_tr||''):(x.reason_tr||x.reason_en||'');
 const aoa=rows=>XLSX.utils.aoa_to_sheet(rows.map(r=>r.map(c=>c instanceof TLabel?String(c):c)));
 
@@ -533,15 +533,15 @@ const BASE_SHOWS=[
  ["MEDICAL TAIWAN 2027","Taiwan Int'l Medical, Health & Care Expo","24–26 Haziran / Jun","2027-06-26",{type:"F",pm:"Osman",ebs:"",g:"med"}],
  ["Smart Healthcare Procurement Fair 2027","Smart Hospitals & Smart Healthcare Ecosystem Procurement Fair","8 Temmuz / Jul","2027-07-08",{type:"P",pm:"產業處",ebs:"",g:"med",under:"MEDICAL TAIWAN 2027"}],
  ["TCFB 2027","Taichung Int'l Tea, Coffee & Bakery Show","9–12 Temmuz / Jul","2027-07-12",{type:"F",pm:"Donus",ebs:"",g:"food"}],
- ["Hobby & Fun Festival 2027","Fun! 嗜100 — Hobby & Fun Festival","30 Temmuz – 1 Ağustos / Jul–Aug","2027-08-01",{type:"F",pm:"Donus",ebs:"",g:"life"}],
+ ["Hobby & Fun Festival 2027","Fun! 嗜100 — Hobby & Fun Festival","30 Temmuz – 1 Ağustos|30 Jul – 1 Aug","2027-08-01",{type:"F",pm:"Donus",ebs:"",g:"life"}],
  ["Unmanned Vehicles Procurement Fair 2027","Unmanned Vehicles Ecosystem Procurement Fair","22 Eylül / Sep","2027-09-22",{type:"P",pm:"產業處",ebs:"",g:"def",under:"TADTE 2027"}],
  ["TADTE 2027","Taipei Aerospace & Defense Technology Exhibition","23–25 Eylül / Sep","2027-09-25",{type:"F",pm:"Osman",ebs:"",g:"def"}],
- ["Hand Tools, Fasteners & Plumbing Procurement Fair 2027","Hand Tools, Fasteners and Plumbing Hardware Supply Chain Procurement Fair","1 Ekim / Oct (kesinleşmedi / TBC)","2027-10-01",{type:"P",pm:"產業處",ebs:"",g:"mach"}],
+ ["Hand Tools, Fasteners & Plumbing Procurement Fair 2027","Hand Tools, Fasteners and Plumbing Hardware Supply Chain Procurement Fair","1 Ekim (kesinleşmedi)|1 Oct (TBC)","2027-10-01",{type:"P",pm:"產業處",ebs:"",g:"mach"}],
  ["Taiwan Innotech Expo 2027","Taiwan Innotech Expo","14–16 Ekim / Oct","2027-10-16",{type:"F",pm:"Donus",ebs:"",g:"life"}],
  ["TAITRONICS 2027","Taipei Int'l Electronics Show, held together with AIoT Taiwan (Drone Taiwan Pavilion)","19–21 Ekim / Oct","2027-10-21",{type:"F",pm:"Osman",ebs:"",g:"elec"}],
  ["Energy Taiwan 2027","Energy Taiwan, held together with Net-Zero Taiwan and Taiwan Int'l Water Week (TIWW)","27–29 Ekim / Oct","2027-10-29",{type:"F",pm:"Osman",ebs:"",g:"energy"}],
  ["KAOHSIUNG FOOD SHOW 2027","Kaohsiung Int'l Food Show, held together with KAOHSIUNG HORECA","28–31 Ekim / Oct","2027-10-31",{type:"F",pm:"Donus",ebs:"",g:"food"}],
- ["Fastener Taiwan 2028","Taiwan Int'l Fastener Show, Kaohsiung (every 2 years)","Nisan 2028 (kesin tarih bekleniyor) / Apr 2028 (dates TBC)","2028-04-30",{type:"F",pm:"",ebs:"",g:"mach"}]];
+ ["Fastener Taiwan 2028","Taiwan Int'l Fastener Show, Kaohsiung (every 2 years)","Nisan 2028 (tarih bekleniyor)|Apr 2028 (dates TBC)","2028-04-30",{type:"F",pm:"",ebs:"",g:"mach"}]];
 const TODAY=new Date().toISOString().slice(0,10);
 const showVal=([s,full,d])=>`${s} — ${full} (${d})`;
 let SHOWS=BASE_SHOWS.slice(), EXTRA_SHOWS=[];
@@ -1569,18 +1569,18 @@ function renderHome(){ const box=$('#shows'); if(!box) return;
   const row=x=>{ const v=showVal(x), st=srcStats(v), c=coStats(x[0]), m=meta(x), past=x[3]<TODAY, pct=st.n?Math.round(100*st.done/st.n):0;
     const kids=subs.filter(y=>meta(y).under===x[0]);
     return `<div class="srow${past?' past':''}" data-v="${esc(v)}" role="button" tabindex="0">
-      <div class="top"><span class="n">${esc(x[0].replace(/ 20\d\d$/,''))}${m.type==='P'?` <span class="kind">${T('Alım görüşmesi','Procurement')}</span>`:''}</span><span class="dt">${esc(dateL(x[2]).replace(/\s*\/.*$/,''))}</span></div>
+      <div class="top"><span class="n">${esc(x[0].replace(/ 20\d\d$/,''))}${m.type==='P'?` <span class="kind">${T('Alım görüşmesi','Procurement')}</span>`:''}</span><span class="dt">${esc(dateL(x[2]))}</span></div>
       <div class="meta">${m.pm?esc(m.pm):''}${m.ebs?` · <b>EBS ${esc(m.ebs)}</b>`:''}<span class="cnt">${c.n} ${T('firma','co.')} · ${st.n?`${st.done}/${st.n} ${T('liste','lists')}`:T('kaynak yok','no sources')}</span></div>
       <div class="prog"><i style="width:${pct}%"></i></div>
-      ${kids.map(y=>`<button type="button" class="sub" data-v="${esc(showVal(y))}">↳ ${T('Alım görüşmesi','Procurement fair')}: ${esc(y[0].replace(/ Procurement Fair 2027$/,''))} · ${esc(dateL(y[2]).replace(/\s*\/.*$/,''))}</button>`).join('')}</div>`; };
+      ${kids.map(y=>`<button type="button" class="sub" data-v="${esc(showVal(y))}">↳ ${T('Alım görüşmesi','Procurement fair')}: ${esc(y[0].replace(/ Procurement Fair 2027$/,''))} · ${esc(dateL(y[2]))}</button>`).join('')}</div>`; };
   const multi=all.filter(x=>meta(x).g==='multi'&&x[3]>=TODAY);
   const vis=x=>!meta(x).under&&meta(x).g!=='multi'&&(!PMF||meta(x).pm===PMF);
   const up=all.filter(x=>x[3]>=TODAY&&vis(x)), past=all.filter(x=>x[3]<TODAY&&vis(x));
   let h=multi.map(x=>{ const m=meta(x), st=srcStats(showVal(x)), c=coStats(x[0]);
-    return `<div class="multi" data-v="${esc(showVal(x))}" role="button" tabindex="0"><div class="mh"><span class="kind">${T('Alım görüşmesi','Procurement fair')}</span><b>${esc(x[0])}</b><span class="dt">${esc(dateL(x[2]).replace(/\s*\/.*$/,''))} · ${esc(m.pm||'')}</span><span class="cnt">${c.n} ${T('firma','co.')} · ${st.done}/${st.n} ${T('liste','lists')}</span></div>
+    return `<div class="multi" data-v="${esc(showVal(x))}" role="button" tabindex="0"><div class="mh"><span class="kind">${T('Alım görüşmesi','Procurement fair')}</span><b>${esc(x[0])}</b><span class="dt">${esc(dateL(x[2]))} · ${esc(m.pm||'')}</span><span class="cnt">${c.n} ${T('firma','co.')} · ${st.done}/${st.n} ${T('liste','lists')}</span></div>
       <div class="chips">${(m.sectors||[]).map(sc=>`<span>${GICON[sc[0]]||''} ${esc(T(sc[1],sc[2]))}</span>`).join('')}</div></div>`; }).join('')+`<div class="pmf">${['',...pms].map(p=>`<button type="button" data-pm="${esc(p)}" aria-pressed="${p===PMF}">${p?esc(p)+' '+T('sorumlu','in charge'):T('Hepsi','All')}</button>`).join('')}</div><div class="panels">`;
   for(const [id,tr,en] of GROUPS){ const xs=up.filter(x=>(meta(x).g||'other')===id); if(!xs.length) continue;
-    const ms=multi.filter(x=>(meta(x).sectors||[]).some(sc=>sc[0]===id)).map(x=>`<button type="button" class="sub msub" data-v="${esc(showVal(x))}">↳ ${esc(x[0])} · ${esc(dateL(x[2]).replace(/\s*\/.*$/,''))}: ${esc((meta(x).sectors||[]).filter(sc=>sc[0]===id).map(sc=>T(sc[1],sc[2])).join(', '))}</button>`).join('');
+    const ms=multi.filter(x=>(meta(x).sectors||[]).some(sc=>sc[0]===id)).map(x=>`<button type="button" class="sub msub" data-v="${esc(showVal(x))}">↳ ${esc(x[0])} · ${esc(dateL(x[2]))}: ${esc((meta(x).sectors||[]).filter(sc=>sc[0]===id).map(sc=>T(sc[1],sc[2])).join(', '))}</button>`).join('');
     h+=`<section class="panelg"><h3><span class="gi" aria-hidden="true">${GICON[id]||''}</span>${esc(T(tr,en))}<span class="gn">${xs.length}</span></h3><div class="rows">${xs.map(row).join('')}${ms?`<div class="srow msrow">${ms}</div>`:''}</div></section>`; }
   h+='</div>';
   if(past.length) h+=`<details class="pastg"><summary>${T('Geçmiş fuarlar','Past shows')} (${past.length})</summary><div class="panels"><section class="panelg">${past.map(row).join('')}</section></div></details>`;
