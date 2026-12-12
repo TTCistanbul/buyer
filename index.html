@@ -271,6 +271,14 @@ button:hover:not(:disabled){border-color:var(--ink)}
     <label for="as-full"><span data-l="tr">Tam ad</span><span data-l="en">Full name</span></label>
     <input type="text" id="as-full" maxlength="200" placeholder="Taipei Int'l Machine Tool Show">
     <div class="row">
+      <div><label for="as-type"><span data-l="tr">Tür</span><span data-l="en">Type</span></label><select id="as-type"><option value="F">Fuar / Show</option><option value="P">Alım görüşmesi / Procurement fair</option></select></div>
+      <div><label for="as-g"><span data-l="tr">Sektör</span><span data-l="en">Industry</span></label><select id="as-g"></select></div>
+    </div>
+    <div class="row">
+      <div><label for="as-under"><span data-l="tr">Bağlı olduğu fuar (isteğe bağlı)</span><span data-l="en">Shown under this show (optional)</span></label><select id="as-under"></select></div>
+      <div><label for="as-pm"><span data-l="tr">Sorumlu</span><span data-l="en">In charge</span></label><input type="text" id="as-pm" maxlength="40" placeholder="Donus / Osman / 產業處"></div>
+    </div>
+    <div class="row">
       <div><label for="as-start"><span data-l="tr">Başlangıç</span><span data-l="en">Start date</span></label><input type="date" id="as-start" required></div>
       <div><label for="as-end"><span data-l="tr">Bitiş</span><span data-l="en">End date</span></label><input type="date" id="as-end" required></div>
     </div>
@@ -532,7 +540,7 @@ function rangeLabel(a,b){ const [,am,ad]=a.split('-').map(Number), [,bm,bd]=(b||
   if(am===bm) return (ad===bd?`${ad}`:`${ad}–${bd}`)+` ${MON_TR[am-1]} / ${MON_EN[am-1]}`;
   return `${ad} ${MON_TR[am-1]}–${bd} ${MON_TR[bm-1]} / ${ad} ${MON_EN[am-1]}–${bd} ${MON_EN[bm-1]}`; }
 function mergeShows(){ const seen=new Set(BASE_SHOWS.map(x=>x[0].toUpperCase()));
-  SHOWS=BASE_SHOWS.concat(EXTRA_SHOWS.filter(x=>x.short&&x.end&&!seen.has(x.short.toUpperCase())).map(x=>[x.short,x.full||x.short,rangeLabel(x.start||x.end,x.end),x.end]))
+  SHOWS=BASE_SHOWS.concat(EXTRA_SHOWS.filter(x=>x.short&&x.end&&!seen.has(x.short.toUpperCase())).map(x=>[x.short,x.full||x.short,rangeLabel(x.start||x.end,x.end),x.end,{type:x.type||'F',g:x.g||'other',under:x.under||'',pm:x.pm||'',ebs:''}]))
     .sort((a,b)=>a[3].localeCompare(b[3])); }
 function renderShowSelects(){
   const opt=x=>`<option value="${esc(showVal(x))}">${esc(x[0])} · ${esc(dateL(x[2]))}</option>`;
@@ -1391,6 +1399,8 @@ function renderShowList(){ const box=$('#as-list'); if(!box) return;
   const me=AUTHU&&AUTHU.email;
   box.innerHTML='<b>'+esc(T('Sonradan eklenen fuarlar','Shows added here'))+'</b><ul style="margin:6px 0 0;padding-left:18px">'+EXTRA_SHOWS.slice().sort((a,b)=>String(a.end).localeCompare(String(b.end))).map(x=>`<li>${esc(x.short)} · ${esc(dateL(rangeLabel(x.start||x.end,x.end)))}${(x.by&&x.by!=='—')||x.byEmail?` <span class="hint">(${esc(x.by&&x.by!=='—'?x.by:x.byEmail)})</span>`:''}${me&&(me===x.byEmail||me===ADMIN)?` <button type="button" data-asdel="${esc(x._id)}" style="font-size:11px;padding:0 6px">✕</button>`:''}</li>`).join('')+'</ul>'; }
 function openAddShow(){ const d=$('#addshow'); $('#as-msg').textContent=''; $('#as-form').reset();
+  if(window.GROUPS) $('#as-g').innerHTML=window.GROUPS.map(([id,tr,en])=>`<option value="${id}">${esc(T(tr,en))}</option>`).join('');
+  $('#as-under').innerHTML=`<option value="">—</option>`+SHOWS.filter(x=>!(x[4]&&x[4].under)&&x[3]>=TODAY).map(x=>`<option value="${esc(x[0])}">${esc(x[0])}</option>`).join('');
   if(!db){ $('#as-msg').textContent=T('Ortak veritabanına bağlanılamadı.','Could not reach the shared database.'); }
   else if(!(AUTHU&&OFFICE.test(AUTHU.email||''))){ $('#as-msg').textContent=T('Fuar eklemek için önce 3. sekmede “Ortak liste için giriş yap” ile ofis hesabınla giriş yap.','To add a show, first sign in with your office account in tab 3 (“Sign in for the shared list”).'); }
   renderShowList(); if(d.showModal) d.showModal(); else d.setAttribute('open',''); $('#as-short').focus(); }
@@ -1405,7 +1415,9 @@ $('#as-form').addEventListener('submit',async e=>{ e.preventDefault();
   if(!/(19|20)\d\d/.test(short)) return msg(T('Kısa ada yılı da yaz (örn. TIMTOS 2028).','Put the year in the short name (e.g. TIMTOS 2028).'));
   if(SHOWS.some(x=>x[0].toUpperCase()===short.toUpperCase())) return msg(T('Bu fuar zaten listede.','This show is already listed.'));
   if(!db||!(AUTHU&&OFFICE.test(AUTHU.email||''))) return msg(T('Önce 3. sekmede ofis hesabınla giriş yap.','Sign in with your office account in tab 3 first.'));
-  try{ await db.collection('shows').doc(norm(short).slice(0,80)||'x').set({short,full,start,end,by:me()||'',byEmail:AUTHU.email,at:new Date().toISOString()});
+  try{ const ex={type:$('#as-type').value,g:$('#as-g').value||'other',under:$('#as-under').value||'',pm:$('#as-pm').value.trim().slice(0,40)};
+    if(ex.under){ const u=SHOWS.find(x=>x[0]===ex.under); if(u&&u[4]&&u[4].g) ex.g=u[4].g; }
+    await db.collection('shows').doc(norm(short).slice(0,80)||'x').set({short,full,start,end,...ex,by:me()||'',byEmail:AUTHU.email,at:new Date().toISOString()});
     msg(T(`Eklendi: ${short}. Artık fuar listelerinde seçilebilir.`,`Added: ${short}. It can now be chosen in the show lists.`)); $('#as-short').value=''; $('#as-full').value='';
   }catch(err){ msg(T('Kaydedilemedi: ','Could not save: ')+(err&&err.code||err)+(err&&err.code==='permission-denied'?T(' — Firestore kurallarında “shows” koleksiyonuna yazma izni yok.',' — the Firestore rules do not allow writing to “shows”.'):'')); } });
 $('#as-list').addEventListener('click',async e=>{ const b=e.target.closest('[data-asdel]'); if(!b) return;
@@ -1534,6 +1546,7 @@ function srcStats(v){ const k=kwKey(v); const a=srcFor(k)||[]; let done=0; try{ 
 function coStats(short){ let n=0,a=0; for(const x of (typeof LOCAL!=='undefined'?LOCAL:[])){ if(effShows(x).includes(short)){ n++; if(x.grade==='HIGH') a++; } } return {n,a}; }
 const GICON={mach:'⚙️',auto:'🚗',sport:'🚲',elec:'💻',food:'🍽️',med:'🏥',def:'✈️',energy:'⚡',life:'🎁',other:'•'};
 const GROUPS=[['mach','Makine · el aletleri · bağlantı elemanları','Machinery · tools · fasteners'],['auto','Otomotiv · mobilite','Automotive · mobility'],['sport','Bisiklet · spor','Cycling · sports'],['elec','Elektronik · yapay zekâ · iletişim','Electronics · AI · communications'],['food','Gıda · ambalaj · otel-restoran','Food · packaging · hospitality'],['med','Sağlık','Healthcare'],['def','Havacılık · savunma','Aerospace · defence'],['energy','Enerji · net sıfır','Energy · net zero'],['life','Hediyelik · yaşam · inovasyon','Gifts · lifestyle · innovation'],['other','Diğer','Other']];
+window.GROUPS=GROUPS;
 let PMF='';
 function renderHome(){ const box=$('#shows'); if(!box) return;
   const meta=x=>x[4]||{}, all=SHOWS.slice(), subs=all.filter(x=>meta(x).under);
