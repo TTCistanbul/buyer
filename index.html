@@ -356,7 +356,7 @@ button:hover:not(:disabled){border-color:var(--ink)}
       <div class="btns"><button class="primary" id="b-xlsx"><span data-l="tr">Excel indir</span><span data-l="en">Download Excel</span></button>
         <label class="hint" style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="b-xlsx-tick"> <span data-l="tr">Sadece işaretli firmalar</span><span data-l="en">Ticked companies only</span></label><b class="hint" id="b-ticked" style="margin:0"></b><button type="button" id="b-untick" style="font-size:12px"><span data-l="tr">İşaretleri kaldır</span><span data-l="en">Untick all</span></button></div>
       <div class="btns"><button id="b-hs"><span data-l="tr">HubSpot CSV indir</span><span data-l="en">Download HubSpot CSV</span></button><label for="b-owner" class="hint" style="margin:0">Contact Owner *</label><input type="text" id="b-owner" placeholder="kendi e-postan" data-t-placeholder="kendi e-postan|your email" style="width:210px;padding:6px 8px"></div>
-      <div class="btns"><button id="b-share">☁ <span data-l="tr">İşaretlileri ortak listeye ekle</span><span data-l="en">Add ticked companies to the shared list</span></button></div>
+      <div class="btns" hidden><button id="b-share">☁ <span data-l="tr">İşaretlileri ortak listeye ekle</span><span data-l="en">Add ticked companies to the shared list</span></button></div>
       <p class="hint" style="margin:0"><span data-l="tr">HubSpot sadece işaretli firmaları alır. Contact Owner = kendi e-postan.</span><span data-l="en">HubSpot takes ticked companies only. Contact Owner = your email.</span></p>
     </fieldset>
   </div>
@@ -822,7 +822,7 @@ $('#b-run').addEventListener('click',async()=>{
     B.results[i]={...gradeByRules(g(row,'company'),String(g(row,'info')||'')+' '+String(g(row,'brands')||''),tb,extra[i]||[],show,{web:g(row,'web'),email:g(row,'email'),src:String(g(row,'source')||'')}),taiwan_brands:tb,tb_unverified:amb,repr:extra[i]||[]};
   }
   B.tick=B.results.map(()=>false);
-  $('#b-run').disabled=false; renderB(); B.showFor=String(show).split(' — ')[0].trim(); setTimeout(()=>tagGradedShow(show),0);
+  $('#b-run').disabled=false; renderB(); B.showFor=String(show).split(' — ')[0].trim(); setTimeout(()=>{ tagGradedShow(show); autoShare(); },0);
   $('#b-status').textContent=T(`Tamamlandı · ${B.rows.length-nExcl()} firma listede, ${nExcl()} çıkarıldı${matched?` · ${matched} telefon eşleşmesi`:''}`,`Done · ${B.rows.length-nExcl()} kept, ${nExcl()} removed${matched?` · ${matched} phone matches`:''}`);
   if(B.lists){ const gs=B.map.source; B.lists.forEach(L=>logList({rows:B.rows.filter((r,i)=>String(r[gs]||'')===L.name&&!(B.results[i]&&B.results[i].priority==='EXCLUDE')).length},L.name)); }
   else logList({rows:B.rows.length-nExcl()});
@@ -1286,17 +1286,25 @@ $('#b-share').addEventListener('click',()=>{
   const g=(r,k)=>B.map[k]==null?'':String(r[B.map[k]]||'').trim().slice(0,300);
   const idx=sortedIdx().filter(i=>B.tick&&B.tick[i]&&B.results[i]);
   if(!idx.length){ $('#b-status').textContent=T('Önce yukarıdaki kartlara tıklayarak firma işaretle.','Tick some companies first by clicking the cards above.'); return; }
+  shareRows(idx,true);
+});
+// Save graded rows to the shared buyer database (A and B also get the target Taiwan show)
+function shareRows(idx,ask){ const g=(r,k)=>B.map[k]==null?'':String(r[B.map[k]]||'').trim().slice(0,300);
   const src=(g(B.rows[idx[0]],'source')||$('#b-src').value.trim()||$('#b-show').value.split(' — ')[0]).slice(0,200);
-  if(!confirm(T(`${idx.length} firma ortak listeye eklensin mi?`,`Add ${idx.length} companies to the shared list?`))) return;
+  if(ask&&!confirm(T(`${idx.length} firma ortak listeye eklensin mi?`,`Add ${idx.length} companies to the shared list?`))) return;
   let added=0, upd=0;
   for(const i of idx){ const r=B.rows[i];
-    const v={company:g(r,'company'),contact:g(r,'contact'),title:g(r,'title'),email:g(r,'email'),phone:g(r,'phone'),mobile:g(r,'mobile'),web:g(r,'web'),address:g(r,'address'),city:g(r,'city'),info:g(r,'info'),source:g(r,'source')||src,country:g(r,'country')||'Türkiye',shows:curShow()?[curShow()]:[]};
+    const v={company:g(r,'company'),contact:g(r,'contact'),title:g(r,'title'),email:g(r,'email'),phone:g(r,'phone'),mobile:g(r,'mobile'),web:g(r,'web'),address:g(r,'address'),city:g(r,'city'),info:g(r,'info'),source:g(r,'source')||src,country:g(r,'country')||'Türkiye',shows:(curShow()&&(ask||['HIGH','MEDIUM'].includes((B.results[i]||{}).priority)))?[curShow()]:[]};
     if(!v.company) continue; if(addLocal(v,true)) added++; else upd++; }
   renderLocal();
   if(B.lists){ const per={}; idx.forEach(i=>{ const s=g(B.rows[i],'source'); per[s]=(per[s]||0)+1; }); Object.entries(per).forEach(([s,n])=>{ if(B.lists.some(L=>L.name===s)) logList({added:firebase.firestore.FieldValue.increment(n)},s); }); }
   else logList({added:firebase.firestore.FieldValue.increment(added)});
-  $('#b-status').textContent=T(`Ortak listeye ${added} yeni firma eklendi${upd?`, ${upd} firma zaten vardı (boş alanları tamamlandı)`:''}.`,`${added} new companies added to the shared list${upd?`; ${upd} were already there (empty fields filled)`:''}.`);
-});
+  const msg=T(`Alıcı veritabanına ${added} yeni firma eklendi${upd?`, ${upd} firma zaten vardı (boş alanları tamamlandı)`:''}.`,`${added} new companies saved to the buyer database${upd?`; ${upd} were already there (empty fields filled)`:''}.`);
+  if(ask) $('#b-status').textContent=msg; else $('#b-status').textContent+=' · '+msg;
+}
+function autoShare(){ if(B.local||!B.results||!B.results.length) return;
+  if(!SHARED){ $('#b-status').textContent+=' · '+T('Giriş yapmadığın için veritabanına kaydedilmedi.','Not saved to the database: you are not signed in.'); return; }
+  const idx=B.results.map((r,i)=>r&&r.priority!=='EXCLUDE'?i:-1).filter(i=>i>=0); try{ if(idx.length) shareRows(idx,false); }catch(e){ console.warn(e); $('#b-status').textContent+=' · '+T('Veritabanına kaydedilemedi: ','Could not save to the database: ')+((e&&e.code)||e); } }
 $('#b-hs').addEventListener('click',()=>{
   const g=(r,k)=>B.map[k]==null?'':String(r[B.map[k]]||'').trim();
   const list=sortedIdx().filter(i=>B.tick&&B.tick[i]&&B.results[i]).map(i=>{ const r=B.rows[i], x=B.results[i];
@@ -1442,11 +1450,10 @@ const home=el(`<section id="v-home"><div class="view-h"><div><h1>${L('Hangi Tayv
  <details class="step"><summary><b>${L('Tüm fuarlar için genel firma rehberleri','General company directories')}</b></summary><div id="h-dir"></div></details></section>`);
 const proj=el(`<section id="v-proj" hidden>
  <div class="projh"><div><a href="#/">← ${L('Tüm fuarlar','All shows')}</a><h1 id="pj-name"></h1><div class="d" id="pj-date"></div></div><div id="pj-sel"></div></div>
- <div class="stepnav" role="tablist"><button type="button" data-s="1">1 · ${L('Türk fuarları','Turkish fairs')}</button><button type="button" data-s="2">2 · ${L('Liste nasıl alınır','Getting the list')}</button><button type="button" data-s="3">3 · ${L('Listeyi ekle','Add the list')}</button><button type="button" data-s="4">4 · ${L('Puanla ve aktar','Grade and export')}</button></div>
+ <div class="stepnav" role="tablist"><button type="button" data-s="1">1 · ${L('Türk fuarları','Turkish fairs')}</button><button type="button" data-s="2">2 · ${L('Liste nasıl alınır','Getting the list')}</button><button type="button" data-s="3">3 · ${L('Ekle, puanla, indir','Add, grade, download')}</button></div>
  <div class="step" id="s1"><header><span class="no">1</span><div><h2>${L('Bu fuara uyan Türk fuarları ve dernekleri','Turkish fairs and associations for this show')}</h2><p>${L('Ürün anahtar kelimeleri ve katılımcı listesi alınacak kaynaklar. ✅ = listesi alınmış.','Product keywords and the sources to get exhibitor lists from. ✅ = list already taken.')}</p></div></header></div>
  <div class="step" id="s2"><header><span class="no">2</span><div><h2>${L('Katılımcı listesini al','Get the exhibitor list')}</h2><p>${L('Kopyala, eklenti, e-posta ile iste: kaynağın yanındaki işarete göre yöntemi seç.','Copy, use the extension or ask by email: pick the method shown next to the source.')}</p></div></header></div>
- <div class="step" id="s3"><header><span class="no">3</span><div><h2>${L('Listeyi buraya ekle','Add the list here')}</h2><p>${L('Excel/CSV seç veya tabloyu yapıştır, “Liste kaynağı”na fuarın adını yaz ve “Oku ve puanla”ya bas.','Choose an Excel/CSV or paste the table, write the fair in “List source” and press “Read and grade”.')}</p></div></header></div>
- <div class="step" id="s4"><header><span class="no">4</span><div><h2>${L('Puanla ve HubSpot’a aktar','Grade and export to HubSpot')}</h2><p>${L('A = önce ara, D = kontrol et. İşaretlileri Excel’e veya HubSpot CSV’ye indir, ortak listeye ekle.','A = contact first, D = check. Download the ticked ones as Excel or HubSpot CSV, add them to the shared list.')}</p></div></header></div>
+ <div class="step" id="s3"><header><span class="no">3</span><div><h2>${L('Listeyi ekle, puanla, indir','Add the list, grade it, download')}</h2><p>${L('Excel/CSV seç veya yapıştır, “Liste kaynağı”nı yaz, “Oku ve puanla”ya bas. Firmalar alıcı veritabanına kaydedilir; A ve B bu fuara eklenir. Sonuçları aşağıdan indir.','Choose an Excel/CSV or paste it, write the “List source”, press “Read and grade”. Companies are saved to the buyer database; A and B join this show. Download the results below.')}</p></div></header></div>
  </section>`);
 const dbv=el(`<section id="v-db" hidden><div class="view-h"><div><h1>${L('Alıcı veritabanı','Buyer database')} <small class="hint" id="db-n"></small></h1>
  <p>${L('Ofisin ortak listesi: kartvizitler, eklenen listeler ve formdan girilenler. Listeleri seç, hedef fuarı seç, puanla.','The office’s shared list: cards, added lists and the form. Tick lists, choose the target show, grade.')}</p></div></div>
@@ -1465,11 +1472,10 @@ const hg=pm.querySelector('.howguide'); if(hg){ hg.open=true; $('#s2').append(hg
 const bShowRow=$('#b-show').closest('.row'); $('#b-show').parentElement.hidden=true; $('#s3').append(bShowRow);
 [...pb.children].forEach(n=>{ if(n===bShowRow||n.classList.contains('steps')) return;
   if(n.id==='l-box'){ $('#db-list').append(n); n.open=true; return; }
-  if(['b-map','b-bar','b-status','b-out','b-rules'].includes(n.id)||n.querySelector('#b-run')){ $('#s4').append(n); return; }
+  if(['b-map','b-bar','b-status','b-out','b-rules'].includes(n.id)||n.querySelector('#b-run')){ $('#s3').append(n); return; }
   $('#s3').append(n); });
 mv('#sync',$('#db-sync')); 
-{ const e=document.createElement('p'); e.className='hint'; e.id='s4-empty'; e.innerHTML=L('Henüz puanlanmış liste yok. 3. adımda listeyi ekle ya da <a href="#/db">Alıcı veritabanı</a>nda listeleri seçip “Bu listeyi puanla”ya bas.','Nothing graded yet. Add a list in step 3, or tick lists in the <a href="#/db">Buyer database</a> and press “Grade this list”.'); $('#s4').querySelector('header').after(e);
-  new MutationObserver(()=>{ e.hidden=!$('#b-out').hidden; }).observe($('#b-out'),{attributes:true,attributeFilter:['hidden']}); }
+
 
 const aRow=$('#a-show').closest('.row'); if(aRow) aRow.hidden=true;
 [pm,pa,pb].forEach(x=>{ x.hidden=true; x.removeAttribute('role'); });
@@ -1506,20 +1512,20 @@ window.addEventListener('hashchange',route);
 // one step at a time
 let STEP=1;
 window.setStep=(n,sc)=>setStep(n,sc);
-function setStep(n,scroll){ STEP=n; for(let k=1;k<=4;k++){ $('#s'+k).classList.toggle('off',k!==n); }
+function setStep(n,scroll){ STEP=n; for(let k=1;k<=3;k++){ $('#s'+k).classList.toggle('off',k!==n); }
   document.querySelectorAll('.stepnav button').forEach(b=>b.setAttribute('aria-selected',String(+b.dataset.s===n)));
   if(scroll!==false) $('.projh').scrollIntoView({block:'start'}); }
-function stepDone(){ const v=$('#b-show').value, st=srcStats(v); return {1:st.n>0&&st.done>0,2:st.n>0&&st.done===st.n,3:!$('#b-out').hidden,4:false}; }
+function stepDone(){ const v=$('#b-show').value, st=srcStats(v); return {1:st.n>0&&st.done>0,2:st.n>0&&st.done===st.n,3:!$('#b-out').hidden}; }
 function markSteps(){ const d=stepDone(); document.querySelectorAll('.stepnav button').forEach(b=>{ let o=b.querySelector('.ok'); if(d[b.dataset.s]){ if(!o){ o=document.createElement('span'); o.className='ok'; o.textContent='✓'; b.prepend(o); } } else if(o) o.remove(); }); }
-function firstOpenStep(){ if(!$('#b-out').hidden) return 4; const st=srcStats($('#b-show').value); if(!st.n||!st.done) return 1; if(st.done<st.n) return 2; return 3; }
+function firstOpenStep(){ if(!$('#b-out').hidden) return 3; const st=srcStats($('#b-show').value); if(!st.n||!st.done) return 1; if(st.done<st.n) return 2; return 3; }
 document.querySelector('.stepnav').addEventListener('click',e=>{ const b=e.target.closest('button[data-s]'); if(b) setStep(+b.dataset.s); });
-for(let k=1;k<=4;k++){ const f=document.createElement('div'); f.className='stepfoot';
-  f.innerHTML=(k>1?`<button type="button" data-go="${k-1}">← ${L('Önceki adım','Previous step')}</button>`:'<span></span>')+(k<4?`<button type="button" class="primary" data-go="${k+1}">${L('Sonraki adım','Next step')} →</button>`:'<span></span>');
+for(let k=1;k<=3;k++){ const f=document.createElement('div'); f.className='stepfoot';
+  f.innerHTML=(k>1?`<button type="button" data-go="${k-1}">← ${L('Önceki adım','Previous step')}</button>`:'<span></span>')+(k<3?`<button type="button" class="primary" data-go="${k+1}">${L('Sonraki adım','Next step')} →</button>`:'<span></span>');
   f.addEventListener('click',e=>{ const b=e.target.closest('[data-go]'); if(b) setStep(+b.dataset.go); }); $('#s'+k).append(f); }
 window.addEventListener('hashchange',()=>{ if(!$('#v-proj').hidden){ setStep(firstOpenStep(),false); markSteps(); } });
 setInterval(()=>{ if(!$('#v-proj').hidden) markSteps(); },3000);
-$('#l-grade').addEventListener('click',()=>{ const v=$('#b-show').value; if(v) setTimeout(()=>{ location.hash='#/show/'+encodeURIComponent(v); setTimeout(()=>setStep(4),80); },30); },true);
-$('#b-read').addEventListener('click',()=>setTimeout(()=>setStep(4),200));
+$('#l-grade').addEventListener('click',()=>{ const v=$('#b-show').value; if(v) setTimeout(()=>{ location.hash='#/show/'+encodeURIComponent(v); setTimeout(()=>{ setStep(3); $('#b-out').scrollIntoView({block:'start'}); },400); },30); },true);
+$('#b-read').addEventListener('click',()=>setTimeout(()=>{ const o=$('#b-out'); if(o&&!o.hidden) o.scrollIntoView({behavior:'smooth',block:'start'}); },1500));
 document.querySelectorAll('.langsw button').forEach(b=>b.addEventListener('click',()=>{ renderHome(); syncDb(); }));
 // stats need the shared list and done marks, which arrive later
 setInterval(()=>{ if(!$('#v-home').hidden) renderHome(); if(!$('#v-db').hidden){ const n=$('#l-count'); $('#db-n').textContent=n?n.textContent:''; } },3000);
