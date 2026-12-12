@@ -1165,7 +1165,7 @@ function renderLocal(){
   $('#l-count').textContent=LOCAL.length?T(`(${LOCAL.length} firma)`,`(${LOCAL.length} companies)`):'';
   $('#l-grade').disabled=!LOCAL.length; $('#l-clear').disabled=!LOCAL.length; $('#l-export').disabled=!VI.length;
   $('#l-tbl').innerHTML=`<tr><th>${T('Firma','Company')}</th><th>${T('Yetkili','Contact')}</th><th>${T('Görevi','Job title')}</th><th>${T('E-posta','Email')}</th><th>${T('Telefon','Phone')}</th><th>${T('Şehir','City')}</th><th>${T('Fuar','Show')}</th><th>${T('Kaynak','Source')}</th>${SHARED?`<th>${T('Ekleyen','Added by')}</th>`:''}<th></th></tr>`+
-    (VI.length?VI.map(i=>[LOCAL[i],i]).map(([x,i])=>`<tr><td><b>${esc(x.company)}</b></td><td>${esc(x.contact)}</td><td>${esc(x.title)}</td><td>${esc(x.email)}</td><td>${esc(x.phone||x.mobile)}</td><td>${esc(x.city)}</td><td>${showsOf(x).length?esc(showsOf(x).join(', ')):(guessShows(x).length?`<span class="hint" title="${T('Kaynak listesinden tahmin','Guessed from the source list')}">${esc(guessShows(x).join(', '))} ?</span>`:'<span class="hint">—</span>')}</td><td><span class="hint">${srcList(x).length>1?`<b>${srcList(x).length} ${T('liste','lists')}</b>: `:''}${esc(x.source)}</span></td>${SHARED?`<td><span class="hint">${esc(x.by||'')}</span></td>`:''}<td style="white-space:nowrap"><button data-ledit="${i}" title="${T('Formda aç','Open in the form')}" style="padding:2px 8px">✎</button> <button data-ldel="${i}" title="${T('Sil','Delete')}" style="padding:2px 8px">×</button></td></tr>`).join('')
+    (VI.length?VI.map(i=>[LOCAL[i],i]).map(([x,i])=>`<tr><td><b>${esc(x.company)}</b></td><td>${esc(x.contact)}</td><td>${esc(x.title)}</td><td>${esc(x.email)}</td><td>${esc(x.phone||x.mobile)}</td><td>${esc(x.city)}</td><td>${showsOf(x).length?esc(showsOf(x).join(', ')):(guessShows(x).length?`<span class="hint" title="${T('Kaynak listesinden tahmin','Guessed from the source list')}">${esc(guessShows(x).join(', '))}</span>`:'<span class="hint">—</span>')}</td><td><span class="hint">${srcList(x).length>1?`<b>${srcList(x).length} ${T('liste','lists')}</b>: `:''}${esc(x.source)}</span></td>${SHARED?`<td><span class="hint" title="${esc(x.byEmail||x.by||'')}">${esc(personName(x))}</span></td>`:''}<td style="white-space:nowrap"><button data-ledit="${i}" title="${T('Formda aç','Open in the form')}" style="padding:2px 8px">✎</button> <button data-ldel="${i}" title="${T('Sil','Delete')}" style="padding:2px 8px">×</button></td></tr>`).join('')
       :`<tr><td colspan="10" class="hint">${LOCAL.length?T('Bu fuar için firma yok.','No companies for this show.'):T('Henüz firma yok. Formu doldur veya kartvizit fotoğrafı seç.','No companies yet. Fill in the form or pick business card photos.')}</td></tr>`);
 }
 // Download the list as shown (respects "Fuara göre göster"), no grading needed
@@ -1173,7 +1173,7 @@ $('#l-sort').addEventListener('change',renderLocal);
 $('#l-export').addEventListener('click',async()=>{
   const VI=viewIdx(); if(!VI.length) return;
   const head=[T('Firma','Company'),T('Yetkili','Contact'),T('Görevi','Job title'),T('E-posta','Email'),T('Telefon','Phone'),T('Cep','Mobile'),T('Web','Website'),T('Adres','Address'),T('Şehir','City'),T('Ülke','Country'),T('Ürünler / markalar','Products / brands'),T('Fuar','Show'),T('Kaynak','Source'),T('Puan','Grade'),T('Ekleyen','Added by'),T('Eklenme','Added on')];
-  const rows=VI.map(i=>LOCAL[i]).map(x=>[x.company||'',x.contact||'',x.title||'',x.email||'',x.phone||'',x.mobile||'',x.web||'',x.address||'',x.city||'',x.country||'',x.info||'',effShows(x).join(', '),x.source||'',x.grade||'',x.by||x.byEmail||'',String(x.at||'').slice(0,10)]);
+  const rows=VI.map(i=>LOCAL[i]).map(x=>[x.company||'',x.contact||'',x.title||'',x.email||'',x.phone||'',x.mobile||'',x.web||'',x.address||'',x.city||'',x.country||'',x.info||'',effShows(x).join(', '),x.source||'',x.grade||'',personName(x),String(x.at||'').slice(0,10)]);
   const wb=XLSX.utils.book_new(); const ws=XLSX.utils.aoa_to_sheet([head,...rows]); ws['!cols']=head.map((h,k)=>({wch:[34,22,20,30,16,16,26,40,12,10,40,16,18,8,20,11][k]||14}));
   XLSX.utils.book_append_sheet(wb,ws,T('Firmalar','Companies'));
   const f=$('#l-filter').value; const name=('liste_'+(f||'tum')).replace(/[^\w\-]+/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.xlsx';
@@ -1469,7 +1469,7 @@ $('#as-list').addEventListener('click',async e=>{ const b=e.target.closest('[dat
   const x=EXTRA_SHOWS.find(y=>y._id===b.dataset.asdel); if(!x||!confirm(T(`“${x.short}” fuar listesinden silinsin mi? Bu fuara kaydedilmiş firmalar silinmez.`,`Remove “${x.short}” from the show list? Companies saved under it are not deleted.`))) return;
   try{ await db.collection('shows').doc(x._id).delete(); }catch(err){ $('#as-msg').textContent=T('Silinemedi: ','Could not delete: ')+(err&&err.code||err); } });
 function watchLists(){ if(!db) return; try{ if(UNSUB.watchLists) UNSUB.watchLists(); UNSUB.watchLists=db.collection('lists').onSnapshot(qs=>{ LISTS={}; qs.docs.forEach(d=>LISTS[d.id]=d.data()); renderDone(); srcWarn(); renderLocal(); },()=>{}); }catch(e){} }
-const listLine=x=>T(`${x.by||x.byEmail||'—'} · ${fmt(x.at)}${x.rows!=null?` · ${x.rows} firma`:''}${x.added?` · ${x.added} ortak listeye`:''}`,`${x.by||x.byEmail||'—'} · ${fmt(x.at)}${x.rows!=null?` · ${x.rows} companies`:''}${x.added?` · ${x.added} to shared list`:''}`);
+const listLine=x=>T(`${personName(x)||'—'} · ${fmt(x.at)}${x.rows!=null?` · ${x.rows} firma`:''}${x.added?` · ${x.added} ortak listeye`:''}`,`${personName(x)||'—'} · ${fmt(x.at)}${x.rows!=null?` · ${x.rows} companies`:''}${x.added?` · ${x.added} to shared list`:''}`);
 // Which tab-1 source does a worked-through list belong to? Exact name first; otherwise the list name
 // containing the source name as whole words ("Motobike Istanbul 2026 katılımcı listesi" → "Motobike Istanbul").
 // When several sources fit, the longest (most specific) wins, so "MAKTEK Konya 2026" goes to "MAKTEK Konya", not "MAKTEK".
@@ -1480,14 +1480,17 @@ function doneBySource(){ const srcs=[...new Set([...document.querySelectorAll('s
   for(const k in out) out[k].sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   return out; }
 // "evatzeng@taitra.org.tw" -> "Eva"; other people: first name from the address or the saved name
-const NAME_MAP={evatzeng:'Eva'};
+const NAME_MAP={evatzeng:'Eva',eva:'Eva'};
 function shortName(v){ const raw=String(v||'').trim(); if(!raw) return ''; const loc=raw.split('@')[0].toLowerCase();
   if(NAME_MAP[loc]) return NAME_MAP[loc];
-  const first=(raw.includes('@')?loc.split(/[._-]/)[0]:raw.split(/\s+/)[0]); return first.charAt(0).toLocaleUpperCase('tr')+first.slice(1); }
+  const first=(raw.includes('@')?loc.split(/[._-]/)[0]:raw.split(/\s+/)[0]).toLocaleLowerCase('tr'); if(NAME_MAP[first]) return NAME_MAP[first];
+  return first.charAt(0).toLocaleUpperCase('tr')+first.slice(1); }
+// who added a row: the office email decides first (evatzeng@… → Eva), else the name they typed
+function personName(x){ const e=String(x&&(x.byEmail||x.upEmail)||'').toLowerCase(), loc=e.split('@')[0]; if(NAME_MAP[loc]) return NAME_MAP[loc]; return shortName(x&&(x.by||x.byEmail)||''); }
 function renderDone(){ const by=doneBySource();
   document.querySelectorAll('select.how').forEach(el=>{ let b=el.nextElementSibling; if(!b||!b.classList.contains('done')){ b=document.createElement('span'); b.className='done'; el.after(b); }
     const xs=[...(by[listKey(el.dataset.k)]||[]),...(el.dataset.alt?by[listKey(el.dataset.alt)]||[]:[])].sort((a,b)=>String(b.at).localeCompare(String(a.at))), x=xs[0]; b.hidden=!x;
-    const who=shortName(x&&x.by); b.textContent=x?' ✅ '+(who?who+' ':'')+fmt(x.at).split(' ')[0]+(xs.length>1?` (+${xs.length-1})`:''):'';
+    const who=personName(x); b.textContent=x?' ✅ '+(who?who+' ':'')+fmt(x.at).split(' ')[0]+(xs.length>1?` (+${xs.length-1})`:''):'';
     b.title=x?xs.map(y=>T('Tarandı: ','Done: ')+(y.name?y.name+' — ':'')+listLine(y)+(y.show?' · '+y.show:'')).join('\n'):'';
     // in a project's step 1: a list taken some other way can be ticked by hand
     if(el.closest('#a-src')){ let m=b.nextElementSibling; if(!m||!m.classList.contains('markdone')){ m=document.createElement('button'); m.type='button'; m.className='markdone'; b.after(m); }
