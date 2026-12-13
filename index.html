@@ -1126,7 +1126,7 @@ function addLocal(v,fillOnly){ v=fixUrlCompany(v); const i=findCo(v);
     if(!Object.keys(add).length&&!v.shows) return false;
     if(add.shows) delete add.shows; LOCAL[i]={...LOCAL[i],...add}; if(v.shows) add.shows=v.shows; cloudPut({...add,_id:LOCAL[i]._id},false,false); return false; }
   if(SHARED) v={...v,_id:bid(v.company)}; LOCAL.push(v); cloudPut(v,true,false); return true; }
-const NOSHOW='__none__';
+const NOSHOW='__none__'; const GUESSED='__guessed__';
 const effShows=x=>{ const s=showsOf(x); return s.length?s:guessShows(x); };
 // Source (list / fair) filter: several can be ticked; "X (kartvizit)" counts as fair X
 const SRCSEL=new Set();
@@ -1139,7 +1139,7 @@ function sortIdx(ix){ const m=($('#l-sort')&&$('#l-sort').value)||'az';
   return ix.slice().sort((a,b)=>coCmp.compare(name(LOCAL[a]),name(LOCAL[b]))*(m==='za'?-1:1)); }
 function viewIdx(){ const f=$('#l-filter').value; let all=LOCAL.map((x,i)=>i);
   if(SRCSEL.size) all=all.filter(i=>srcKeys(LOCAL[i]).some(k=>SRCSEL.has(k)));
-  if(f===NOSHOW) all=all.filter(i=>!effShows(LOCAL[i]).length); else if(f) all=all.filter(i=>effShows(LOCAL[i]).includes(f));
+  if(f===NOSHOW) all=all.filter(i=>!effShows(LOCAL[i]).length); else if(f===GUESSED) all=all.filter(i=>!showsOf(LOCAL[i]).length&&guessShows(LOCAL[i]).length); else if(f) all=all.filter(i=>effShows(LOCAL[i]).includes(f));
   return sortIdx(all); }
 function renderSrcFilter(){ const cnt=new Map(); for(const x of LOCAL) for(const k of srcKeys(x)) cnt.set(k,(cnt.get(k)||0)+1);
   for(const k of [...SRCSEL]) if(!cnt.has(k)) SRCSEL.delete(k);
@@ -1160,6 +1160,7 @@ function renderFilter(){ const el=$('#l-filter'), cur=el.value, cnt={}; let none
   el.innerHTML=`<option value="">${T('Tüm fuarlar','All shows')} (${LOCAL.length})</option>`+keys.map(k=>`<option value="${esc(k)}">${esc(k)} (${cnt[k]})</option>`).join('')+(none?`<option value="${NOSHOW}">${T('Fuarı belli değil','No show')} (${none})</option>`:'');
   el.value=[...el.options].some(o=>o.value===cur)?cur:'';
   const miss=LOCAL.filter(x=>!showsOf(x).length&&guessShows(x).length).length, bf=$('#l-backfill');
+  if(miss){ el.insertAdjacentHTML('beforeend',`<option value="${GUESSED}">${T('Fuarı tahmini olanlar (gri)','Guessed show only (grey)')} (${miss})</option>`); if(cur===GUESSED) el.value=GUESSED; }
   bf.hidden=!(SHARED&&AUTHU&&AUTHU.email===ADMIN&&miss); bf.textContent=T(`Eski ${miss} kayda tahmini fuarı kaydet`,`Save guessed show on ${miss} old records`);
   const bad=LOCAL.filter(x=>URLCO.test(String(x.company||''))).length, fu=$('#l-fixurl');
   fu.hidden=!(SHARED&&AUTHU&&AUTHU.email===ADMIN&&bad); fu.textContent=T(`🔧 Firma adı yerine web adresi olan ${bad} kaydı düzelt`,`🔧 Fix ${bad} records with a web address as company name`); }
