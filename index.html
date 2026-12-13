@@ -385,7 +385,7 @@ button:hover:not(:disabled){border-color:var(--ink)}
   </fieldset>
     <div class="btns" style="align-items:center"><label for="l-filter" style="margin:0"><span data-l="tr">Fuara göre göster</span><span data-l="en">Show by trade show</span></label><select id="l-filter" style="width:auto;padding:5px 8px"></select><select id="l-sort" aria-label="Sıralama / Sort" style="width:auto;padding:5px 8px"><option value="az">A → Z</option><option value="za">Z → A</option><option value="new">En yeni · Newest</option></select><details id="l-srcf" style="position:relative"><summary style="cursor:pointer;border:1px solid var(--line,#555);border-radius:8px;padding:5px 10px;list-style:none" id="l-srcf-s"></summary><div id="l-srcf-box" style="position:absolute;z-index:20;margin-top:4px;background:var(--panel,#222);border:1px solid var(--line,#555);border-radius:10px;padding:10px;max-height:320px;overflow:auto;min-width:min(300px,85vw);max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.35)"></div></details><button id="l-backfill" type="button" hidden style="font-size:12px"></button><button id="l-fixurl" type="button" hidden style="font-size:12px"></button></div>
     <div class="tbl" style="max-height:360px"><table id="l-tbl"></table></div>
-    <div class="btns"><button class="primary" id="l-grade"><span data-l="tr">Bu listeyi puanla</span><span data-l="en">Grade this list</span></button><button id="l-export"><span data-l="tr">⬇ Bu listeyi Excel indir</span><span data-l="en">⬇ Download this list (Excel)</span></button><button id="l-clear"><span data-l="tr">Listeyi temizle</span><span data-l="en">Clear the list</span></button></div>
+    <div class="btns"><button class="primary" id="l-grade"><span data-l="tr">Bu listeyi puanla</span><span data-l="en">Grade this list</span></button><button id="l-export"><span data-l="tr">⬇ Bu listeyi Excel indir</span><span data-l="en">⬇ Download this list (Excel)</span></button><button id="l-import" hidden><span data-l="tr">📥 Düzeltilmiş Excel'i yükle</span><span data-l="en">📥 Upload corrected Excel</span></button><input type="file" id="l-import-file" accept=".xlsx,.xls,.csv" hidden><button id="l-clear"><span data-l="tr">Listeyi temizle</span><span data-l="en">Clear the list</span></button></div>
     <div class="status" id="f-status" aria-live="polite"></div>
     </div>
   </details>
@@ -1180,6 +1180,7 @@ function renderFilter(){ const el=$('#l-filter'), cur=el.value, cnt={}; let none
   const miss=LOCAL.filter(x=>!showsOf(x).length&&guessShows(x).length).length, bf=$('#l-backfill');
   if(miss){ el.insertAdjacentHTML('beforeend',`<option value="${GUESSED}">${T('Fuarı tahmini olanlar (gri)','Guessed show only (grey)')} (${miss})</option>`); if(cur===GUESSED) el.value=GUESSED; }
   bf.hidden=!(SHARED&&AUTHU&&AUTHU.email===ADMIN&&miss); bf.textContent=T(`Eski ${miss} kayda tahmini fuarı kaydet`,`Save guessed show on ${miss} old records`);
+  $('#l-import').hidden=!(SHARED&&AUTHU&&AUTHU.email===ADMIN);
   const bad=LOCAL.filter(x=>URLCO.test(String(x.company||''))).length, fu=$('#l-fixurl');
   fu.hidden=!(SHARED&&AUTHU&&AUTHU.email===ADMIN&&bad); fu.textContent=T(`🔧 Firma adı yerine web adresi olan ${bad} kaydı düzelt`,`🔧 Fix ${bad} records with a web address as company name`); }
 function renderLocal(){
@@ -1258,6 +1259,40 @@ $('#l-grade').addEventListener('click',()=>{
   progShow(0,VI.length); showMap(); $('#b-status').textContent=T(`${VI.length} firma puanlanıyor…`,`Grading ${VI.length} companies…`); setTimeout(()=>{ try{ autoGrade(); }catch(err){ console.error(err); progShow(0,0,true,T('Hata: ','Error: ')+(err&&err.message||err)); } },50);
   $('#b-map').scrollIntoView({behavior:'smooth',block:'start'});
 });
+
+/* ---- Upload a corrected copy of the downloaded list (Eva only): changed or filled-in cells are written back ---- */
+const IMP_COLS={company:['firma','company'],contact:['yetkili','contact'],title:['görevi','job title'],email:['e-posta','email'],phone:['telefon','phone'],mobile:['cep','mobile'],web:['web','website'],address:['adres','address'],city:['şehir','city'],country:['ülke','country'],info:['ürünler / markalar','products / brands'],source:['kaynak','source'],show:['fuar','show']};
+const LBL={contact:T('Yetkili','Contact'),title:T('Görevi','Job title'),email:T('E-posta','Email'),phone:T('Telefon','Phone'),mobile:T('Cep','Mobile'),web:T('Web','Website'),address:T('Adres','Address'),city:T('Şehir','City'),country:T('Ülke','Country'),info:T('Ürünler','Products'),source:T('Kaynak','Source'),show:T('Fuar','Show')};
+$('#l-import').addEventListener('click',()=>$('#l-import-file').click());
+$('#l-import-file').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{
+    const wb=await readWB(f), ws=wb.Sheets[wb.SheetNames[0]], A=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+    const head=(A[0]||[]).map(h=>String(h).trim().toLocaleLowerCase('tr')), col={};
+    for(const [k,names] of Object.entries(IMP_COLS)){ const j=head.findIndex(h=>names.includes(h)); if(j>=0) col[k]=j; }
+    if(col.company==null){ alert(T('Bu dosyada “Firma / Company” sütunu yok.','This file has no “Firma / Company” column.')); return; }
+    const byId=new Map(LOCAL.map(x=>[x._id||bid(x.company),x]));
+    const upd=[], add=[], cnt={}; let same=0, skip=0;
+    for(const r of A.slice(1)){ const co=String(r[col.company]??'').trim(); if(!/\p{L}{2}/u.test(co)){ skip++; continue; }
+      const id=bid(co), x=byId.get(id), patch={};
+      for(const k of Object.keys(LBL)){ if(col[k]==null||k==='show') continue; const v=String(r[col[k]]??'').trim(); if(!v) continue;
+        if(!x||String(x[k]??'').trim()!==v){ patch[k]=v; if(x) cnt[k]=(cnt[k]||0)+1; } }
+      let shows=[]; if(col.show!=null){ shows=String(r[col.show]??'').split(',').map(t=>t.trim()).filter(Boolean); const have=x?effShows(x):[]; shows=shows.filter(t=>!have.includes(t)); if(shows.length&&x) cnt.show=(cnt.show||0)+1; }
+      if(!x) add.push({id,company:co,patch,shows}); else if(Object.keys(patch).length||shows.length) upd.push({id,x,patch,shows}); else same++; }
+    const lines=Object.entries(cnt).map(([k,n])=>`  · ${LBL[k]}: ${n}`).join('\n');
+    if(!upd.length&&!add.length){ alert(T(`Değişiklik bulunamadı (${same} firma aynı).`,`No changes found (${same} companies unchanged).`)); return; }
+    const ok=confirm(T(`Dosyada ${A.length-1} satır var.\n\n${upd.length} firmada değişen veya eklenen bilgi:\n${lines||'  —'}\n${add.length} yeni firma${add.length?' ('+add.slice(0,5).map(j=>j.company).join(', ')+(add.length>5?'…':'')+')':''}\n${same} firma aynı · ${skip} satır atlandı (firma adı yok)\n\nBoş bırakılan hücreler mevcut bilgiyi silmez. Kaydedilsin mi?`,
+      `The file has ${A.length-1} rows.\n\n${upd.length} companies with changed or added details:\n${lines||'  —'}\n${add.length} new companies${add.length?' ('+add.slice(0,5).map(j=>j.company).join(', ')+(add.length>5?'…':'')+')':''}\n${same} unchanged · ${skip} rows skipped (no company name)\n\nEmpty cells never delete existing details. Save?`));
+    if(!ok) return;
+    const now=new Date().toISOString(), who=me()!=='—'?me():AUTHU.email, jobs=[...upd,...add]; let done=0, bad=0, firstErr='';
+    progShow(0,jobs.length);
+    for(let c=0;c<jobs.length;c+=25){ await Promise.all(jobs.slice(c,c+25).map(async j=>{
+        const d={...j.patch}; if(j.shows.length) d.shows=firebase.firestore.FieldValue.arrayUnion(...j.shows);
+        Object.assign(d,j.x?{upBy:who,upEmail:AUTHU.email,upAt:now}:{company:j.company,country:j.patch.country||'Türkiye',by:who,byEmail:AUTHU.email,at:now});
+        try{ await db.collection('buyers').doc(j.id).set(d,{merge:true}); }catch(err){ bad++; if(!firstErr) firstErr=(j.x?j.x.company:j.company)+': '+(err.code||err.message||err); } }));
+      done=Math.min(jobs.length,c+25); progShow(done,jobs.length); }
+    progShow(done,jobs.length,true,bad?T(`${bad} firma kaydedilemedi (ilk: ${firstErr})`,`${bad} companies could not be saved (first: ${firstErr})`):'');
+    $('#f-status').textContent=T(`Güncellendi: ${upd.length} firma · yeni: ${add.length}`,`Updated: ${upd.length} companies · new: ${add.length}`)+(bad?` · ✗ ${bad}`:'');
+  }catch(err){ console.error(err); alert(T('Dosya okunamadı: ','Could not read the file: ')+(err&&err.message||err)); } });
 renderLocal(); setWhere();
 /* ---- business card photos: Gemini via cardreader.js; Tesseract.js in this browser as fallback ---- */
 const TESS_SRC='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
