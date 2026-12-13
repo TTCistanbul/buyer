@@ -1231,6 +1231,8 @@ $('#l-clear').addEventListener('click',()=>{ if(!LOCAL.length||!confirm(T(`${LOC
 $('#l-grade').addEventListener('click',()=>{
   const VI=viewIdx(); if(!VI.length) return;
   if(!need('#b-show','#f-status')) return;
+  // start clean for this show, so opening its project page does not wipe the new grading as 'another show's results'
+  resetGrading(); B.showFor=String($('#b-show').value).split(' — ')[0].trim();
   B.headers=['Firma','Yetkili','Görevi','E-posta','Telefon','Cep telefonu','Web','Adres','Şehir','Ülke','Ürün / Faaliyet','Kaynak'];
   B.rows=VI.map(i=>LOCAL[i]).map(x=>[x.company,x.contact,x.title,x.email,x.phone,x.mobile,x.web,x.address,x.city,x.country||'Türkiye',x.info,x.source].map(v=>String(v??'')));
   B.localIds=VI.map(i=>LOCAL[i]._id||bid(LOCAL[i].company)); B.results=[]; B.tick=null; B.local=true; WB=null; $('#b-sheet').hidden=true; $('#b-sheet-l').hidden=true; $('#b-file-name').textContent='';
