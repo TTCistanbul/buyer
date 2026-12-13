@@ -108,12 +108,12 @@
 </head>
 <body>
 <header>
-  <div class="brand"><b>Türk Alıcı Bulucu</b><small>Tayvan Ticaret Merkezi · İstanbul</small></div>
+  <div class="brand"><b data-i="brand">Türk Alıcı Bulucu</b><small data-i="subtitle">Tayvan Ticaret Merkezi · İstanbul</small></div>
   <nav class="topnav"><a href="./#/" data-i="navShows"></a><a href="./#/db" data-i="navDb"></a><a href="scan.html" aria-current="page" data-i="navCards"></a></nav>
   <div class="hr">
     <span id="who" style="font-size:13px;opacity:.85"></span>
     <button class="btn sm ghost" id="logout" hidden data-i="logout" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)"></button>
-    <span class="lang"><button id="l-tr">TR</button> <button id="l-zh">中文</button></span>
+    <span class="lang"><button id="l-en">EN</button> <button id="l-tr">TR</button> <button id="l-zh">中文</button></span>
   </div>
 </header>
 <main>
@@ -236,6 +236,23 @@ const T = {
     yes:"Evet",no:"Hayır",confirmDel:"Bu kart silinsin mi?",delNo:"Bu kartı sadece ekleyen kişi veya Eva silebilir.",
     nothing:"Bu görünümde kart yok.",added:(w,d)=>`${w} · ${d}`,saveErr:"Kaydedilemedi: ",
     f:{firstName:"Ad",lastName:"Soyad",email:"E-posta",phone:"Telefon (sabit)",mobile:"Cep telefonu",jobTitle:"Unvan",company:"Firma adı",website:"Web sitesi",address:"Adres",city:"Şehir",country:"Ülke",source:"Kaynak / etkinlik"}},
+  en:{title:"Scan cards",subtitle:"Taiwan Trade Center · Istanbul",back:"← Buyer list",logout:"Sign out",
+    signinTitle:"Sign in",password:"Password",signin:"Sign in",signinHint:"Sign in with your buyer-finder account (@taitra.org.tw). Cards are saved to the shared list everyone sees.",
+    signinFail:"Sign-in failed. Check your email and password.",notOffice:"Only @taitra.org.tw accounts can use this page.",
+    settings:"Settings for new cards",owner:"Contact Owner (for the CSV, HubSpot email)",source:"Card source / event",country:"Default country",
+    dropTitle:"Choose business card photos or drag them here",dropHint:"You can choose several photos. On a phone you can take them with the camera.",
+    privacy:"Photos and details are saved to the office's shared buyer database (Firebase); only @taitra.org.tw accounts can see them.",
+    checked:"I checked it",approve:"Eva approval",rotate:"↻ Rotate",addBack:"+ Back side",delete:"Delete",rawText:"Text read from the card",
+    rawHint:"You can copy missing details from here into the fields above.",
+    aiReading:"Gemini is reading the card…",noCard:"No card found in the photo",dupSkipped:n=>`This card is already in the list, not added again (${n}).`,multiFound:(n,k)=>`${n} cards found in the photo, ${k} new cards added.`,aiFallback:"Gemini unavailable, basic OCR used",loadingModel:"Loading the OCR model (the first time takes a while)…",reading:"Reading text…",done:"",failed:"Could not read – enter the details by hand",waiting:"Waiting…",saving:"Saving…",
+    bNew:"Added to the buyer list",bMerged:"Already in the buyer list – missing details filled in",bSame:"Already in the buyer list",bNoCo:"No company name – not added to the buyer list",bErr:"Could not add to the buyer list: ",bSync:n=>`↪ Add ${n} approved cards to the buyer list`,bSyncDone:(a,b,c)=>`Buyer list: ${a} new, ${b} completed, ${c} already there`,bsTitle:"Change the source of many cards (admin)",bsWho:"Uploaded by",bsFrom:"From date",bsTo:"To date (inclusive)",batchSrc:"Which fair / event are these cards from?",batchHint:"⚠ The last fair name stays here. If you are uploading cards from another fair, change this name first. For cards from the same fair, writing it once is enough.",srcSameAsk:s=>`Are these cards from “${s}”?\n\nIf not, press “No” and change the fair name first.`,noSrcAsk:"The source (fair / event) is empty. Upload anyway?",bsBtn:n=>`Change the source of ${n} cards`,bsDone:n=>`Source updated for ${n} cards`,bulkOk:n=>`✓ Mark the ${n} cards shown as “I checked it”`,bulkEva:n=>`✓ Approve the ${n} cards shown (Eva)`,bulkEvaAsk:n=>`${n} cards will be approved and added to the buyer list. Continue?`,bulkDone:n=>`${n} cards updated`,wbBack:"← List",wbGoEva:"Approve and next ↵",wbGoStaff:"Fixed, send again ↵",wbKeys:"Keyboard: <b>↓</b> <b>↑</b> between cards · <b>Enter</b> approve and go to the next",noCo:"(no company)",stNew:"New",stChecked:"Waiting for Eva",stApproved:"Approved – ready to export",stExported:"Exported to HubSpot",stDup:"Duplicate email",
+    resent:"Sent again – waiting for Eva",resentTag:"↻ Fixed and sent again",navShows:"Taiwan show projects",navDb:"Buyer database",navCards:"Scan cards",missingAsk:(n,a,b,c)=>`${n} cards will be downloaded.\n\n${a} cards have no name, ${b} cards have no email${c?` (${c} cards have neither – HubSpot may not accept them)`:""}.\n\nIt may be on the back: please check. If the card really doesn't have it, that's fine, download anyway.`,fToday:"Today",fReturned:"Returned",retBtn:"↩ Return",stReturned:"Returned – please fix",retTitle:"Return the card to the uploader",retPick:"Tick what is missing or wrong:",retMore:"Note (optional)",retOk:"Return",retCancel:"Cancel",retMailAsk:n=>`Returned. Also tell ${n} by email?`,retBy:(w,d)=>`↩ Returned by: ${w} · ${d}`,retBanner:n=>`${n} cards were returned to you. Fix them and press “Fixed, send again”.`,retShow:"Show",retNeed:"Choose at least one reason or write a note.",retMailSubj:"Kartvizit iade edildi",retMailBody:(nm,why,url)=>`Merhaba,\n\nŞu kartvizit iade edildi: ${nm}\n\nDüzeltilmesi gerekenler:\n${why}\n\nLütfen kartı düzeltip “Düzelttim, tekrar gönder” düğmesine basın:\n${url}\n\nTeşekkürler,\nEva`,why:{back:"No person's name – it may be on the back, photograph the back",email:"No email / wrong",name:"No name / wrong",company:"No company name / wrong",phone:"No phone / wrong",title:"No job title",website:"No website / domain",photo:"Photo unreadable – take it again",source:"No source / event"},fTodo:"To do",fApproved:"Approved",fExported:"Exported",fAll:"All",bAddedToday:"🆕 Added today",bExpToday:t=>`✓ Exported to HubSpot today ${t}`,expMeta:(d,w)=>` · Exported: ${d}${w?" ("+w+")":""}`,
+    count:(n,a)=>`${n} cards in this view · ${a} approved`,
+    exportBtn:(n)=>`Download cards (${n})`,noApproved:"No cards to download in this view.",
+    markExported:(n)=>`Mark ${n} cards as exported to HubSpot? (Say yes if you have imported them into HubSpot)`,
+    yes:"Yes",no:"No",confirmDel:"Delete this card?",delNo:"Only the person who added this card or Eva can delete it.",
+    nothing:"No cards in this view.",added:(w,d)=>`${w} · ${d}`,saveErr:"Could not save: ",
+    f:{firstName:"First name",lastName:"Last name",email:"Email",phone:"Phone (landline)",mobile:"Mobile",jobTitle:"Job title",company:"Company name",website:"Website",address:"Address",city:"City",country:"Country",source:"Source / event"}},
   zh:{title:"名片掃描",subtitle:"伊斯坦堡台灣貿易中心",back:"← 買主名單",logout:"登出",
     signinTitle:"登入",password:"密碼",signin:"登入",signinHint:"用買主系統的帳號（@taitra.org.tw）登入。名片會存進大家共用的名單。",
     signinFail:"登入失敗，請確認 email 和密碼。",notOffice:"只有 @taitra.org.tw 帳號可以使用。",
@@ -256,9 +273,11 @@ const T = {
 };
 const FIELDS=["firstName","lastName","jobTitle","company","email","mobile","phone","website","address","city","country","source"];
 const KEYF=["firstName","lastName","email","company"];
-let lang=(()=>{try{return localStorage.getItem("cardLang")||"tr"}catch(e){return "tr"}})();
+let lang=(()=>{try{const v=localStorage.getItem("cardLang"); if(v&&T[v]) return v; return localStorage.getItem("tab_lang")==="en"?"en":"tr"}catch(e){return "tr"}})();
+const LOC=()=>({tr:"tr-TR",en:"en-GB",zh:"zh-TW"})[lang];
 const t=k=>T[lang][k];
-const T_={tr:{hsRisky:n=>`⚠ ${n} kartta e-posta veya firma alan adı yok: HubSpot bunların tekrar olup olmadığını anlayamaz. Yüklemeden önce HubSpot'ta ara (CSV'de “HubSpot Check” sütunu).`},zh:{hsRisky:n=>`⚠ 有 ${n} 張名片沒有 email 或公司網域，HubSpot 無法判斷是否重複。匯入前請先在 HubSpot 搜尋（CSV 的「HubSpot Check」欄）。`}};
+T.tr.brand="Türk Alıcı Bulucu"; T.en.brand="Turkish Buyer Finder"; T.zh.brand="土耳其買主搜尋";
+const T_={tr:{hsRisky:n=>`⚠ ${n} kartta e-posta veya firma alan adı yok: HubSpot bunların tekrar olup olmadığını anlayamaz. Yüklemeden önce HubSpot'ta ara (CSV'de “HubSpot Check” sütunu).`},en:{hsRisky:n=>`⚠ ${n} cards have no email or company domain: HubSpot can't tell if they are duplicates. Search HubSpot before importing (the “HubSpot Check” column in the CSV).`},zh:{hsRisky:n=>`⚠ 有 ${n} 張名片沒有 email 或公司網域，HubSpot 無法判斷是否重複。匯入前請先在 HubSpot 搜尋（CSV 的「HubSpot Check」欄）。`}};
 
 /* ---------- text helpers ---------- */
 const fold=s=>(s||"").toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ı/g,"i");
@@ -651,7 +670,7 @@ async function rotate(c){
 
 /* ---------- render ---------- */
 const $=s=>document.querySelector(s);
-const fmt=s=>{ if(!s) return ""; const d=new Date(s); return d.toLocaleDateString(lang==="tr"?"tr-TR":"zh-TW")+" "+d.toLocaleTimeString(lang==="tr"?"tr-TR":"zh-TW",{hour:"2-digit",minute:"2-digit"}); };
+const fmt=s=>{ if(!s) return ""; const d=new Date(s); return d.toLocaleDateString(LOC())+" "+d.toLocaleTimeString(LOC(),{hour:"2-digit",minute:"2-digit"}); };
 function dupEmails(){ const m={}; for(const c of CARDS.values()){ const e=(c.data.email||"").toLowerCase(); if(e&&!c.data.exported) m[e]=(m[e]||0)+1; } return m; }
 function sorted(){ return [...CARDS.values()].sort((a,b)=>String(b.data.at||"").localeCompare(String(a.data.at||""))); }
 function renderList(){
@@ -717,10 +736,10 @@ function progress(c){ if(!c.el) return; const b=c.el.querySelector(".bar"); b.st
   const st={loading:t("loadingModel"),reading:t("reading")}[c.status]; if(st) c.el.querySelector(".status").textContent=st+(c.prog?` ${Math.round(c.prog*100)}%`:""); }
 function head(c){ if(!c.el) return; const d=c.data; const nm=[d.firstName,d.lastName].filter(Boolean).join(" ")||"—";
   c.el.querySelector(".cname").textContent=nm+(d.company?" · "+d.company:"");
-  c.el.querySelector(".meta").textContent=T[lang].added(d.by||d.byEmail||"",fmt(d.at))+(d.source?" · "+d.source:"")+((!d.email||!domainOf(d))&&d.ocr==="done"?(lang==="tr"?" · ⚠ HubSpot'ta önce ara":" · ⚠ 匯入前先在 HubSpot 搜尋"):"");
+  c.el.querySelector(".meta").textContent=T[lang].added(d.by||d.byEmail||"",fmt(d.at))+(d.source?" · "+d.source:"")+((!d.email||!domainOf(d))&&d.ocr==="done"?({tr:" · ⚠ HubSpot'ta önce ara",en:" · ⚠ Search HubSpot first",zh:" · ⚠ 匯入前先在 HubSpot 搜尋"})[lang]:"");
   if(d.exported&&d.exportedAt) c.el.querySelector(".meta").textContent+=T[lang].expMeta(fmt(d.exportedAt),d.exportedBy||"");
   const tg=c.el.querySelector(".today"), et=isToday(d.exportedAt), at=isToday(d.at);
-  tg.hidden=!(et||at); tg.textContent=et?T[lang].bExpToday(new Date(d.exportedAt).toLocaleTimeString(lang==="tr"?"tr-TR":"zh-TW",{hour:"2-digit",minute:"2-digit"})):T[lang].bAddedToday;
+  tg.hidden=!(et||at); tg.textContent=et?T[lang].bExpToday(new Date(d.exportedAt).toLocaleTimeString(LOC(),{hour:"2-digit",minute:"2-digit"})):T[lang].bAddedToday;
   c.el.classList.toggle("is-today",et||at);
   const b=c.el.querySelector(".state"); const s=stateOf(d); const dup=d.email&&!d.exported&&dupEmails()[d.email.toLowerCase()]>1;
   b.className="badge state"+(dup?" dup":{new:"",checked:" blue",approved:" ok",exported:" grey",returned:" ret"}[s]);
@@ -831,9 +850,9 @@ const canExport=c=>c.data.ocr==="done"&&!c.data.returned;
 
 /* ---------- wire up ---------- */
 function applyLang(){
-  document.documentElement.lang=lang==="tr"?"tr":"zh-Hant";
+  document.documentElement.lang=lang==="zh"?"zh-Hant":lang;
   document.querySelectorAll("[data-i]").forEach(el=>{ if(el.closest(".card")) return; const v=t(el.dataset.i); if(typeof v==="string") el.textContent=v; });
-  $("#l-tr").classList.toggle("on",lang==="tr"); $("#l-zh").classList.toggle("on",lang==="zh");
+  $("#l-en").classList.toggle("on",lang==="en"); $("#l-tr").classList.toggle("on",lang==="tr"); $("#l-zh").classList.toggle("on",lang==="zh");
   for(const c of CARDS.values()){ if(c.el){ c.el.remove(); c.el=null; } }
   renderList();
 }
@@ -849,6 +868,7 @@ drop.addEventListener("drop",e=>addFiles([...e.dataTransfer.files]));
 $("#export").addEventListener("click",doExport);
 document.querySelectorAll("#filters button").forEach(b=>b.addEventListener("click",()=>setFilter(b.dataset.f)));
 $("#zoom").addEventListener("click",()=>{$("#zoom").style.display="none";});
+$("#l-en").addEventListener("click",()=>{lang="en";try{localStorage.setItem("cardLang",lang)}catch(e){}applyLang();});
 $("#l-tr").addEventListener("click",()=>{lang="tr";try{localStorage.setItem("cardLang",lang)}catch(e){}applyLang();});
 $("#l-zh").addEventListener("click",()=>{lang="zh";try{localStorage.setItem("cardLang",lang)}catch(e){}applyLang();});
 $("#s-go").addEventListener("click",async()=>{ const em=$("#s-email").value.trim(), pw=$("#s-pass").value;
