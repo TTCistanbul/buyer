@@ -261,7 +261,7 @@ button:hover:not(:disabled){border-color:var(--ink)}
 <body>
 <div class="wrap">
 <header>
-  <h1>Türk Alıcı Bulucu<span class="ver">V15</span><small><span data-l="tr">Tayvan fuarları için Türk alıcı bulucu</span><span data-l="en">Turkish buyer finder for Taiwan trade shows</span></small></h1>
+  <h1>Türk Alıcı Bulucu<span class="ver">V15.1</span><small><span data-l="tr">Tayvan fuarları için Türk alıcı bulucu</span><span data-l="en">Turkish buyer finder for Taiwan trade shows</span></small></h1>
   <div class="langsw" role="group" aria-label="Dil / Language"><button type="button" data-lang="tr" aria-pressed="true">TR</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
   <div class="org"><span data-l="tr">Tayvan Ticaret Merkezi · İstanbul</span><span data-l="en">Taiwan Trade Center Istanbul</span>
     <div style="margin-top:6px"><label for="me" style="display:inline;font:500 12px var(--mono);color:var(--muted)"><span data-l="tr">Adın </span><span data-l="en">Your name </span></label><input type="text" id="me" placeholder="Adın" style="width:130px;padding:4px 6px"></div>
@@ -384,10 +384,12 @@ button:hover:not(:disabled){border-color:var(--ink)}
     <div class="btns"><button class="primary" id="ff-save"><span data-l="tr">Listeye ekle</span><span data-l="en">Add to the list</span></button><button id="ff-cancel" hidden><span data-l="tr">Vazgeç</span><span data-l="en">Cancel</span></button></div>
   </fieldset>
     <div class="btns" style="align-items:center"><label for="l-filter" style="margin:0"><span data-l="tr">Fuara göre göster</span><span data-l="en">Show by trade show</span></label><select id="l-filter" style="width:auto;padding:5px 8px"></select><select id="l-sort" aria-label="Sıralama / Sort" style="width:auto;padding:5px 8px"><option value="az">A → Z</option><option value="za">Z → A</option><option value="new">En yeni · Newest</option></select><details id="l-srcf" style="position:relative"><summary style="cursor:pointer;border:1px solid var(--line,#555);border-radius:8px;padding:5px 10px;list-style:none" id="l-srcf-s"></summary><div id="l-srcf-box" style="position:absolute;z-index:20;margin-top:4px;background:var(--panel,#222);border:1px solid var(--line,#555);border-radius:10px;padding:10px;max-height:320px;overflow:auto;min-width:min(300px,85vw);max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.35)"></div></details><button id="l-backfill" type="button" hidden style="font-size:12px"></button><button id="l-fixurl" type="button" hidden style="font-size:12px"></button></div>
+    <div class="btns" id="buyer-tools"><input id="l-search" type="text" style="flex:1;min-width:180px" data-t-placeholder="Firma, e-posta, şehir veya ürün ara|Search company, email, city or product" placeholder="Search company, email, city or product"><select id="l-page-size" style="width:auto" aria-label="Rows per page"><option value="25">25</option><option value="50" selected>50</option><option value="100">100</option></select><button type="button" id="l-refresh" hidden><span data-l="tr">Yeniden bağlan</span><span data-l="en">Reconnect</span></button><span id="l-sync-state" class="hint" aria-live="polite"></span></div>
     <div class="tbl" style="max-height:360px"><table id="l-tbl"></table></div>
+    <div class="btns" id="l-pager"><button id="l-prev" type="button">← <span data-l="tr">Önceki</span><span data-l="en">Previous</span></button><span id="l-page-info" class="hint" aria-live="polite"></span><button id="l-next" type="button"><span data-l="tr">Sonraki</span><span data-l="en">Next</span> →</button><span class="hint"><span data-l="tr">Excel ve puanlama: tüm filtrelenmiş kayıtlar.</span><span data-l="en">Excel and grading: all matching records, not just this page.</span></span></div>
     <div class="btns"><button class="primary" id="l-grade"><span data-l="tr">Bu listeyi puanla</span><span data-l="en">Grade this list</span></button><button id="l-export"><span data-l="tr">⬇ Bu listeyi Excel indir</span><span data-l="en">⬇ Download this list (Excel)</span></button><button id="l-import" hidden><span data-l="tr">📥 Veritabanı yönetimi / İçe aktar</span><span data-l="en">📥 Database management / Import</span></button><input type="file" id="l-import-file" accept=".xlsx,.xls,.csv" hidden><button id="l-clear"><span data-l="tr">Listeyi temizle</span><span data-l="en">Clear the list</span></button></div>
 <div id="v15-panel" hidden style="border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;background:var(--soft)">
- <h2 style="margin:0"><span data-l="tr">Alıcı veritabanı yönetimi · V15</span><span data-l="en">Buyer database management · V15</span></h2>
+ <h2 style="margin:0"><span data-l="tr">Alıcı veritabanı yönetimi · V15.1</span><span data-l="en">Buyer database management · V15.1</span></h2>
  <p class="hint"><span data-l="tr">Yöneticiye özel. Tam değiştirme için yeni tam dışa aktarım gerekir. Buyer ID ve V15_META sayfasını koruyun. Diğer kullanıcılar işlem sırasında düzenleme yapmamalıdır.</span><span data-l="en">Admin only. Replace All requires a fresh full export. Preserve Buyer IDs and the V15_META sheet. Ask colleagues not to edit during maintenance.</span></p>
  <div class="btns"><button id="v15-export" type="button">⬇ <span data-l="tr">Tüm alıcıları dışa aktar (ID dahil)</span><span data-l="en">Export all buyers (with IDs)</span></button></div>
  <label for="v15-mode"><span data-l="tr">İçe aktarma modu</span><span data-l="en">Import mode</span></label>
@@ -1081,6 +1083,19 @@ const saveLocal=()=>{ if(SHARED) return; try{ localStorage.setItem('tab_local',J
 let LISTS={};
 const listKey=n=>norm(n).slice(0,200);
 let SHARED=false, AUTHU=null, unsubBuyers=null, editKey=null;
+// V15.1: reuse server-confirmed listener snapshots; coalesce expensive UI work.
+let buyerLatest=null,buyerPending=null,buyerTimer=null,buyerError=null,buyerLive=false,buyerEpoch=0,buyerFirst=false,v151Applying=false;
+function buyerSignal(){document.dispatchEvent(new Event('buyer-data-change'));}
+function buyerSyncLabel(){const el=$('#l-sync-state'), btn=$('#l-refresh');if(!el||!btn)return;btn.hidden=!SHARED||!buyerError;btn.disabled=v151Applying;el.textContent=!SHARED?'':buyerError?T('Senkronizasyon durdu: ','Sync stopped: ')+String(buyerError.code||buyerError.message||buyerError):buyerLive?T('Sunucuyla eşitlendi','Server synced'):T('Sunucu bekleniyor / çevrimdışı','Waiting for server / offline');}
+function flushBuyerRender(){if(buyerTimer!==null){clearTimeout(buyerTimer);buyerTimer=null;}if(v151Applying||!buyerPending||!SHARED)return;const qs=buyerPending;buyerPending=null;
+ LOCAL=qs.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>String(b.upAt||b.at||'').localeCompare(String(a.upAt||a.at||'')));
+ if(editKey){editIdx=LOCAL.findIndex(x=>x._id===editKey);if(editIdx<0)resetForm();}renderLocal();
+ if(buyerFirst&&buyerLive){buyerFirst=false;let mine=[];try{mine=JSON.parse(localStorage.getItem('tab_local')||'[]');}catch(e){}if(Array.isArray(mine)&&mine.length&&confirm(T(`Bu tarayıcıda ${mine.length} firma var. Ortak listeye aktarılsın mı?`,`${mine.length} companies are saved in this browser. Move them to the shared list?`))){for(const v of mine)addLocal(v);try{localStorage.removeItem('tab_local');}catch(e){}renderLocal();}}
+}
+function scheduleBuyerRender(){if(!v151Applying&&buyerTimer===null)buyerTimer=setTimeout(flushBuyerRender,250);}
+function buyerQuota(e){return /resource-exhausted|quota|too many requests/i.test(String(e?.code||'')+' '+String(e?.message||e||''));}
+function buyerErrorText(e){return buyerQuota(e)?T('Firestore kotası doldu. Kullanım ekranını kontrol edin; kota yenilenmeden tekrar denemeyin.','Firestore quota exceeded. Check Usage; do not retry until quota resets.'):String(e?.message||e);}
+
 // shared-data listeners; restarted when the signed-in account changes (a listener refused before sign-in never retries by itself)
 const UNSUB={}; let LAST_UID;
 const ADMIN='evatzeng@taitra.org.tw', OFFICE=/@taitra\.org\.tw$/i;
@@ -1109,22 +1124,16 @@ function cloudPut(v,isNew,all){ if(!SHARED) return;
 function setWhere(){ $('#l-where').innerHTML=SHARED?T('Herkes aynı listeyi görür. Aynı firma ikinci kez eklenirse yeni satır açılmaz, eksik bilgiler tamamlanır.','Everyone sees the same list. Adding a company again fills in missing details instead of a new row.')
   :T('Giriş yapmadan eklediklerin sadece bu tarayıcıda kalır; giriş yapınca ortak listeye aktarılır.','Without signing in, entries stay in this browser only; they move to the shared list when you sign in.');
   $('#l-clear').hidden=SHARED; }
-function startShared(){ SHARED=true; editKey=null; resetForm(); let first=true;
-  unsubBuyers=db.collection('buyers').onSnapshot(qs=>{
-    LOCAL=qs.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>String(b.upAt||b.at||'').localeCompare(String(a.upAt||a.at||'')));
-    if(editKey) editIdx=LOCAL.findIndex(x=>x._id===editKey);
-    renderLocal();
-    if(first){ first=false; let mine=[]; try{ mine=JSON.parse(localStorage.getItem('tab_local')||'[]'); }catch(e){}
-      if(Array.isArray(mine)&&mine.length&&confirm(T(`Bu tarayıcıda ${mine.length} firma var. Ortak listeye aktarılsın mı?`,`${mine.length} companies are saved in this browser. Move them to the shared list?`))){
-        for(const v of mine) addLocal(v); try{ localStorage.removeItem('tab_local'); }catch(e){}
-        $('#f-status').textContent=T(`${mine.length} firma ortak listeye aktarıldı.`,`${mine.length} companies moved to the shared list.`); } }
-  },e=>{ $('#s-msg').textContent=T('Ortak liste okunamadı: ','Could not read the shared list: ')+(e.code||e); });
-  setWhere(); }
-function stopShared(){ if(unsubBuyers) unsubBuyers(); unsubBuyers=null; SHARED=false; editKey=null;
-  try{ LOCAL=JSON.parse(localStorage.getItem('tab_local')||'[]'); if(!Array.isArray(LOCAL)) LOCAL=[]; }catch(e){ LOCAL=[]; }
-  resetForm(); renderLocal(); setWhere(); }
+function startShared(){if(unsubBuyers)unsubBuyers();SHARED=true;editKey=null;resetForm();buyerFirst=true;buyerLive=false;buyerLatest=null;buyerPending=null;buyerError=null;const epoch=++buyerEpoch;buyerSyncLabel();
+  unsubBuyers=db.collection('buyers').onSnapshot({includeMetadataChanges:true},qs=>{
+    if(epoch!==buyerEpoch)return;const wasLive=buyerLive;buyerLive=!qs.metadata.fromCache&&!qs.metadata.hasPendingWrites;buyerLatest=buyerLive?qs:null;buyerError=null;buyerSyncLabel();
+    if(qs.docChanges().length||(!wasLive&&buyerLive)||buyerFirst){buyerPending=qs;scheduleBuyerRender();}
+  },e=>{if(epoch!==buyerEpoch)return;buyerLive=false;buyerLatest=null;buyerError=e;buyerSyncLabel();$('#s-msg').textContent=buyerErrorText(e);});setWhere(); }
+function stopShared(){++buyerEpoch;if(unsubBuyers)unsubBuyers();unsubBuyers=null;buyerLatest=null;buyerPending=null;buyerLive=false;buyerError=null;buyerFirst=false;if(buyerTimer!==null)clearTimeout(buyerTimer);buyerTimer=null;SHARED=false;editKey=null;
+  try{LOCAL=JSON.parse(localStorage.getItem('tab_local')||'[]');if(!Array.isArray(LOCAL))LOCAL=[];}catch(e){LOCAL=[];}resetForm();renderLocal();setWhere();buyerSyncLabel();}
+$('#l-refresh').addEventListener('click',()=>{if(SHARED&&buyerError&&!v15Busy){$('#s-msg').textContent='';startShared();}});
 function startAuth(){ if(!db||!firebase.auth) { $('#sync').style.display='none'; return; }
-  firebase.auth().onAuthStateChanged(u=>{ AUTHU=u;
+  firebase.auth().onAuthStateChanged(u=>{ const previous=AUTHU?.uid; if(SHARED&&previous!==u?.uid)stopShared(); AUTHU=u;
     const uid=u?u.uid:null; if(LAST_UID!==undefined&&LAST_UID!==uid){ watchHow(); watchLists(); watchExtra(); watchShows(); } LAST_UID=uid; const ok=!!(u&&OFFICE.test(u.email||''));
     $('#sync-off').hidden=!!u; $('#sync-off').style.display=u?'none':'contents'; $('#sync-on').hidden=!u; $('#s-who').textContent=u?u.email:'';
     $('#s-msg').textContent=u&&!ok?T('Bu hesap ofis hesabı değil.','This is not an office account.'):'';
@@ -1166,7 +1175,9 @@ function sortIdx(ix){ const m=($('#l-sort')&&$('#l-sort').value)||'az';
   if(m==='new') return ix; // LOCAL is already newest first
   const name=x=>String(x.company||'').replace(/^[\s"'“”‘’(\[.\-]+/,'');
   return ix.slice().sort((a,b)=>coCmp.compare(name(LOCAL[a]),name(LOCAL[b]))*(m==='za'?-1:1)); }
+let buyerPage=0,buyerPageCount=1,buyerSearch='',buyerSearchTimer=null;
 function viewIdx(){ const f=$('#l-filter').value; let all=LOCAL.map((x,i)=>i);
+  if(buyerSearch){const terms=buyerSearch.split(/\s+/).filter(Boolean);all=all.filter(i=>{const x=LOCAL[i],text=fold([x.company,x.contact,x.title,x.email,x.phone,x.mobile,x.web,x.address,x.city,x.country,x.info,x.source].join(' '));return terms.every(t=>text.includes(t));});}
   if(SRCSEL.size) all=all.filter(i=>srcKeys(LOCAL[i]).some(k=>SRCSEL.has(k)));
   if(f===NOSHOW) all=all.filter(i=>!effShows(LOCAL[i]).length); else if(f===GUESSED) all=all.filter(i=>!showsOf(LOCAL[i]).length&&guessShows(LOCAL[i]).length); else if(f) all=all.filter(i=>effShows(LOCAL[i]).includes(f));
   return sortIdx(all); }
@@ -1179,8 +1190,8 @@ function renderSrcFilter(){ const cnt=new Map(); for(const x of LOCAL) for(const
   box.innerHTML=`<div class="hint" style="margin-bottom:6px">${T('Birden fazla liste seçebilirsin (ör. iki otomotiv fuarı). Puanlama sadece görünen firmalar için yapılır.','Tick one or more lists (e.g. two auto parts fairs). Grading uses only the companies shown.')}</div>`+
     keys.map(k=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0;cursor:pointer"><input type="checkbox" data-src="${esc(k)}" ${SRCSEL.has(k)?'checked':''} style="width:auto;margin-top:3px"><span>${esc(k)} <span class="hint">(${cnt.get(k)})</span></span></label>`).join('')+
     `<div class="btns" style="margin-top:8px"><button type="button" id="l-srcf-clear" style="font-size:12px">${T('Seçimi temizle','Clear')}</button></div>`; }
-$('#l-srcf-box').addEventListener('change',e=>{ const k=e.target.dataset&&e.target.dataset.src; if(k==null) return; e.target.checked?SRCSEL.add(k):SRCSEL.delete(k); renderLocal(); });
-$('#l-srcf-box').addEventListener('click',e=>{ if(e.target.id==='l-srcf-clear'){ SRCSEL.clear(); renderLocal(); } });
+$('#l-srcf-box').addEventListener('change',e=>{ const k=e.target.dataset&&e.target.dataset.src; if(k==null) return; e.target.checked?SRCSEL.add(k):SRCSEL.delete(k); buyerPage=0;renderLocal(); });
+$('#l-srcf-box').addEventListener('click',e=>{ if(e.target.id==='l-srcf-clear'){ SRCSEL.clear();buyerPage=0;renderLocal(); } });
 document.addEventListener('click',e=>{ const d=$('#l-srcf'); if(d.open&&!d.contains(e.target)) d.open=false; });
 function renderFilter(){ const el=$('#l-filter'), cur=el.value, cnt={}; let none=0;
   for(const x of LOCAL){ const s=effShows(x); if(!s.length) none++; for(const k of s) cnt[k]=(cnt[k]||0)+1; }
@@ -1194,16 +1205,27 @@ function renderFilter(){ const el=$('#l-filter'), cur=el.value, cnt={}; let none
   $('#l-import').hidden=!(SHARED&&AUTHU&&String(AUTHU.email||'').toLowerCase()===ADMIN); if($('#l-import').hidden) $('#v15-panel').hidden=true;
   const bad=LOCAL.filter(x=>URLCO.test(String(x.company||''))).length, fu=$('#l-fixurl');
   fu.hidden=!(SHARED&&AUTHU&&AUTHU.email===ADMIN&&bad); fu.textContent=T(`🔧 Firma adı yerine web adresi olan ${bad} kaydı düzelt`,`🔧 Fix ${bad} records with a web address as company name`); }
-function renderLocal(){
-  renderFilter(); renderSrcFilter(); try{ renderDone(); }catch(e){} const VI=viewIdx();
+function renderLocal(pageOnly=false){
+  if(v151Applying)return;
+  if(pageOnly!==true){renderFilter();renderSrcFilter();try{renderDone();}catch(e){}}
+  const VI=viewIdx(),size=Number($('#l-page-size').value)||50;buyerPageCount=Math.max(1,Math.ceil(VI.length/size));buyerPage=Math.max(0,Math.min(buyerPage,buyerPageCount-1));const page=VI.slice(buyerPage*size,(buyerPage+1)*size);
+  $('#l-page-info').textContent=`${VI.length?buyerPage*size+1:0}–${Math.min(VI.length,(buyerPage+1)*size)} / ${VI.length} · ${T('Sayfa','Page')} ${buyerPage+1}/${buyerPageCount}`;
+  $('#l-prev').disabled=buyerPage===0;$('#l-next').disabled=buyerPage>=buyerPageCount-1;
   $('#l-count').textContent=LOCAL.length?T(`(${LOCAL.length} firma)`,`(${LOCAL.length} companies)`):'';
   $('#l-grade').disabled=!LOCAL.length; $('#l-clear').disabled=!LOCAL.length; $('#l-export').disabled=!VI.length;
   $('#l-tbl').innerHTML=`<tr><th>${T('Firma','Company')}</th><th>${T('Yetkili','Contact')}</th><th>${T('Görevi','Job title')}</th><th>${T('E-posta','Email')}</th><th>${T('Telefon','Phone')}</th><th>${T('Şehir','City')}</th><th>${T('Fuar','Show')}</th><th>${T('Kaynak','Source')}</th>${SHARED?`<th>${T('Ekleyen','Added by')}</th>`:''}<th></th></tr>`+
-    (VI.length?VI.map(i=>[LOCAL[i],i]).map(([x,i])=>`<tr><td><b>${esc(x.company)}</b></td><td>${esc(x.contact)}</td><td>${esc(x.title)}</td><td>${esc(x.email)}</td><td>${esc(x.phone||x.mobile)}</td><td>${esc(x.city)}</td><td>${showsOf(x).length?esc(showsOf(x).join(', ')):(guessShows(x).length?`<span class="hint" title="${T('Kaynak listesinden tahmin','Guessed from the source list')}">${esc(guessShows(x).join(', '))}</span>`:'<span class="hint">—</span>')}</td><td><span class="hint">${srcList(x).length>1?`<b>${srcList(x).length} ${T('liste','lists')}</b>: `:''}${esc(x.source)}</span></td>${SHARED?`<td><span class="hint" title="${esc(x.byEmail||x.by||'')}">${esc(personName(x))}</span></td>`:''}<td style="white-space:nowrap"><button data-ledit="${i}" title="${T('Formda aç','Open in the form')}" style="padding:2px 8px">✎</button> <button data-ldel="${i}" title="${T('Sil','Delete')}" style="padding:2px 8px">×</button></td></tr>`).join('')
+    (page.length?page.map(i=>[LOCAL[i],i]).map(([x,i])=>`<tr><td><b>${esc(x.company)}</b></td><td>${esc(x.contact)}</td><td>${esc(x.title)}</td><td>${esc(x.email)}</td><td>${esc(x.phone||x.mobile)}</td><td>${esc(x.city)}</td><td>${showsOf(x).length?esc(showsOf(x).join(', ')):(guessShows(x).length?`<span class="hint" title="${T('Kaynak listesinden tahmin','Guessed from the source list')}">${esc(guessShows(x).join(', '))}</span>`:'<span class="hint">—</span>')}</td><td><span class="hint">${srcList(x).length>1?`<b>${srcList(x).length} ${T('liste','lists')}</b>: `:''}${esc(x.source)}</span></td>${SHARED?`<td><span class="hint" title="${esc(x.byEmail||x.by||'')}">${esc(personName(x))}</span></td>`:''}<td style="white-space:nowrap"><button data-ledit="${i}" title="${T('Formda aç','Open in the form')}" style="padding:2px 8px">✎</button> <button data-ldel="${i}" title="${T('Sil','Delete')}" style="padding:2px 8px">×</button></td></tr>`).join('')
       :`<tr><td colspan="10" class="hint">${LOCAL.length?T('Bu fuar için firma yok.','No companies for this show.'):T('Henüz firma yok. Formu doldur veya kartvizit fotoğrafı seç.','No companies yet. Fill in the form or pick business card photos.')}</td></tr>`);
+  const n=$('#db-n');if(n)n.textContent=$('#l-count').textContent;if(pageOnly!==true)buyerSignal();
 }
-// Download the list as shown (respects "Fuara göre göster"), no grading needed
-$('#l-sort').addEventListener('change',renderLocal);
+  // Pager only changes the visual slice; export and grading still use viewIdx().
+function buyerResetPage(){buyerPage=0;renderLocal(true);}
+$('#l-prev').addEventListener('click',()=>{buyerPage--;renderLocal(true);});
+$('#l-next').addEventListener('click',()=>{buyerPage++;renderLocal(true);});
+$('#l-page-size').addEventListener('change',buyerResetPage);
+$('#l-search').addEventListener('input',()=>{clearTimeout(buyerSearchTimer);buyerSearchTimer=setTimeout(()=>{buyerSearch=fold($('#l-search').value.trim());buyerResetPage();},220);});
+// Download the list as shown (all matching records), no grading needed
+$('#l-sort').addEventListener('change',buyerResetPage);
 $('#l-export').addEventListener('click',async()=>{
   const VI=viewIdx(); if(!VI.length) return;
   const head=[T('Firma','Company'),T('Yetkili','Contact'),T('Görevi','Job title'),T('E-posta','Email'),T('Telefon','Phone'),T('Cep','Mobile'),T('Web','Website'),T('Adres','Address'),T('Şehir','City'),T('Ülke','Country'),T('Ürünler / markalar','Products / brands'),T('Fuar','Show'),T('Kaynak','Source'),T('Puan','Grade'),T('Ekleyen','Added by'),T('Eklenme','Added on')];
@@ -1235,7 +1257,7 @@ $('#l-tbl').addEventListener('click',e=>{
       db.collection('buyers').doc(x._id).delete().catch(cloudErr); return; }
     LOCAL.splice(i,1); saveLocal(); resetForm(); renderLocal(); }
 });
-$('#l-filter').addEventListener('change',renderLocal);
+$('#l-filter').addEventListener('change',buyerResetPage);
 document.addEventListener('click',e=>{ const a=e.target.closest('a[href="#how-ext"]'); if(!a) return; e.preventDefault(); if(window.setStep) window.setStep(2,false); const d=$('#how-ext'); d.open=true; d.scrollIntoView({behavior:'smooth',block:'start'}); });
 $('#l-fixurl').addEventListener('click',async()=>{ if(!SHARED||AUTHU.email!==ADMIN) return;
   const todo=LOCAL.filter(x=>URLCO.test(String(x.company||''))); if(!todo.length) return;
@@ -1283,12 +1305,12 @@ const v15Text=x=>String(x??'');
 function v15Canonical(v){if(v===null||typeof v==='string'||typeof v==='boolean')return v;if(typeof v==='number'&&Number.isFinite(v))return v;if(Array.isArray(v))return v.map(v15Canonical);if(v&&Object.getPrototypeOf(v)===Object.prototype)return Object.fromEntries(Object.keys(v).sort().map(k=>[k,v15Canonical(v[k])]));throw Error('Unsupported Firestore value; use a native Firestore backup before importing.');}
 const v15JSON=v=>JSON.stringify(v15Canonical(v));
 const v15Equal=(a,b)=>v15JSON(a)===v15JSON(b);
-async function v15Snapshot(){v15Assert();const qs=await db.collection('buyers').get({source:'server'});if(qs.metadata.fromCache||qs.metadata.hasPendingWrites)throw Error('Server snapshot unavailable or pending local writes.');return qs.docs.map(d=>({id:d.id,data:v15Canonical(d.data())})).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);}
+async function v15Snapshot(force=false){v15Assert();if(buyerError&&buyerQuota(buyerError))throw buyerError;const uid=AUTHU.uid;let qs=!force&&buyerLive?buyerLatest:null;if(!qs)qs=await db.collection('buyers').get({source:'server'});if(AUTHU?.uid!==uid)throw Error('Account changed.');if(qs.metadata.fromCache||qs.metadata.hasPendingWrites)throw Error('Server snapshot unavailable or pending local writes.');return qs.docs.map(d=>({id:d.id,data:v15Canonical(d.data())})).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);}
 async function v15Hash(rows){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v15JSON(rows)));return Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('');}
 function v15Download(name,obj){const blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});return downloads.save({filename:name,data:blob});}
 const v15Stamp=()=>new Date().toISOString().replace(/[:.]/g,'-');
 function v15ExportBook(rows,hash){const wb=XLSX.utils.book_new();const ws=XLSX.utils.aoa_to_sheet([V15_HEADERS,...rows.map(({id,data:x})=>[id,...V15_KEYS.map(k=>k==='show'?effShows(x).join(', '):v15Text(x[k])),v15Text(x.grade),v15Text(x.by||x.byEmail),v15Text(x.at)])]);ws['!cols']=V15_HEADERS.map((_,i)=>({wch:[32,40,24,24,34,20,20,35,45,18,16,45,35,35,12,24,26][i]}));XLSX.utils.book_append_sheet(wb,ws,'Buyers');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Format','BUYER_V15_FULL'],['Project',FIREBASE_CONFIG.projectId],['Collection','buyers'],['Snapshot SHA256',hash],['Original count',rows.length],['Exported at',new Date().toISOString()],['Instructions','Do not change Buyer IDs or this sheet. Blank ID = new company. Delete rows only for Replace All. Grade and audit columns are read-only. Show includes inferred tags; editing it sets explicit tags.']]),'V15_META');return wb;}
-async function v15Export(){if(v15Busy)return;v15Busy=true;v15RenderPlan();try{const rows=await v15Snapshot();const hash=await v15Hash(rows);const msg=await saveFile('buyer_full_v15_'+v15Stamp()+'.xlsx',v15ExportBook(rows,hash));$('#f-status').textContent=msg+' ('+rows.length+')';}catch(e){alert(e.message||e);}finally{v15Busy=false;v15RenderPlan();}}
+async function v15Export(){if(v15Busy)return;v15Busy=true;v15RenderPlan();try{const rows=await v15Snapshot();const hash=await v15Hash(rows);const msg=await saveFile('buyer_full_v15_'+v15Stamp()+'.xlsx',v15ExportBook(rows,hash));$('#f-status').textContent=msg+' ('+rows.length+')';}catch(e){alert(buyerErrorText(e));}finally{v15Busy=false;v15RenderPlan();}}
 function v15Header(s){return String(s??'').trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/ı/g,'i');}
 function v15Parse(wb,mode,snapshot,hash){
  const full=mode==='replace',ws=wb.Sheets.Buyers||wb.Sheets[wb.SheetNames[0]],A=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});
@@ -1315,20 +1337,22 @@ function v15Parse(wb,mode,snapshot,hash){
 function v15RestorePlan(obj,snapshot,hash){if(obj.format!=='BUYER_V15_BACKUP'||obj.project!==FIREBASE_CONFIG.projectId||obj.collection!=='buyers'||!Array.isArray(obj.rows)||!obj.rows.length)throw Error('Invalid or empty V15 buyer backup.');const prev=new Map(),curr=new Map(snapshot.map(x=>[x.id,x.data]));for(const r of obj.rows){if(typeof r.id!=='string'||!r.id||r.id.includes('/')||r.id==='.'||r.id==='..'||prev.has(r.id)||!r.data||Object.getPrototypeOf(r.data)!==Object.prototype)throw Error('Invalid backup row or duplicate ID.');prev.set(r.id,v15Canonical(r.data));}const jobs=[];let unchanged=0;for(const [id,data] of prev){const before=curr.get(id)??null;if(before&&v15Equal(before,data)){unchanged++;continue;}jobs.push({id,before,after:data,kind:before?'update':'add',company:v15Text(data.company)});}for(const [id,data] of curr)if(!prev.has(id))jobs.push({id,before:data,after:null,kind:'delete',company:v15Text(data.company)});return {mode:'restore',jobs,unchanged,ignored:0,hash,snapshot,uid:AUTHU.uid};}
 function v15Status(msg){$('#v15-status').textContent=msg;}
 function v15RenderPlan(){const p=v15Plan,box=$('#v15-preview');box.hidden=!p;$('#v15-apply').disabled=!p||!p.jobs.length||v15Busy;$('#v15-diff').disabled=!p||!p.jobs.length||v15Busy;$('#v15-mode').disabled=v15Busy;$('#v15-select').disabled=v15Busy;$('#v15-export').disabled=v15Busy;if(!p)return;const count=k=>p.jobs.filter(j=>j.kind===k).length;$('#v15-summary').textContent=T('Yeni / Güncelle / Sil / Aynı / Atlandı: ','Add / Update / Delete / Unchanged / Skipped: ')+[count('add'),count('update'),count('delete'),p.unchanged,p.ignored].join(' / ')+' · '+p.snapshot.length+' → '+(p.snapshot.length+count('add')-count('delete'));$('#v15-rows').replaceChildren();for(const j of p.jobs.slice(0,100)){const tr=document.createElement('tr');for(const v of [j.kind,j.company,j.id,j.kind==='update'?Object.keys(j.after).filter(k=>!['upBy','upEmail','upAt'].includes(k)&&!v15Equal(j.before[k]??null,j.after[k]??null)).join(', '):'—']){const td=document.createElement('td');td.textContent=v;tr.append(td);}$('#v15-rows').append(tr);}}
-async function v15Preview(file){if(v15Busy)return;v15Busy=true;v15Plan=null;v15RenderPlan();try{v15Status(T('Sunucudan okunuyor…','Reading server snapshot…'));const snapshot=await v15Snapshot(),hash=await v15Hash(snapshot),mode=$('#v15-mode').value;if(mode==='restore'){v15Plan=v15RestorePlan(JSON.parse(await file.text()),snapshot,hash);}else{v15Plan=v15Parse(await readWB(file),mode,snapshot,hash);}v15Status(T('Önizleme hazır. Henüz yazılmadı.','Preview ready. No data has been written.'));}catch(e){v15Status(String(e.message||e));alert(e.message||e);}finally{v15Busy=false;v15RenderPlan();}}
+async function v15Preview(file){if(v15Busy)return;v15Busy=true;v15Plan=null;v15RenderPlan();try{v15Status(T('Sunucudan okunuyor…','Reading server snapshot…'));const snapshot=await v15Snapshot(),hash=await v15Hash(snapshot),mode=$('#v15-mode').value;if(mode==='restore'){v15Plan=v15RestorePlan(JSON.parse(await file.text()),snapshot,hash);}else{v15Plan=v15Parse(await readWB(file),mode,snapshot,hash);}v15Status(T('Önizleme hazır. Henüz yazılmadı.','Preview ready. No data has been written.'));}catch(e){v15Status(buyerErrorText(e));alert(buyerErrorText(e));}finally{v15Busy=false;v15RenderPlan();}}
 // Each chunk is atomic. All upserts finish before deletion begins. Transactions reject changed records.
 async function v15CommitChunk(chunk){v15Assert();await db.runTransaction(async tx=>{v15Assert();const refs=chunk.map(j=>db.collection('buyers').doc(j.id)),docs=await Promise.all(refs.map(r=>tx.get(r)));for(let i=0;i<chunk.length;i++){const current=docs[i].exists?docs[i].data():null;if(!v15Equal(current,chunk[i].before))throw Error('Concurrent change: '+chunk[i].company+' ('+chunk[i].id+')');}for(let i=0;i<chunk.length;i++){if(chunk[i].after===null)tx.delete(refs[i]);else tx.set(refs[i],chunk[i].after);}});}
-async function v15Apply(){const p=v15Plan;if(v15Busy||!p||!p.jobs.length)return;v15Busy=true;v15RenderPlan();let done=0;try{v15Assert();if(AUTHU.uid!==p.uid)throw Error('Account changed; preview again.');const fresh=await v15Snapshot();if(await v15Hash(fresh)!==p.hash)throw Error('Database changed after preview. Preview again.');const del=p.jobs.filter(j=>j.kind==='delete').length;if(p.mode==='replace'||p.mode==='restore'){const word=p.mode==='restore'?'RESTORE':'REPLACE';if(prompt(T(`Bu işlem ${del} kaydı siler. Onay için ${word} yazın.`,`This operation deletes ${del} records. Type ${word} to confirm.`))!==word)return;}else if(!confirm(T('Önizlemedeki değişiklikler kaydedilsin mi?','Apply the previewed changes?')))return;
+async function v15Apply(){const p=v15Plan;if(v15Busy||!p||!p.jobs.length)return;v15Busy=true;v151Applying=true;v15RenderPlan();buyerSyncLabel();let done=0;try{v15Assert();if(AUTHU.uid!==p.uid)throw Error('Account changed; preview again.');const fresh=p.snapshot;const del=p.jobs.filter(j=>j.kind==='delete').length;if(p.mode==='replace'||p.mode==='restore'){const word=p.mode==='restore'?'RESTORE':'REPLACE';if(prompt(T(`Bu işlem ${del} kaydı siler. Onay için ${word} yazın.`,`This operation deletes ${del} records. Type ${word} to confirm.`))!==word)return;}else if(!confirm(T('Önizlemedeki değişiklikler kaydedilsin mi?','Apply the previewed changes?')))return;
  const backup={format:'BUYER_V15_BACKUP',project:FIREBASE_CONFIG.projectId,collection:'buyers',at:new Date().toISOString(),rows:fresh};const name='buyer_backup_'+v15Stamp()+'.json';await v15Download(name,backup);if(!confirm(T(`${name} dosyasını güvenli bir yerde kaydettiğinizi doğrulayın. Kaydetmeden devam etmeyin.`,`Confirm that ${name} is saved securely. Do not continue without the backup.`)))return;
- if(await v15Hash(await v15Snapshot())!==p.hash)throw Error('Database changed while saving backup; preview again.');const up=p.jobs.filter(j=>j.kind!=='delete'),remove=p.jobs.filter(j=>j.kind==='delete');for(const phase of [up,remove])for(let i=0;i<phase.length;i+=50){if(AUTHU?.uid!==p.uid)throw Error('Account changed.');const chunk=phase.slice(i,i+50);await v15CommitChunk(chunk);done+=chunk.length;v15Status(`${done} / ${p.jobs.length}`);}
- const actual=await v15Snapshot(),expected=new Map(p.snapshot.map(r=>[r.id,r.data]));for(const j of p.jobs){if(j.after===null)expected.delete(j.id);else expected.set(j.id,j.after);}const target=[...expected].map(([id,data])=>({id,data})).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);const verified=await v15Hash(actual)===await v15Hash(target);v15Status(T('Tamamlandı: ','Completed: ')+done+' · '+actual.length+' '+T('firma','buyers')+(verified?' · '+T('Doğrulandı','Verified'):' · '+T('Eşzamanlı değişiklik olabilir; yeniden kontrol edin.','Concurrent changes detected; review the database.')));v15Plan=null;
- }catch(e){v15Status(T('Durduruldu. İşlenen işlem: ','Stopped. Confirmed committed operations: ')+done+' · '+String(e.message||e));alert('Import stopped. '+done+' confirmed committed operations. Re-export and review before retrying; use backup if necessary.\n'+(e.message||e));v15Plan=null;}finally{v15Busy=false;v15RenderPlan();}}
+ if(await v15Hash(await v15Snapshot(true))!==p.hash)throw Error('Database changed since preview; no writes made. Export again and reconcile.');const up=p.jobs.filter(j=>j.kind!=='delete'),remove=p.jobs.filter(j=>j.kind==='delete');for(const phase of [up,remove])for(let i=0;i<phase.length;i+=50){if(AUTHU?.uid!==p.uid)throw Error('Account changed.');const chunk=phase.slice(i,i+50);await v15CommitChunk(chunk);done+=chunk.length;v15Status(`${done} / ${p.jobs.length}`);}
+ const actual=await v15Snapshot(true),expected=new Map(p.snapshot.map(r=>[r.id,r.data]));for(const j of p.jobs){if(j.after===null)expected.delete(j.id);else expected.set(j.id,j.after);}const target=[...expected].map(([id,data])=>({id,data})).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);const verified=await v15Hash(actual)===await v15Hash(target);v15Status(T('Tamamlandı: ','Completed: ')+done+' · '+actual.length+' '+T('firma','buyers')+(verified?' · '+T('Doğrulandı','Verified'):' · '+T('Eşzamanlı değişiklik olabilir; yeniden kontrol edin.','Concurrent changes detected; review the database.')));v15Plan=null;
+ }catch(e){v15Status(T('Durduruldu. İşlenen işlem: ','Stopped. Confirmed committed operations: ')+done+' · '+buyerErrorText(e));alert('Import stopped. '+done+' confirmed committed operations. Re-export and review before retrying; use backup if necessary.\n'+buyerErrorText(e));v15Plan=null;}finally{v15Busy=false;v151Applying=false;v15RenderPlan();buyerSyncLabel();scheduleBuyerRender();}}
 $('#l-import').addEventListener('click',()=>{if(v15Admin())$('#v15-panel').hidden=!$('#v15-panel').hidden;});
 $('#v15-export').addEventListener('click',v15Export);
 $('#v15-mode').addEventListener('change',()=>{if(v15Busy)return;v15Plan=null;v15RenderPlan();v15Status('');});
 $('#v15-select').addEventListener('click',()=>{if(!v15Admin()||v15Busy)return;$('#l-import-file').accept=$('#v15-mode').value==='restore'?'.json':'.xlsx,.xls,.csv';$('#l-import-file').click();});
 $('#l-import-file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)await v15Preview(f);});
 $('#v15-apply').addEventListener('click',v15Apply);
+for(const type of ['click','change','submit','keydown'])document.addEventListener(type,e=>{if(v151Applying&&e.target instanceof Element&&!e.target.closest('#v15-panel')){e.preventDefault();e.stopImmediatePropagation();}},true);
+window.addEventListener('beforeunload',e=>{if(v151Applying){e.preventDefault();e.returnValue='';}});
 $('#v15-diff').addEventListener('click',async()=>{if(v15Plan&&v15Admin())await v15Download('buyer_changes_'+v15Stamp()+'.json',{mode:v15Plan.mode,changes:v15Plan.jobs});});
 
 renderLocal(); setWhere();
@@ -1536,7 +1560,7 @@ document.addEventListener('click',async e=>{ const b=e.target.closest('button[da
 function logList(extra,nm){ if(!db||!SHARED||B.local) return; const name=(nm||$('#b-src').value).trim(); if(!name) return;
   const now=new Date().toISOString(), who=me()!=='—'?me():AUTHU.email;
   db.collection('lists').doc(listKey(name)).set({name:name.slice(0,200),show:$('#b-show').value.split(' — ')[0].slice(0,80),by:who,byEmail:AUTHU.email,at:now,...extra},{merge:true}).catch(()=>{}); }
-function watchShows(){ if(!db) return; try{ if(UNSUB.watchShows) UNSUB.watchShows(); UNSUB.watchShows=db.collection('shows').onSnapshot(qs=>{ EXTRA_SHOWS=qs.docs.map(d=>({_id:d.id,...d.data()})); mergeShows(); renderShowSelects(); renderShowList(); },()=>{}); }catch(e){} }
+function watchShows(){ if(!db) return; try{ if(UNSUB.watchShows) UNSUB.watchShows(); UNSUB.watchShows=db.collection('shows').onSnapshot(qs=>{ EXTRA_SHOWS=qs.docs.map(d=>({_id:d.id,...d.data()})); mergeShows(); renderShowSelects(); renderShowList();buyerSignal(); },()=>{}); }catch(e){} }
 function renderShowList(){ const box=$('#as-list'); if(!box) return;
   if(!EXTRA_SHOWS.length){ box.innerHTML=''; return; }
   const me=AUTHU&&AUTHU.email;
@@ -1566,7 +1590,7 @@ $('#as-form').addEventListener('submit',async e=>{ e.preventDefault();
 $('#as-list').addEventListener('click',async e=>{ const b=e.target.closest('[data-asdel]'); if(!b) return;
   const x=EXTRA_SHOWS.find(y=>y._id===b.dataset.asdel); if(!x||!confirm(T(`“${x.short}” fuar listesinden silinsin mi? Bu fuara kaydedilmiş firmalar silinmez.`,`Remove “${x.short}” from the show list? Companies saved under it are not deleted.`))) return;
   try{ await db.collection('shows').doc(x._id).delete(); }catch(err){ $('#as-msg').textContent=T('Silinemedi: ','Could not delete: ')+(err&&err.code||err); } });
-function watchLists(){ if(!db) return; try{ if(UNSUB.watchLists) UNSUB.watchLists(); UNSUB.watchLists=db.collection('lists').onSnapshot(qs=>{ LISTS={}; qs.docs.forEach(d=>LISTS[d.id]=d.data()); renderDone(); srcWarn(); renderLocal(); },()=>{}); }catch(e){} }
+function watchLists(){ if(!db) return; try{ if(UNSUB.watchLists) UNSUB.watchLists(); UNSUB.watchLists=db.collection('lists').onSnapshot(qs=>{ LISTS={}; qs.docs.forEach(d=>LISTS[d.id]=d.data()); srcWarn(); renderLocal(); },()=>{}); }catch(e){} }
 const listLine=x=>T(`${personName(x)||'—'} · ${fmt(x.at)}${x.rows!=null?` · ${x.rows} firma`:''}${x.added?` · ${x.added} ortak listeye`:''}`,`${personName(x)||'—'} · ${fmt(x.at)}${x.rows!=null?` · ${x.rows} companies`:''}${x.added?` · ${x.added} to shared list`:''}`);
 // Which tab-1 source does a worked-through list belong to? Exact name first; otherwise the list name
 // containing the source name as whole words ("Motobike Istanbul 2026 katılımcı listesi" → "Motobike Istanbul").
@@ -1590,26 +1614,25 @@ function dbSources(){ const out={}; for(const x of (typeof LOCAL!=='undefined'?L
     const k=listKey(sn); if(!k) continue; const o=out[k]||(out[k]={name:sn,n:0,at:'',x:null}); o.n++; const t=String(x.at||x.upAt||''); if(t>o.at){ o.at=t; o.x=x; } }
   return out; }
 const fitKey=(lk,k)=>lk===k||(k.length>=3&&('-'+lk+'-').includes('-'+k+'-'));
-function dbDoneFor(keys){ const src=dbSources(), hits=[];
-  const all=[...new Set([...document.querySelectorAll('select.how')].flatMap(el=>[listKey(el.dataset.k),listKey(el.dataset.alt||'')]))].filter(Boolean);
+function dbDoneFor(keys,src,all,bestBySource){ const hits=[];
   for(const k of keys.filter(Boolean)) for(const [lk,o] of Object.entries(src)) if(fitKey(lk,k)){
     // "MAKTEK Konya 2025" belongs to "MAKTEK Konya", not to "MAKTEK": the longest fitting source wins
-    const best=all.filter(k2=>fitKey(lk,k2)).sort((a,b)=>b.length-a.length)[0]; if(best&&best!==k&&!keys.includes(best)) continue;
+    const best=bestBySource.get(lk); if(best&&best!==k&&!keys.includes(best)) continue;
     if(!hits.includes(o)) hits.push(o); }
   return hits.sort((a,b)=>b.n-a.n); }
-function renderDone(){ const by=doneBySource();
+function renderDone(){ const by=doneBySource(),src=dbSources(),all=[...new Set([...document.querySelectorAll('select.how')].flatMap(el=>[listKey(el.dataset.k),listKey(el.dataset.alt||'')]))].filter(Boolean).sort((a,b)=>b.length-a.length),bestBySource=new Map(Object.keys(src).map(lk=>[lk,all.find(k=>fitKey(lk,k))]));
   document.querySelectorAll('select.how').forEach(el=>{ let b=el.nextElementSibling; if(!b||!b.classList.contains('done')){ b=document.createElement('span'); b.className='done'; el.after(b); }
     const xs=[...(by[listKey(el.dataset.k)]||[]),...(el.dataset.alt?by[listKey(el.dataset.alt)]||[]:[])].sort((a,b)=>String(b.at).localeCompare(String(a.at))), x=xs[0]; b.hidden=!x;
     const who=personName(x); b.textContent=x?' ✅ '+(who?who+' ':'')+fmt(x.at).split(' ')[0]+(xs.length>1?` (+${xs.length-1})`:''):'';
     b.title=x?xs.map(y=>T('Tarandı: ','Done: ')+(y.name?y.name+' — ':'')+listLine(y)+(y.show?' · '+y.show:'')).join('\n'):'';
     let done=!!x;
-    if(!x){ const hs=dbDoneFor([listKey(el.dataset.k),listKey(el.dataset.alt||'')]); // no list record: look in the buyer database itself
+    if(!x){ const hs=dbDoneFor([listKey(el.dataset.k),listKey(el.dataset.alt||'')],src,all,bestBySource); // no list record: look in the buyer database itself
       if(hs.length){ done=true; b.hidden=false; const n=hs.reduce((a,h)=>a+h.n,0), h=hs[0], who2=h.x?personName(h.x):'';
         b.textContent=' ✅ '+(who2?who2+' ':'')+(h.at?fmt(h.at).split(' ')[0]+' · ':'')+T(`${n} firma`,`${n} companies`);
         b.title=T('Alıcı veritabanında bu kaynaktan firmalar var:\n','The buyer database has companies from this source:\n')+hs.map(o=>`${o.name}: ${o.n}`).join('\n'); } }
     // in a project's step 1: a list taken some other way can be ticked by hand
     if(el.closest('#a-src')){ let m=b.nextElementSibling; if(!m||!m.classList.contains('markdone')){ m=document.createElement('button'); m.type='button'; m.className='markdone'; b.after(m); }
-      m.hidden=done; m.dataset.k=el.dataset.k; m.textContent=T('☐ Alındı olarak işaretle','☐ Mark as done'); } }); }
+      m.hidden=done; m.dataset.k=el.dataset.k; m.textContent=T('☐ Alındı olarak işaretle','☐ Mark as done'); } }); buyerSignal(); }
 document.addEventListener('click',async e=>{ const m=e.target.closest('button.markdone'); if(!m) return;
   if(!db||!SHARED||!AUTHU){ alert(T('Önce ofis hesabınla giriş yap.','Sign in with your office account first.')); return; }
   const k=m.dataset.k, show=($('#b-show').value||'').split(' — ')[0];
@@ -1689,7 +1712,7 @@ function applyLang(l){
   renderShowSelects(); try{ renderShowList(); }catch(e){}
   for(const [k,l] of FIELDS){ const lb=document.querySelector(`label[for="map-${k}"]`); if(lb) lb.textContent=String(l); }
   $('#f-legend').textContent=editIdx!=null?T('Düzenle','Edit')+': '+(($('#ff-company').value)||''):T('Firma ekle','Add a company'); renderLocal();
-  renderTW(); renderHow();
+  renderTW(); renderHow();buyerSyncLabel();
   renderKW(); try{ if(B.rows&&B.rows.length) renderB(); }catch(e){}
   document.querySelectorAll('#b-cols select option').forEach(o=>{ if(o.value!==''&&B.headers[+o.value]!=null) o.textContent=HL(B.headers[+o.value]); });
 }
@@ -1704,7 +1727,7 @@ const W=document.querySelector('.wrap');
 const el=(h)=>{ const d=document.createElement('div'); d.innerHTML=h.trim(); return d.firstElementChild; };
 const L=(tr,en)=>`<span data-l="tr">${tr}</span><span data-l="en">${en}</span>`;
 // top bar
-const nav=el(`<div id="topnav"><div class="brand">${L('Türk Alıcı Bulucu','Turkish Buyer Finder')} <span class="ver" style="color:#ddd">V15</span><small>${L('Tayvan Ticaret Merkezi · İstanbul','Taiwan Trade Center · Istanbul')}</small></div>
+const nav=el(`<div id="topnav"><div class="brand">${L('Türk Alıcı Bulucu','Turkish Buyer Finder')} <span class="ver" style="color:#ddd">V15.1</span><small>${L('Tayvan Ticaret Merkezi · İstanbul','Taiwan Trade Center · Istanbul')}</small></div>
  <nav><a href="#/" data-v="home">${L('Tayvan fuar projeleri','Taiwan show projects')}</a><a href="#/db" data-v="db">${L('Alıcı veritabanı','Buyer database')}</a><a href="scan.html">${L('Kartvizit tarama','Scan cards')}</a></nav>
  <div class="tools"></div></div>`);
 document.body.prepend(nav);
@@ -1754,16 +1777,16 @@ function pickShow(v){ for(const id of ['#a-show','#b-show']){ setShow(id,v); } $
 function syncDb(){ const d=$('#db-show'), b=$('#b-show'); d.innerHTML=b.innerHTML; d.value=b.value; }
 $('#db-show').addEventListener('change',e=>{ pickShow(e.target.value); });
 // cards on the home view
-function srcStats(v){ const k=kwKey(v); const a=srcFor(k)||[]; let done=0; try{ const by=doneBySource(); done=a.filter(x=>(by[listKey(String(x.n).replace(/\s*✚$/,''))]||[]).length).length; }catch(e){} return {n:a.length,done}; }
-function coStats(short){ let n=0,a=0; for(const x of (typeof LOCAL!=='undefined'?LOCAL:[])){ if(effShows(x).includes(short)){ n++; if(x.grade==='HIGH') a++; } } return {n,a}; }
+function srcStats(v,sourceMap){ const k=kwKey(v); const a=srcFor(k)||[]; let done=0; try{ const by=sourceMap||doneBySource(); done=a.filter(x=>(by[listKey(String(x.n).replace(/\s*✚$/,''))]||[]).length).length; }catch(e){} return {n:a.length,done}; }
+function coStatsMap(){const map=new Map();for(const x of LOCAL)for(const sh of new Set(effShows(x))){const c=map.get(sh)||{n:0,a:0};c.n++;if(x.grade==='HIGH')c.a++;map.set(sh,c);}return map;}
 const GICON={mach:'⚙️',auto:'🚗',sport:'🚲',elec:'💻',food:'🍽️',med:'🏥',def:'✈️',energy:'⚡',life:'🎁',other:'•'};
 const GROUPS=[['mach','Makine · el aletleri · bağlantı elemanları','Machinery · tools · fasteners'],['auto','Otomotiv · mobilite','Automotive · mobility'],['sport','Bisiklet · spor','Cycling · sports'],['elec','Elektronik · yapay zekâ · iletişim','Electronics · AI · communications'],['food','Gıda · ambalaj · otel-restoran','Food · packaging · hospitality'],['med','Sağlık','Healthcare'],['def','Havacılık · savunma','Aerospace · defence'],['energy','Enerji · net sıfır','Energy · net zero'],['life','Hediyelik · yaşam · inovasyon','Gifts · lifestyle · innovation'],['other','Diğer','Other']];
 window.GROUPS=GROUPS;
 let PMF='';
-function renderHome(){ const box=$('#shows'); if(!box) return;
+function renderHome(){ const box=$('#shows'); if(!box) return;const counts=coStatsMap(),sources=doneBySource(),coStats=short=>counts.get(short)||{n:0,a:0};
   const meta=x=>x[4]||{}, all=SHOWS.slice(), subs=all.filter(x=>meta(x).under);
   const pms=[...new Set(all.map(x=>meta(x).pm).filter(p=>p&&!/產業處/.test(p)))];
-  const row=x=>{ const v=showVal(x), st=srcStats(v), c=coStats(x[0]), m=meta(x), past=x[3]<TODAY, pct=st.n?Math.round(100*st.done/st.n):0;
+  const row=x=>{ const v=showVal(x), st=srcStats(v,sources), c=coStats(x[0]), m=meta(x), past=x[3]<TODAY, pct=st.n?Math.round(100*st.done/st.n):0;
     const kids=subs.filter(y=>meta(y).under===x[0]);
     return `<div class="srow${past?' past':''}" data-v="${esc(v)}" role="button" tabindex="0">
       <div class="top"><span class="n">${esc(x[0].replace(/ 20\d\d$/,''))}${m.type==='P'?` <span class="kind">${T('Alım görüşmesi','Procurement')}</span>`:''}</span><span class="dt">${esc(dateL(x[2]))}</span></div>
@@ -1773,7 +1796,7 @@ function renderHome(){ const box=$('#shows'); if(!box) return;
   const multi=all.filter(x=>meta(x).g==='multi'&&x[3]>=TODAY);
   const vis=x=>!meta(x).under&&meta(x).g!=='multi'&&(!PMF||meta(x).pm===PMF);
   const up=all.filter(x=>x[3]>=TODAY&&vis(x)), past=all.filter(x=>x[3]<TODAY&&vis(x));
-  let h=multi.map(x=>{ const m=meta(x), st=srcStats(showVal(x)), c=coStats(x[0]);
+  let h=multi.map(x=>{ const m=meta(x), st=srcStats(showVal(x),sources), c=coStats(x[0]);
     return `<div class="multi" data-v="${esc(showVal(x))}" role="button" tabindex="0"><div class="mh"><span class="kind">${T('Alım görüşmesi','Procurement fair')}</span><b>${esc(x[0])}</b><span class="dt">${esc(dateL(x[2]))} · ${esc(m.pm||'')}</span><span class="cnt">${c.n} ${T('firma','co.')} · ${st.done}/${st.n} ${T('liste','lists')}</span></div>
       <div class="chips">${(m.sectors||[]).map(sc=>`<span>${GICON[sc[0]]||''} ${esc(T(sc[1],sc[2]))}</span>`).join('')}</div></div>`; }).join('')+`<div class="pmf">${['',...pms].map(p=>`<button type="button" data-pm="${esc(p)}" aria-pressed="${p===PMF}">${p?esc(p)+' '+T('sorumlu','in charge'):T('Hepsi','All')}</button>`).join('')}</div><div class="panels">`;
   for(const [id,tr,en] of GROUPS){ const xs=up.filter(x=>(meta(x).g||'other')===id); if(!xs.length) continue;
@@ -1811,12 +1834,12 @@ for(let k=1;k<=3;k++){ const f=document.createElement('div'); f.className='stepf
   f.innerHTML=(k>1?`<button type="button" data-go="${k-1}">← ${L('Önceki adım','Previous step')}</button>`:'<span></span>')+(k<3?`<button type="button" class="primary" data-go="${k+1}">${L('Sonraki adım','Next step')} →</button>`:'<span></span>');
   f.addEventListener('click',e=>{ const b=e.target.closest('[data-go]'); if(b) setStep(+b.dataset.go); }); $('#s'+k).append(f); }
 window.addEventListener('hashchange',()=>{ if(!$('#v-proj').hidden){ setStep(firstOpenStep(),false); markSteps(); } });
-setInterval(()=>{ if(!$('#v-proj').hidden) markSteps(); },3000);
+new MutationObserver(()=>{if(!$('#v-proj').hidden)markSteps();}).observe($('#b-out'),{attributes:true,attributeFilter:['hidden']});
 $('#l-grade').addEventListener('click',()=>{ const v=$('#b-show').value; if(v) setTimeout(()=>{ location.hash='#/show/'+encodeURIComponent(v); setTimeout(()=>{ setStep(3); $('#b-out').scrollIntoView({block:'start'}); },400); },30); },true);
 $('#b-read').addEventListener('click',()=>setTimeout(()=>{ const o=$('#b-out'); if(o&&!o.hidden) o.scrollIntoView({behavior:'smooth',block:'start'}); },1500));
 document.querySelectorAll('.langsw button').forEach(b=>b.addEventListener('click',()=>{ renderHome(); syncDb(); }));
 // stats need the shared list and done marks, which arrive later
-setInterval(()=>{ if(!$('#v-home').hidden) renderHome(); if(!$('#v-db').hidden){ const n=$('#l-count'); $('#db-n').textContent=n?n.textContent:''; } },3000);
+let statsTimer=null;document.addEventListener('buyer-data-change',()=>{if(statsTimer!==null)return;statsTimer=setTimeout(()=>{statsTimer=null;if(!$('#v-home').hidden)renderHome();if(!$('#v-proj').hidden)markSteps();const n=$('#l-count');$('#db-n').textContent=n?n.textContent:'';},200);});
 route(); if(!$('#v-proj').hidden){ setStep(firstOpenStep(),false); markSteps(); }
 })();
 </script>
