@@ -261,7 +261,7 @@ button:hover:not(:disabled){border-color:var(--ink)}
 <body>
 <div class="wrap">
 <header>
-  <h1>Türk Alıcı Bulucu<span class="ver">V14</span><small><span data-l="tr">Tayvan fuarları için Türk alıcı bulucu</span><span data-l="en">Turkish buyer finder for Taiwan trade shows</span></small></h1>
+  <h1>Türk Alıcı Bulucu<span class="ver">V15</span><small><span data-l="tr">Tayvan fuarları için Türk alıcı bulucu</span><span data-l="en">Turkish buyer finder for Taiwan trade shows</span></small></h1>
   <div class="langsw" role="group" aria-label="Dil / Language"><button type="button" data-lang="tr" aria-pressed="true">TR</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
   <div class="org"><span data-l="tr">Tayvan Ticaret Merkezi · İstanbul</span><span data-l="en">Taiwan Trade Center Istanbul</span>
     <div style="margin-top:6px"><label for="me" style="display:inline;font:500 12px var(--mono);color:var(--muted)"><span data-l="tr">Adın </span><span data-l="en">Your name </span></label><input type="text" id="me" placeholder="Adın" style="width:130px;padding:4px 6px"></div>
@@ -385,7 +385,18 @@ button:hover:not(:disabled){border-color:var(--ink)}
   </fieldset>
     <div class="btns" style="align-items:center"><label for="l-filter" style="margin:0"><span data-l="tr">Fuara göre göster</span><span data-l="en">Show by trade show</span></label><select id="l-filter" style="width:auto;padding:5px 8px"></select><select id="l-sort" aria-label="Sıralama / Sort" style="width:auto;padding:5px 8px"><option value="az">A → Z</option><option value="za">Z → A</option><option value="new">En yeni · Newest</option></select><details id="l-srcf" style="position:relative"><summary style="cursor:pointer;border:1px solid var(--line,#555);border-radius:8px;padding:5px 10px;list-style:none" id="l-srcf-s"></summary><div id="l-srcf-box" style="position:absolute;z-index:20;margin-top:4px;background:var(--panel,#222);border:1px solid var(--line,#555);border-radius:10px;padding:10px;max-height:320px;overflow:auto;min-width:min(300px,85vw);max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.35)"></div></details><button id="l-backfill" type="button" hidden style="font-size:12px"></button><button id="l-fixurl" type="button" hidden style="font-size:12px"></button></div>
     <div class="tbl" style="max-height:360px"><table id="l-tbl"></table></div>
-    <div class="btns"><button class="primary" id="l-grade"><span data-l="tr">Bu listeyi puanla</span><span data-l="en">Grade this list</span></button><button id="l-export"><span data-l="tr">⬇ Bu listeyi Excel indir</span><span data-l="en">⬇ Download this list (Excel)</span></button><button id="l-import" hidden><span data-l="tr">📥 Düzeltilmiş Excel'i yükle</span><span data-l="en">📥 Upload corrected Excel</span></button><input type="file" id="l-import-file" accept=".xlsx,.xls,.csv" hidden><button id="l-clear"><span data-l="tr">Listeyi temizle</span><span data-l="en">Clear the list</span></button></div>
+    <div class="btns"><button class="primary" id="l-grade"><span data-l="tr">Bu listeyi puanla</span><span data-l="en">Grade this list</span></button><button id="l-export"><span data-l="tr">⬇ Bu listeyi Excel indir</span><span data-l="en">⬇ Download this list (Excel)</span></button><button id="l-import" hidden><span data-l="tr">📥 Veritabanı yönetimi / İçe aktar</span><span data-l="en">📥 Database management / Import</span></button><input type="file" id="l-import-file" accept=".xlsx,.xls,.csv" hidden><button id="l-clear"><span data-l="tr">Listeyi temizle</span><span data-l="en">Clear the list</span></button></div>
+<div id="v15-panel" hidden style="border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;background:var(--soft)">
+ <h2 style="margin:0"><span data-l="tr">Alıcı veritabanı yönetimi · V15</span><span data-l="en">Buyer database management · V15</span></h2>
+ <p class="hint"><span data-l="tr">Yöneticiye özel. Tam değiştirme için yeni tam dışa aktarım gerekir. Buyer ID ve V15_META sayfasını koruyun. Diğer kullanıcılar işlem sırasında düzenleme yapmamalıdır.</span><span data-l="en">Admin only. Replace All requires a fresh full export. Preserve Buyer IDs and the V15_META sheet. Ask colleagues not to edit during maintenance.</span></p>
+ <div class="btns"><button id="v15-export" type="button">⬇ <span data-l="tr">Tüm alıcıları dışa aktar (ID dahil)</span><span data-l="en">Export all buyers (with IDs)</span></button></div>
+ <label for="v15-mode"><span data-l="tr">İçe aktarma modu</span><span data-l="en">Import mode</span></label>
+ <select id="v15-mode"><option value="merge">Merge / Update · Birleştir / Güncelle</option><option value="replace">Replace All · Tümünü değiştir</option><option value="append">Append Only · Yalnızca ekle</option><option value="restore">Restore JSON Backup · Yedeği geri yükle</option></select>
+ <p class="hint"><span data-l="tr">Merge: boş hücreler korunur. Replace: dosyada olmayan kayıtlar silinir, boş hücreler temizlenir. Append: mevcut kayıtlar değişmez. Restore: JSON yedeğindeki alıcılar geri yüklenir.</span><span data-l="en">Merge: blank cells preserve existing values. Replace: missing buyers are deleted and blank cells clear values. Append: existing records are untouched. Restore: restore buyers from a V15 JSON backup.</span></p>
+ <div class="btns"><button id="v15-select" type="button" class="primary"><span data-l="tr">Dosya seç ve önizle</span><span data-l="en">Choose file &amp; preview</span></button></div>
+ <div id="v15-preview" hidden><p id="v15-summary" style="font-weight:700"></p><p class="hint"><span data-l="tr">İlk 100 değişiklik. Tüm farkları JSON olarak indir.</span><span data-l="en">First 100 changes. Download the complete diff as JSON.</span></p><div class="tbl" style="max-height:320px"><table><thead><tr><th>Action</th><th>Company</th><th>Buyer ID</th><th>Fields</th></tr></thead><tbody id="v15-rows"></tbody></table></div><div class="btns" style="margin-top:10px"><button id="v15-diff" type="button">Download diff / Farkları indir</button><button id="v15-apply" class="primary" type="button">Apply with backup / Yedekle ve uygula</button></div></div>
+ <div id="v15-status" class="status" style="white-space:pre-wrap" aria-live="polite"></div>
+</div>
     <div class="status" id="f-status" aria-live="polite"></div>
     </div>
   </details>
@@ -1083,7 +1094,7 @@ function findCo(v){ const k=coKey(v.company); let i=k?LOCAL.findIndex(x=>coKey(x
 const curShow=()=>$('#b-show').value.split(' — ')[0].trim().slice(0,80);
 const showsOf=x=>Array.isArray(x&&x.shows)?x.shows.filter(Boolean):[];
 // Old records without a show: guess it from the lists they came from (or a source that is a show name)
-function guessShows(x){ const out=new Set();
+function guessShows(x){ if(x&&x.showsExplicit===true)return []; const out=new Set();
   // business cards are not tied to a Taiwan show by their source; grading tags them (A/B) instead
   for(const s of srcList(x)){ if(/\(kartvizit\)\s*$/i.test(s)) continue; const L=LISTS[listKey(s)]; if(L&&L.show) out.add(L.show);
     const base=s.trim(); if(SHOWS.some(y=>y[0]===base)) out.add(base); }
@@ -1143,7 +1154,7 @@ function addLocal(v,fillOnly){ v=fixUrlCompany(v); const i=findCo(v);
   if(i>=0){ const add=Object.fromEntries(Object.entries(v).filter(([k,x])=>x&&k!=='company'&&(k==='source'||!(fillOnly&&LOCAL[i][k]))));
     if(!Object.keys(add).length&&!v.shows) return false;
     if(add.shows) delete add.shows; LOCAL[i]={...LOCAL[i],...add}; if(v.shows) add.shows=v.shows; cloudPut({...add,_id:LOCAL[i]._id},false,false); return false; }
-  if(SHARED) v={...v,_id:bid(v.company)}; LOCAL.push(v); cloudPut(v,true,false); return true; }
+  if(SHARED) v={...v,_id:crypto.randomUUID?'buyer-'+crypto.randomUUID():db.collection('buyers').doc().id}; LOCAL.push(v); cloudPut(v,true,false); return true; }
 const NOSHOW='__none__'; const GUESSED='__guessed__';
 const effShows=x=>{ const s=showsOf(x); return s.length?s:guessShows(x); };
 // Source (list / fair) filter: several can be ticked; "X (kartvizit)" counts as fair X
@@ -1180,7 +1191,7 @@ function renderFilter(){ const el=$('#l-filter'), cur=el.value, cnt={}; let none
   const miss=LOCAL.filter(x=>!showsOf(x).length&&guessShows(x).length).length, bf=$('#l-backfill');
   if(miss){ el.insertAdjacentHTML('beforeend',`<option value="${GUESSED}">${T('Fuarı tahmini olanlar (gri)','Guessed show only (grey)')} (${miss})</option>`); if(cur===GUESSED) el.value=GUESSED; }
   bf.hidden=!(SHARED&&AUTHU&&AUTHU.email===ADMIN&&miss); bf.textContent=T(`Eski ${miss} kayda tahmini fuarı kaydet`,`Save guessed show on ${miss} old records`);
-  $('#l-import').hidden=!(SHARED&&AUTHU&&AUTHU.email===ADMIN);
+  $('#l-import').hidden=!(SHARED&&AUTHU&&String(AUTHU.email||'').toLowerCase()===ADMIN); if($('#l-import').hidden) $('#v15-panel').hidden=true;
   const bad=LOCAL.filter(x=>URLCO.test(String(x.company||''))).length, fu=$('#l-fixurl');
   fu.hidden=!(SHARED&&AUTHU&&AUTHU.email===ADMIN&&bad); fu.textContent=T(`🔧 Firma adı yerine web adresi olan ${bad} kaydı düzelt`,`🔧 Fix ${bad} records with a web address as company name`); }
 function renderLocal(){
@@ -1260,39 +1271,66 @@ $('#l-grade').addEventListener('click',()=>{
   $('#b-map').scrollIntoView({behavior:'smooth',block:'start'});
 });
 
-/* ---- Upload a corrected copy of the downloaded list (Eva only): changed or filled-in cells are written back ---- */
-const IMP_COLS={company:['firma','company'],contact:['yetkili','contact'],title:['görevi','job title'],email:['e-posta','email'],phone:['telefon','phone'],mobile:['cep','mobile'],web:['web','website'],address:['adres','address'],city:['şehir','city'],country:['ülke','country'],info:['ürünler / markalar','products / brands'],source:['kaynak','source'],show:['fuar','show']};
-const LBL={contact:T('Yetkili','Contact'),title:T('Görevi','Job title'),email:T('E-posta','Email'),phone:T('Telefon','Phone'),mobile:T('Cep','Mobile'),web:T('Web','Website'),address:T('Adres','Address'),city:T('Şehir','City'),country:T('Ülke','Country'),info:T('Ürünler','Products'),source:T('Kaynak','Source'),show:T('Fuar','Show')};
-$('#l-import').addEventListener('click',()=>$('#l-import-file').click());
-$('#l-import-file').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
-  try{
-    const wb=await readWB(f), ws=wb.Sheets[wb.SheetNames[0]], A=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
-    const head=(A[0]||[]).map(h=>String(h).trim().toLocaleLowerCase('tr')), col={};
-    for(const [k,names] of Object.entries(IMP_COLS)){ const j=head.findIndex(h=>names.includes(h)); if(j>=0) col[k]=j; }
-    if(col.company==null){ alert(T('Bu dosyada “Firma / Company” sütunu yok.','This file has no “Firma / Company” column.')); return; }
-    const byId=new Map(LOCAL.map(x=>[x._id||bid(x.company),x]));
-    const upd=[], add=[], cnt={}; let same=0, skip=0;
-    for(const r of A.slice(1)){ const co=String(r[col.company]??'').trim(); if(!/\p{L}{2}/u.test(co)){ skip++; continue; }
-      const id=bid(co), x=byId.get(id), patch={};
-      for(const k of Object.keys(LBL)){ if(col[k]==null||k==='show') continue; const v=String(r[col[k]]??'').trim(); if(!v) continue;
-        if(!x||String(x[k]??'').trim()!==v){ patch[k]=v; if(x) cnt[k]=(cnt[k]||0)+1; } }
-      let shows=[]; if(col.show!=null){ shows=String(r[col.show]??'').split(',').map(t=>t.trim()).filter(Boolean); const have=x?effShows(x):[]; shows=shows.filter(t=>!have.includes(t)); if(shows.length&&x) cnt.show=(cnt.show||0)+1; }
-      if(!x) add.push({id,company:co,patch,shows}); else if(Object.keys(patch).length||shows.length) upd.push({id,x,patch,shows}); else same++; }
-    const lines=Object.entries(cnt).map(([k,n])=>`  · ${LBL[k]}: ${n}`).join('\n');
-    if(!upd.length&&!add.length){ alert(T(`Değişiklik bulunamadı (${same} firma aynı).`,`No changes found (${same} companies unchanged).`)); return; }
-    const ok=confirm(T(`Dosyada ${A.length-1} satır var.\n\n${upd.length} firmada değişen veya eklenen bilgi:\n${lines||'  —'}\n${add.length} yeni firma${add.length?' ('+add.slice(0,5).map(j=>j.company).join(', ')+(add.length>5?'…':'')+')':''}\n${same} firma aynı · ${skip} satır atlandı (firma adı yok)\n\nBoş bırakılan hücreler mevcut bilgiyi silmez. Kaydedilsin mi?`,
-      `The file has ${A.length-1} rows.\n\n${upd.length} companies with changed or added details:\n${lines||'  —'}\n${add.length} new companies${add.length?' ('+add.slice(0,5).map(j=>j.company).join(', ')+(add.length>5?'…':'')+')':''}\n${same} unchanged · ${skip} rows skipped (no company name)\n\nEmpty cells never delete existing details. Save?`));
-    if(!ok) return;
-    const now=new Date().toISOString(), who=me()!=='—'?me():AUTHU.email, jobs=[...upd,...add]; let done=0, bad=0, firstErr='';
-    progShow(0,jobs.length);
-    for(let c=0;c<jobs.length;c+=25){ await Promise.all(jobs.slice(c,c+25).map(async j=>{
-        const d={...j.patch}; if(j.shows.length) d.shows=firebase.firestore.FieldValue.arrayUnion(...j.shows);
-        Object.assign(d,j.x?{upBy:who,upEmail:AUTHU.email,upAt:now}:{company:j.company,country:j.patch.country||'Türkiye',by:who,byEmail:AUTHU.email,at:now});
-        try{ await db.collection('buyers').doc(j.id).set(d,{merge:true}); }catch(err){ bad++; if(!firstErr) firstErr=(j.x?j.x.company:j.company)+': '+(err.code||err.message||err); } }));
-      done=Math.min(jobs.length,c+25); progShow(done,jobs.length); }
-    progShow(done,jobs.length,true,bad?T(`${bad} firma kaydedilemedi (ilk: ${firstErr})`,`${bad} companies could not be saved (first: ${firstErr})`):'');
-    $('#f-status').textContent=T(`Güncellendi: ${upd.length} firma · yeni: ${add.length}`,`Updated: ${upd.length} companies · new: ${add.length}`)+(bad?` · ✗ ${bad}`:'');
-  }catch(err){ console.error(err); alert(T('Dosya okunamadı: ','Could not read the file: ')+(err&&err.message||err)); } });
+/* ---- V15: admin-only buyer maintenance, using a server snapshot and stable document IDs ---- */
+const IMP_COLS={company:['firma','company'],contact:['yetkili','contact'],title:['görevi','job title'],email:['e-posta','email'],phone:['telefon','phone'],mobile:['cep','mobile'],web:['web','website'],address:['adres','address'],city:['şehir','city'],country:['ülke','country'],info:['ürünler / markalar','products / brands'],source:['kaynak','source'],show:['fuar','show'],id:['buyer id','_id']};
+const V15_HEADERS=['Buyer ID','Company','Contact','Job title','Email','Phone','Mobile','Website','Address','City','Country','Products / brands','Show','Source','Grade','Added by','Added on'];
+const V15_KEYS=['company','contact','title','email','phone','mobile','web','address','city','country','info','show','source'];
+let v15Plan=null,v15Busy=false;
+const v15Admin=()=>!!(db&&SHARED&&AUTHU&&String(AUTHU.email||'').toLowerCase()===ADMIN);
+const v15Assert=()=>{if(!v15Admin()) throw Error(T('Yönetici girişi gerekli.','Administrator sign-in required.'));};
+const v15Text=x=>String(x??'');
+// Reject unsupported Firestore types rather than silently producing a lossy backup.
+function v15Canonical(v){if(v===null||typeof v==='string'||typeof v==='boolean')return v;if(typeof v==='number'&&Number.isFinite(v))return v;if(Array.isArray(v))return v.map(v15Canonical);if(v&&Object.getPrototypeOf(v)===Object.prototype)return Object.fromEntries(Object.keys(v).sort().map(k=>[k,v15Canonical(v[k])]));throw Error('Unsupported Firestore value; use a native Firestore backup before importing.');}
+const v15JSON=v=>JSON.stringify(v15Canonical(v));
+const v15Equal=(a,b)=>v15JSON(a)===v15JSON(b);
+async function v15Snapshot(){v15Assert();const qs=await db.collection('buyers').get({source:'server'});if(qs.metadata.fromCache||qs.metadata.hasPendingWrites)throw Error('Server snapshot unavailable or pending local writes.');return qs.docs.map(d=>({id:d.id,data:v15Canonical(d.data())})).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);}
+async function v15Hash(rows){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v15JSON(rows)));return Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('');}
+function v15Download(name,obj){const blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});return downloads.save({filename:name,data:blob});}
+const v15Stamp=()=>new Date().toISOString().replace(/[:.]/g,'-');
+function v15ExportBook(rows,hash){const wb=XLSX.utils.book_new();const ws=XLSX.utils.aoa_to_sheet([V15_HEADERS,...rows.map(({id,data:x})=>[id,...V15_KEYS.map(k=>k==='show'?effShows(x).join(', '):v15Text(x[k])),v15Text(x.grade),v15Text(x.by||x.byEmail),v15Text(x.at)])]);ws['!cols']=V15_HEADERS.map((_,i)=>({wch:[32,40,24,24,34,20,20,35,45,18,16,45,35,35,12,24,26][i]}));XLSX.utils.book_append_sheet(wb,ws,'Buyers');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Format','BUYER_V15_FULL'],['Project',FIREBASE_CONFIG.projectId],['Collection','buyers'],['Snapshot SHA256',hash],['Original count',rows.length],['Exported at',new Date().toISOString()],['Instructions','Do not change Buyer IDs or this sheet. Blank ID = new company. Delete rows only for Replace All. Grade and audit columns are read-only. Show includes inferred tags; editing it sets explicit tags.']]),'V15_META');return wb;}
+async function v15Export(){if(v15Busy)return;v15Busy=true;v15RenderPlan();try{const rows=await v15Snapshot();const hash=await v15Hash(rows);const msg=await saveFile('buyer_full_v15_'+v15Stamp()+'.xlsx',v15ExportBook(rows,hash));$('#f-status').textContent=msg+' ('+rows.length+')';}catch(e){alert(e.message||e);}finally{v15Busy=false;v15RenderPlan();}}
+function v15Header(s){return String(s??'').trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/ı/g,'i');}
+function v15Parse(wb,mode,snapshot,hash){
+ const full=mode==='replace',ws=wb.Sheets.Buyers||wb.Sheets[wb.SheetNames[0]],A=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});
+ const head=(A[0]||[]).map(v15Header),col={};for(const [k,names] of Object.entries(IMP_COLS)){const hits=head.map((h,i)=>names.map(v15Header).includes(h)?i:-1).filter(i=>i>=0);if(hits.length>1)throw Error('Duplicate column: '+k);if(hits.length)col[k]=hits[0];}
+ if(col.company==null)throw Error('Company / Firma column missing.');
+ if(full){const meta=wb.Sheets.V15_META;if(!meta||!wb.Sheets.Buyers)throw Error('Replace All requires a fresh V15 Export All workbook (Buyers + V15_META).');const m=Object.fromEntries(XLSX.utils.sheet_to_json(meta,{header:1,defval:'',raw:false}).filter(r=>r.length>=2).map(r=>[r[0],String(r[1])]));if(m.Format!=='BUYER_V15_FULL'||m.Project!==FIREBASE_CONFIG.projectId||m.Collection!=='buyers'||m['Snapshot SHA256']!==hash||Number(m['Original count'])!==snapshot.length)throw Error('The database has changed since export, or the workbook belongs to a different database. Export again and reconcile your edits.');for(const k of [...V15_KEYS,'id'])if(col[k]==null)throw Error('Missing required full-export column: '+k);}
+ const byId=new Map(snapshot.map(x=>[x.id,x.data])),byName=new Map();for(const {id,data} of snapshot){const k=bid(data.company);if(!byName.has(k))byName.set(k,[]);byName.get(k).push(id);}
+ const jobs=[],seen=new Set(),newNames=new Set(),errors=[];let unchanged=0,ignored=0;const now=new Date().toISOString(),who=me()!=='—'?me():AUTHU.email;
+ for(let i=1;i<A.length;i++){const r=A[i];if(!r.some(c=>String(c??'').trim()))continue;const get=k=>col[k]==null?'':String(r[col[k]]??'');const co=get('company').trim(),provided=get('id').trim();let id=provided,x;
+  if(id){if(!byId.has(id)){errors.push(`Row ${i+1}: unknown Buyer ID ${id}`);continue;}x=byId.get(id);}
+  else{const k=bid(co),matches=byName.get(k)||[];if(matches.length>1){errors.push(`Row ${i+1}: ambiguous company ${co}; use Buyer ID`);continue;}if(matches.length){if(full){errors.push(`Row ${i+1}: existing company needs its original Buyer ID: ${co}`);continue;}id=matches[0];x=byId.get(id);}else{if(!/\p{L}{2}/u.test(co)){errors.push(`Row ${i+1}: invalid new company name`);continue;}if(newNames.has(k)){errors.push(`Row ${i+1}: duplicate new company ${co}`);continue;}newNames.add(k);id='buyer-'+crypto.randomUUID();}}
+  if(!co){errors.push(`Row ${i+1}: empty company name`);continue;}if(seen.has(id)){errors.push(`Row ${i+1}: duplicate Buyer ID / company ${co}`);continue;}seen.add(id);
+  if(x&&mode==='append'){ignored++;continue;}
+  const next=x?{...x}:{company:co,country:'Türkiye',by:who,byEmail:AUTHU.email,at:now};
+  for(const k of V15_KEYS){if(col[k]==null||k==='show')continue;const v=get(k);if(full){if(v!==v15Text(x?.[k])||!x)next[k]=v;}else if(v.trim())next[k]=v;}
+  if(col.show!=null){const sh=[...new Set(get('show').split(',').map(s=>s.trim()).filter(Boolean))];if(full){if(!x||!v15Equal(sh,effShows(x))){next.shows=sh;next.showsExplicit=true;}}else if(sh.length){next.shows=[...new Set([...showsOf(x),...sh])];}}
+  if(x&&v15Equal(next,x)){unchanged++;continue;}if(x)Object.assign(next,{upBy:who,upEmail:AUTHU.email,upAt:now});jobs.push({id,before:x??null,after:next,kind:x?'update':'add',company:co});
+ }
+ if(errors.length)throw Error(errors.slice(0,20).join('\n')+(errors.length>20?`\n… ${errors.length} errors total`:''));
+ if(!seen.size)throw Error('No usable company rows. Empty imports are blocked.');
+ if(full)for(const {id,data} of snapshot)if(!seen.has(id))jobs.push({id,before:data,after:null,kind:'delete',company:v15Text(data.company)});
+ return {mode,jobs,unchanged,ignored,hash,snapshot,uid:AUTHU.uid};
+}
+function v15RestorePlan(obj,snapshot,hash){if(obj.format!=='BUYER_V15_BACKUP'||obj.project!==FIREBASE_CONFIG.projectId||obj.collection!=='buyers'||!Array.isArray(obj.rows)||!obj.rows.length)throw Error('Invalid or empty V15 buyer backup.');const prev=new Map(),curr=new Map(snapshot.map(x=>[x.id,x.data]));for(const r of obj.rows){if(typeof r.id!=='string'||!r.id||r.id.includes('/')||r.id==='.'||r.id==='..'||prev.has(r.id)||!r.data||Object.getPrototypeOf(r.data)!==Object.prototype)throw Error('Invalid backup row or duplicate ID.');prev.set(r.id,v15Canonical(r.data));}const jobs=[];let unchanged=0;for(const [id,data] of prev){const before=curr.get(id)??null;if(before&&v15Equal(before,data)){unchanged++;continue;}jobs.push({id,before,after:data,kind:before?'update':'add',company:v15Text(data.company)});}for(const [id,data] of curr)if(!prev.has(id))jobs.push({id,before:data,after:null,kind:'delete',company:v15Text(data.company)});return {mode:'restore',jobs,unchanged,ignored:0,hash,snapshot,uid:AUTHU.uid};}
+function v15Status(msg){$('#v15-status').textContent=msg;}
+function v15RenderPlan(){const p=v15Plan,box=$('#v15-preview');box.hidden=!p;$('#v15-apply').disabled=!p||!p.jobs.length||v15Busy;$('#v15-diff').disabled=!p||!p.jobs.length||v15Busy;$('#v15-mode').disabled=v15Busy;$('#v15-select').disabled=v15Busy;$('#v15-export').disabled=v15Busy;if(!p)return;const count=k=>p.jobs.filter(j=>j.kind===k).length;$('#v15-summary').textContent=T('Yeni / Güncelle / Sil / Aynı / Atlandı: ','Add / Update / Delete / Unchanged / Skipped: ')+[count('add'),count('update'),count('delete'),p.unchanged,p.ignored].join(' / ')+' · '+p.snapshot.length+' → '+(p.snapshot.length+count('add')-count('delete'));$('#v15-rows').replaceChildren();for(const j of p.jobs.slice(0,100)){const tr=document.createElement('tr');for(const v of [j.kind,j.company,j.id,j.kind==='update'?Object.keys(j.after).filter(k=>!['upBy','upEmail','upAt'].includes(k)&&!v15Equal(j.before[k]??null,j.after[k]??null)).join(', '):'—']){const td=document.createElement('td');td.textContent=v;tr.append(td);}$('#v15-rows').append(tr);}}
+async function v15Preview(file){if(v15Busy)return;v15Busy=true;v15Plan=null;v15RenderPlan();try{v15Status(T('Sunucudan okunuyor…','Reading server snapshot…'));const snapshot=await v15Snapshot(),hash=await v15Hash(snapshot),mode=$('#v15-mode').value;if(mode==='restore'){v15Plan=v15RestorePlan(JSON.parse(await file.text()),snapshot,hash);}else{v15Plan=v15Parse(await readWB(file),mode,snapshot,hash);}v15Status(T('Önizleme hazır. Henüz yazılmadı.','Preview ready. No data has been written.'));}catch(e){v15Status(String(e.message||e));alert(e.message||e);}finally{v15Busy=false;v15RenderPlan();}}
+// Each chunk is atomic. All upserts finish before deletion begins. Transactions reject changed records.
+async function v15CommitChunk(chunk){v15Assert();await db.runTransaction(async tx=>{v15Assert();const refs=chunk.map(j=>db.collection('buyers').doc(j.id)),docs=await Promise.all(refs.map(r=>tx.get(r)));for(let i=0;i<chunk.length;i++){const current=docs[i].exists?docs[i].data():null;if(!v15Equal(current,chunk[i].before))throw Error('Concurrent change: '+chunk[i].company+' ('+chunk[i].id+')');}for(let i=0;i<chunk.length;i++){if(chunk[i].after===null)tx.delete(refs[i]);else tx.set(refs[i],chunk[i].after);}});}
+async function v15Apply(){const p=v15Plan;if(v15Busy||!p||!p.jobs.length)return;v15Busy=true;v15RenderPlan();let done=0;try{v15Assert();if(AUTHU.uid!==p.uid)throw Error('Account changed; preview again.');const fresh=await v15Snapshot();if(await v15Hash(fresh)!==p.hash)throw Error('Database changed after preview. Preview again.');const del=p.jobs.filter(j=>j.kind==='delete').length;if(p.mode==='replace'||p.mode==='restore'){const word=p.mode==='restore'?'RESTORE':'REPLACE';if(prompt(T(`Bu işlem ${del} kaydı siler. Onay için ${word} yazın.`,`This operation deletes ${del} records. Type ${word} to confirm.`))!==word)return;}else if(!confirm(T('Önizlemedeki değişiklikler kaydedilsin mi?','Apply the previewed changes?')))return;
+ const backup={format:'BUYER_V15_BACKUP',project:FIREBASE_CONFIG.projectId,collection:'buyers',at:new Date().toISOString(),rows:fresh};const name='buyer_backup_'+v15Stamp()+'.json';await v15Download(name,backup);if(!confirm(T(`${name} dosyasını güvenli bir yerde kaydettiğinizi doğrulayın. Kaydetmeden devam etmeyin.`,`Confirm that ${name} is saved securely. Do not continue without the backup.`)))return;
+ if(await v15Hash(await v15Snapshot())!==p.hash)throw Error('Database changed while saving backup; preview again.');const up=p.jobs.filter(j=>j.kind!=='delete'),remove=p.jobs.filter(j=>j.kind==='delete');for(const phase of [up,remove])for(let i=0;i<phase.length;i+=50){if(AUTHU?.uid!==p.uid)throw Error('Account changed.');const chunk=phase.slice(i,i+50);await v15CommitChunk(chunk);done+=chunk.length;v15Status(`${done} / ${p.jobs.length}`);}
+ const actual=await v15Snapshot(),expected=new Map(p.snapshot.map(r=>[r.id,r.data]));for(const j of p.jobs){if(j.after===null)expected.delete(j.id);else expected.set(j.id,j.after);}const target=[...expected].map(([id,data])=>({id,data})).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);const verified=await v15Hash(actual)===await v15Hash(target);v15Status(T('Tamamlandı: ','Completed: ')+done+' · '+actual.length+' '+T('firma','buyers')+(verified?' · '+T('Doğrulandı','Verified'):' · '+T('Eşzamanlı değişiklik olabilir; yeniden kontrol edin.','Concurrent changes detected; review the database.')));v15Plan=null;
+ }catch(e){v15Status(T('Durduruldu. İşlenen işlem: ','Stopped. Confirmed committed operations: ')+done+' · '+String(e.message||e));alert('Import stopped. '+done+' confirmed committed operations. Re-export and review before retrying; use backup if necessary.\n'+(e.message||e));v15Plan=null;}finally{v15Busy=false;v15RenderPlan();}}
+$('#l-import').addEventListener('click',()=>{if(v15Admin())$('#v15-panel').hidden=!$('#v15-panel').hidden;});
+$('#v15-export').addEventListener('click',v15Export);
+$('#v15-mode').addEventListener('change',()=>{if(v15Busy)return;v15Plan=null;v15RenderPlan();v15Status('');});
+$('#v15-select').addEventListener('click',()=>{if(!v15Admin()||v15Busy)return;$('#l-import-file').accept=$('#v15-mode').value==='restore'?'.json':'.xlsx,.xls,.csv';$('#l-import-file').click();});
+$('#l-import-file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)await v15Preview(f);});
+$('#v15-apply').addEventListener('click',v15Apply);
+$('#v15-diff').addEventListener('click',async()=>{if(v15Plan&&v15Admin())await v15Download('buyer_changes_'+v15Stamp()+'.json',{mode:v15Plan.mode,changes:v15Plan.jobs});});
+
 renderLocal(); setWhere();
 /* ---- business card photos: Gemini via cardreader.js; Tesseract.js in this browser as fallback ---- */
 const TESS_SRC='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
@@ -1666,7 +1704,7 @@ const W=document.querySelector('.wrap');
 const el=(h)=>{ const d=document.createElement('div'); d.innerHTML=h.trim(); return d.firstElementChild; };
 const L=(tr,en)=>`<span data-l="tr">${tr}</span><span data-l="en">${en}</span>`;
 // top bar
-const nav=el(`<div id="topnav"><div class="brand">${L('Türk Alıcı Bulucu','Turkish Buyer Finder')}<small>${L('Tayvan Ticaret Merkezi · İstanbul','Taiwan Trade Center · Istanbul')}</small></div>
+const nav=el(`<div id="topnav"><div class="brand">${L('Türk Alıcı Bulucu','Turkish Buyer Finder')} <span class="ver" style="color:#ddd">V15</span><small>${L('Tayvan Ticaret Merkezi · İstanbul','Taiwan Trade Center · Istanbul')}</small></div>
  <nav><a href="#/" data-v="home">${L('Tayvan fuar projeleri','Taiwan show projects')}</a><a href="#/db" data-v="db">${L('Alıcı veritabanı','Buyer database')}</a><a href="scan.html">${L('Kartvizit tarama','Scan cards')}</a></nav>
  <div class="tools"></div></div>`);
 document.body.prepend(nav);
