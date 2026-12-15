@@ -1421,14 +1421,17 @@ for(const type of ['click','change','submit','keydown'])document.addEventListene
 window.addEventListener('beforeunload',e=>{if(v151Applying){e.preventDefault();e.returnValue='';}});
 $('#v15-diff').addEventListener('click',async()=>{if(v15Plan&&v15Admin())await v15Download('buyer_changes_'+v15Stamp()+'.json',{mode:v15Plan.mode,changes:v15Plan.jobs});});
 
-/* Fixed "↑ Back to grading" button: shows when the grading controls (database: target-show menu; project: step 3) are scrolled out of view, jumps back to them. */
+/* Fixed "↑ Back to grading" button: always goes to the database's "Target Taiwan show" menu, so another show can be graded.
+   Shown on the database page when that menu is scrolled out of view, and on a project page once you scroll down (grading results). */
 (()=>{ const btn=document.createElement('button'); btn.type='button'; btn.id='to-grade';
   btn.style.cssText='position:fixed;right:20px;bottom:20px;z-index:9998;background:#D98E1F;color:#fff;border:0;border-radius:99px;padding:10px 16px;font:700 14px var(--body);box-shadow:0 6px 18px rgba(0,0,0,.22);cursor:pointer';
   btn.hidden=true; document.body.append(btn);
-  const label=()=>{ btn.textContent=T('↑ Puanlamaya dön','↑ Back to grading'); };
-  const target=()=>['#db-show','#s3 > header','#b-src'].map(q=>$(q)).find(el=>el&&el.offsetParent)||null;
-  const check=()=>{ const el=target(); label(); if(!el){ btn.hidden=true; return; } btn.hidden=el.getBoundingClientRect().bottom>0; };
-  btn.addEventListener('click',()=>{ const el=target(); if(!el) return; scrollTo({top:Math.max(0,el.getBoundingClientRect().top+scrollY-(el.id==='db-show'?200:90)),behavior:'smooth'}); if(el.id==='db-show') setTimeout(()=>el.focus({preventScroll:true}),400); });
+  const h=()=>decodeURIComponent(location.hash||'');
+  const check=()=>{ btn.textContent=T('↑ Puanlamaya dön','↑ Back to grading'); const sel=$('#db-show');
+    if(h()==='#/db'){ btn.hidden=!sel||!sel.offsetParent||sel.getBoundingClientRect().bottom>0; return; }
+    btn.hidden=!(h().startsWith('#/show/')&&scrollY>200); };
+  const go=()=>{ const sel=$('#db-show'); if(!sel) return; scrollTo({top:Math.max(0,sel.getBoundingClientRect().top+scrollY-200),behavior:'smooth'}); setTimeout(()=>{ sel.focus({preventScroll:true}); try{ sel.showPicker&&sel.showPicker(); }catch(e){} },450); };
+  btn.addEventListener('click',()=>{ if(h()!=='#/db'){ location.hash='#/db'; setTimeout(go,350); } else go(); });
   addEventListener('scroll',check,{passive:true}); addEventListener('hashchange',()=>setTimeout(check,50)); addEventListener('resize',check); document.addEventListener('click',()=>setTimeout(check,50)); setInterval(check,1500); })();
 renderLocal(); setWhere();
 /* ---- business card photos: Gemini via cardreader.js; Tesseract.js in this browser as fallback ---- */
