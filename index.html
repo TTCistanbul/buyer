@@ -959,10 +959,19 @@ function resetGrading(){ Object.assign(B,{rows:[],results:[],tick:null,local:fal
   const t=$('#b-text'); if(t) t.value=''; const sr=$('#b-src'); if(sr) sr.value=''; const st=$('#b-status'); if(st) st.textContent=''; const fn=$('#b-file-name'); if(fn) fn.textContent='';
   const bar=$('#b-bar'); if(bar) bar.hidden=true; }
 function tagGradedShow(showVal){ if(!B.local||!B.localIds) return; const sh=String(showVal||'').split(' — ')[0].trim().slice(0,80); if(!sh) return;
-  let n=0; B.results.forEach((r,j)=>{ if(!r||!['HIGH','MEDIUM'].includes(r.priority)) return; const id=B.localIds[j];
-    const i=LOCAL.findIndex(x=>(x._id||bid(x.company))===id); if(i<0) return; const have=showsOf(LOCAL[i]); if(have.includes(sh)) return;
-    LOCAL[i].shows=[...have,sh]; n++; try{ cloudPut({_id:id,company:LOCAL[i].company,shows:[sh]},false,false); }catch(e){ console.warn(e); } });
-  if(n){ try{ saveLocal(); }catch(e){} renderLocal(); $('#b-status').textContent+=T(` · ${n} A/B firma “${sh}” fuarına eklendi`,` · ${n} A/B companies tagged “${sh}”`); } }
+  // A/B get the show tag; the tag is also written to gradedShows so a later grading can take it back.
+  // Companies that drop to C/D lose the tag only if grading had added it (tags set by hand or by a list stay).
+  let n=0,m=0; const FV=firebase.firestore.FieldValue, now=new Date().toISOString(), who=me()!=='—'?me():AUTHU.email;
+  B.results.forEach((r,j)=>{ if(!r) return; const id=B.localIds[j];
+    const i=LOCAL.findIndex(x=>(x._id||bid(x.company))===id); if(i<0) return; const x=LOCAL[i], have=showsOf(x), gs=Array.isArray(x.gradedShows)?x.gradedShows:[];
+    const ab=['HIGH','MEDIUM'].includes(r.priority);
+    if(ab&&!have.includes(sh)){ x.shows=[...have,sh]; x.gradedShows=[...gs,sh]; n++;
+      if(SHARED) db.collection('buyers').doc(id).set({shows:FV.arrayUnion(sh),gradedShows:FV.arrayUnion(sh),upBy:who,upEmail:AUTHU.email,upAt:now},{merge:true}).catch(cloudErr); }
+    else if(!ab&&gs.includes(sh)){ x.shows=have.filter(s=>s!==sh); x.gradedShows=gs.filter(s=>s!==sh); m++;
+      if(SHARED) db.collection('buyers').doc(id).set({shows:FV.arrayRemove(sh),gradedShows:FV.arrayRemove(sh),upBy:who,upEmail:AUTHU.email,upAt:now},{merge:true}).catch(cloudErr); } });
+  if(n||m){ try{ saveLocal(); }catch(e){} renderLocal();
+    if(n) $('#b-status').textContent+=T(` · ${n} A/B firma “${sh}” fuarına eklendi`,` · ${n} A/B companies tagged “${sh}”`);
+    if(m) $('#b-status').textContent+=T(` · artık A/B olmayan ${m} firmadan “${sh}” etiketi kaldırıldı`,` · “${sh}” tag removed from ${m} companies that are no longer A/B`); } }
 // Grading by rules (no AI): Taiwanese brands on the office list first, then words in the company name and activity.
 const fold=x=>String(x||'').toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ı/g,'i');
 const RX_EXCL=/\b(dernegi?|federasyonu?|vakfi|odasi|birligi|fuarcilik|fuar|medya|dergisi?|yayincilik|yayinlari|gazetesi?|televizyon|radyo|akaryakit|association|federation|chamber|magazine|media|publishing)\b/;
