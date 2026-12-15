@@ -973,7 +973,7 @@ const RX_IMP2=/(ithalat|ithal\b|distrib|\bbayi|yetkili satici|temsilci|import|to
 const RX_EXPORT=/(ihracat|ihracatci|export)/;
 const FACTORY_SHOWS=['TIMTOS','TAIPEI AMPA','TAITRONICS','Energy Taiwan','COMPUTEX','TADTE','FOOD TAIPEI','TAIPEI CYCLE'];
 const ROLE_W=new Set('importer importers distributor distributors dealer dealers wholesaler wholesalers supplier suppliers buyer buyers retailer retailers chain chains contractor contractors integrator integrators manufacturer manufacturers maker makers procurement company companies firm firms brand brands agent agents reseller resellers shop shops store stores operator operators user users end and for of the with ithalatcisi ithalatcilari ithalatci distributoru distributorleri distributor bayi bayileri bayisi toptancisi toptancilari toptanci tedarikcisi tedarikcileri alicisi alicilari ureticisi ureticileri uretici firmalari firmasi firma sirketleri sirketi zinciri zincirleri magazasi magazalari magazalar satin alma alim temsilcisi entegratoru entegratorleri muteahhidi muteahhitleri perakendecisi perakendeciler ve ile icin satici saticilari kullanicilari isletmeleri turkiye turkey turk turkish istanbul ankara izmir bursa local yerli'.split(' '));
-const GENERIC_W=new Set('urun urunleri urunler product products part parts parca parcalari parcasi sistem sistemleri systems system ekipman ekipmanlari ekipmanlar equipment malzeme malzemeleri materials material solution solutions cozum cozumleri teknoloji teknolojileri technology technologies aksesuar aksesuarlari accessories yedek spare cihaz cihazlari device devices makine makineleri machine machines ticaret ticareti sanayi sanayii limited sirketi anonim marka markasi markalari markalar yetkili temsilci temsilcisi temsilciligi resmi turkiye turkey turk satin alma tedarik tedarikci genel isleme islem endustri endustriyel industrial industry tech teknik design tasarim ozel ortagi ortak partner provider master saticisi satici yan hizmet hizmetleri service services global international uluslararasi grup group makina makinasi makinalari makinesi markali'.split(' '));
+const GENERIC_W=new Set('urun urunleri urunler product products part parts parca parcalari parcasi sistem sistemleri systems system ekipman ekipmanlari ekipmanlar equipment malzeme malzemeleri materials material solution solutions cozum cozumleri teknoloji teknolojileri technology technologies aksesuar aksesuarlari accessories yedek spare cihaz cihazlari device devices makine makineleri machine machines ticaret ticareti sanayi sanayii limited sirketi anonim marka markasi markalari markalar yetkili temsilci temsilcisi temsilciligi resmi turkiye turkey turk satin alma tedarik tedarikci genel isleme islem endustri endustriyel industrial industry tech teknik design tasarim ozel ortagi ortak partner provider master saticisi satici yan hizmet hizmetleri service services global international uluslararasi grup group makina makinasi makinalari makinesi markali taahhut kurumsal'.split(' '));
 const KW_CACHE={};
 const eJoin=x=>String(x).replace(/\be[\s-]?(ticaret|commerce)/g,'e$1');
 function showTerms(show){ const k=kwKey(show||''); if(!k) return []; if(KW_CACHE[k]) return KW_CACHE[k];
@@ -995,6 +995,9 @@ function srcFit(k,lists){ if(!k) return '';
   for(const l of lists){ const ln=srcNorm(l); if(ln.length<3||SRC_GENERAL.has(ln)) continue;
     if(names.some(n=>ln===n||ln.startsWith(n+' ')||n.startsWith(ln+' '))) return srcBase(l); }
   return ''; }
+// A keyword phrase matches only as consecutive words ("flexible production … packaging" is not "flexible packaging").
+const stemHit=(s,w)=>s[0]==='='?(w===s.slice(1)||w===s.slice(1)+'lar'||w===s.slice(1)+'ler'):w.startsWith(s);
+function phraseIn(stems,words){ for(let i=0;i+stems.length<=words.length;i++){ if(stems.every((s,j)=>stemHit(s,words[i+j]))) return true; } return false; }
 function gradeByRules(company,info,tb,repr,show,ids){
   const c=fold(company), t=c+' '+fold(info), hit=re=>{ const m=t.match(re); return m?m[0].trim():''; };
   let h;
@@ -1008,7 +1011,7 @@ function gradeByRules(company,info,tb,repr,show,ids){
   const k=kwKey(show||''), maker=hit(RX_MAKE);
   // 1) product match with this show's keywords (by zone)
   const words=eJoin(t).split(/[^a-z0-9]+/).filter(Boolean);
-  const zones=new Map(); for(const term of showTerms(show)){ if(zones.has(term.zone)) continue; if(term.stems.every(s=>s[0]==='='?words.some(w=>w===s.slice(1)||w===s.slice(1)+'lar'||w===s.slice(1)+'ler'):words.some(w=>w.startsWith(s)))) zones.set(term.zone,term.label); }
+  const zones=new Map(); for(const term of showTerms(show)){ if(zones.has(term.zone)) continue; if(phraseIn(term.stems,words)) zones.set(term.zone,term.label); }
   if(zones.size){ const p=Math.min(zones.size,3)*3; score+=p; const l=[...new Set(zones.values())].slice(0,3).join(', '); tr.push(`Ürün uyuyor: ${l} (+${p})`); en.push(`Product match: ${l} (+${p})`); }
   // 1b) came from a list collected for this show (its fair or association is one of this show's sources)
   let lists=[];
