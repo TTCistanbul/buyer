@@ -1388,7 +1388,7 @@ $('#v15-diff').addEventListener('click',async()=>{if(v15Plan&&v15Admin())await v
   btn.style.cssText='position:fixed;right:20px;bottom:20px;z-index:9998;background:#D98E1F;color:#fff;border:0;border-radius:99px;padding:10px 16px;font:700 14px var(--body);box-shadow:0 6px 18px rgba(0,0,0,.22);cursor:pointer';
   btn.hidden=true; document.body.append(btn);
   const label=()=>{ btn.textContent=T('↑ Puanlamaya dön','↑ Back to grading'); };
-  const target=()=>['#db-show','#s3'].map(q=>$(q)).find(el=>el&&el.offsetParent)||null;
+  const target=()=>['#db-show','#s3 > header','#b-src'].map(q=>$(q)).find(el=>el&&el.offsetParent)||null;
   const check=()=>{ const el=target(); label(); if(!el){ btn.hidden=true; return; } btn.hidden=el.getBoundingClientRect().bottom>0; };
   btn.addEventListener('click',()=>{ const el=target(); if(!el) return; scrollTo({top:Math.max(0,el.getBoundingClientRect().top+scrollY-(el.id==='db-show'?200:90)),behavior:'smooth'}); if(el.id==='db-show') setTimeout(()=>el.focus({preventScroll:true}),400); });
   addEventListener('scroll',check,{passive:true}); addEventListener('hashchange',()=>setTimeout(check,50)); addEventListener('resize',check); document.addEventListener('click',()=>setTimeout(check,50)); setInterval(check,1500); })();
