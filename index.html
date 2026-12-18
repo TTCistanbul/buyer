@@ -761,16 +761,18 @@ async function readFile(f){
   $('#b-sheet').value=String(best); $('#b-sheet').hidden=names.length<2; $('#b-sheet-l').hidden=names.length<2;
   return {...sheetToTable(WB.Sheets[names[best]]),sheets:names.length,sheet:names[best]};
 }
+// HubSpot template headers carry the property in angle brackets (“First Name <CONTACT firstname>”): ignore it when matching.
+const hNorm=h=>String(h).replace(/\s*<[^>]*>\s*$/,'').trim();
 // Column names of HubSpot exports (and our own HubSpot file) are matched first, exactly.
 const EXACT_COL={company:['company name','company','firma','firma adı','şirket'],contact:['yetkili','contact person','ad soyad','full name','yetkili (ad soyad)'],email:['email','e-mail','e-posta'],phone:['phone number','phone','telefon'],mobile:['mobile phone number','cep telefonu','gsm'],title:['job title','görevi','unvan'],web:['website url','website','web','company domain name'],address:['street address','address','adres'],city:['city','şehir'],country:['country/region','country','ülke'],info:['industry','description','about us','faaliyet','ürün / faaliyet'],source:['card source','original source','kaynak'],brands:['taiwanese brands','markalar']};
-function joinNames(){ const lc=B.headers.map(h=>String(h).trim().toLowerCase()); const f=lc.indexOf('first name'), l=lc.indexOf('last name');
+function joinNames(){ const lc=B.headers.map(h=>hNorm(h).toLowerCase()); const f=lc.indexOf('first name'), l=lc.indexOf('last name');
   if(f<0||l<0||lc.some(h=>EXACT_COL.contact.includes(h))) return;
   B.headers=[...B.headers,'Yetkili (Ad Soyad)']; B.rows=B.rows.map(r=>[...r,[r[f],r[l]].map(x=>String(x||'').trim()).filter(Boolean).join(' ')]); }
-function guessMap(headers){ const used=new Set(), m={}, lc=headers.map(h=>String(h).trim().toLowerCase().replace(/i̇/g,'i')), lcTr=headers.map(h=>String(h).trim().toLocaleLowerCase('tr'));
+function guessMap(headers){ const used=new Set(), m={}, lc=headers.map(h=>hNorm(h).toLowerCase().replace(/i̇/g,'i')), lcTr=headers.map(h=>hNorm(h).toLocaleLowerCase('tr'));
   const NEVER=/contact owner|record id|lead status|lifecycle|create date|last activity|owner|^id$/i;
   for(const [k,,re] of FIELDS){
     let idx=lc.findIndex((h,i)=>!used.has(i)&&((EXACT_COL[k]||[]).includes(h)||(EXACT_COL[k]||[]).includes(lcTr[i])));
-    if(idx<0) idx=headers.findIndex((h,i)=>!used.has(i)&&!NEVER.test(h)&&re.test(h)&&!(k==='company'&&/first name|last name|^ad$|^soyad/i.test(h)));
+    if(idx<0) idx=headers.findIndex((h,i)=>(h=hNorm(h),!used.has(i)&&!NEVER.test(h)&&re.test(h))&&!(k==='company'&&/first name|last name|^ad$|^soyad/i.test(h)));
     if(k==='company'&&idx<0) idx=0;
     if(idx>=0){ used.add(idx); m[k]=idx; } }
   return m; }
@@ -785,7 +787,7 @@ async function readMany(files){
       const name=(sheets.length>1?`${base} – ${s.n}`:base).slice(0,200); lists.push({name,count:rows.length});
       for(const r of rows){ const v=MULTI_KEYS.map(k=>k==='source'?(m.source!=null&&String(r[m.source]||'').trim()||name):(m[k]!=null?String(r[m[k]]??'').trim():'')); if(v[0]) out.push(v); } } }
   return {headers:MULTI_HEAD,rows:out,lists}; }
-function joinNamesOf(headers,rows){ const lc=headers.map(h=>String(h).trim().toLowerCase()); const f=lc.indexOf('first name'), l=lc.indexOf('last name');
+function joinNamesOf(headers,rows){ const lc=headers.map(h=>hNorm(h).toLowerCase()); const f=lc.indexOf('first name'), l=lc.indexOf('last name');
   if(f<0||l<0||lc.some(h=>EXACT_COL.contact.includes(h))) return {headers,rows};
   return {headers:[...headers,'Yetkili (Ad Soyad)'],rows:rows.map(r=>[...r,[r[f],r[l]].map(x=>String(x||'').trim()).filter(Boolean).join(' ')])}; }
 function showMap(){
