@@ -90,6 +90,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 #l-tbl td{display:block;border:0;padding:0;font-size:12.5px;color:var(--muted);white-space:normal}#l-tbl td:empty{display:none}
 #l-tbl td:first-child{flex:1 1 60%;font-size:15px;color:var(--ink);order:0}#l-tbl td:last-child{order:1;margin-left:auto}#l-tbl td:not(:first-child):not(:last-child){order:2}
 #l-tbl td:nth-last-child(2),#l-tbl td:nth-last-child(3){flex-basis:100%}#l-tbl td[colspan]{flex-basis:100%;font-size:14px}}.dropzone.done{border-color:#16a34a;background:#ecfdf3}.dropzone.fail{border-color:#b42318;background:#fef3f2}
+#dlbar{position:fixed;left:0;right:0;bottom:0;z-index:9997;background:var(--graphite);color:#F3F2EF;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px max(14px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(0,0,0,.2)}#dlbar[hidden]{display:none}#dlb-n{font-weight:700;margin-right:4px}#dlbar button{padding:9px 14px;border-radius:10px;font-weight:700}#dlbar #dlb-x{background:transparent;color:#F3F2EF;border:1px solid rgba(243,242,239,.5)}body.has-dlbar{padding-bottom:72px}body.has-dlbar #grade-prog{bottom:84px!important}body.has-dlbar #toast{bottom:170px}
 #toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%) translateY(20px);z-index:10000;max-width:min(92vw,520px);padding:12px 18px;border-radius:12px;font:600 15px var(--body);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}#toast.ok{background:#16a34a}#toast.err{background:#b42318}
 .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
 h2{font:700 18px var(--display);margin:8px 0 6px}
@@ -1579,6 +1580,22 @@ for(const type of ['click','change','submit','keydown'])document.addEventListene
 window.addEventListener('beforeunload',e=>{if(v151Applying){e.preventDefault();e.returnValue='';}});
 $('#v15-diff').addEventListener('click',async()=>{if(v15Plan&&v15Admin())await v15Download('buyer_changes_'+v15Stamp()+'.json',{mode:v15Plan.mode,changes:v15Plan.jobs});});
 
+/* Download bar: once companies are ticked, a bar at the bottom of the screen offers the downloads without scrolling the whole list */
+(()=>{ const bar=document.createElement('div'); bar.id='dlbar'; bar.hidden=true; bar.setAttribute('role','region');
+  bar.innerHTML='<span id="dlb-n"></span><button type="button" id="dlb-hs" class="primary"></button><button type="button" id="dlb-x"></button>';
+  document.body.append(bar);
+  const ticked=()=>B&&B.tick&&B.results?B.tick.filter((x,i)=>x&&!(B.results[i]&&B.results[i].priority==='EXCLUDE')).length:0;
+  const dl=()=>document.querySelector('fieldset.dl');
+  const check=()=>{ const n=ticked(), f=dl(), onShow=decodeURIComponent(location.hash||'').startsWith('#/show/');
+    const r=f&&f.offsetParent?f.getBoundingClientRect():null, inView=r&&r.top<innerHeight-60&&r.bottom>80;
+    const show=onShow&&n>0&&!!r&&!inView;
+    bar.hidden=!show; document.body.classList.toggle('has-dlbar',show);
+    if(show){ $('#dlb-n').textContent=T(`${n} firma seçildi`,`${n} companies ticked`,`已選 ${n} 家`); $('#dlb-hs').textContent='⬇ '+T('HubSpot dosyası','HubSpot file','HubSpot 檔'); $('#dlb-x').textContent='⬇ Excel'; } };
+  const goDl=()=>{ const f=dl(); if(f) f.scrollIntoView({behavior:'smooth',block:'center'}); };
+  $('#dlb-hs').addEventListener('click',()=>{ goDl(); setTimeout(()=>$('#b-hs').click(),450); });
+  $('#dlb-x').addEventListener('click',()=>{ goDl(); const c=$('#b-xlsx-tick'); if(c) c.checked=true; setTimeout(()=>$('#b-xlsx').click(),450); });
+  addEventListener('scroll',check,{passive:true}); addEventListener('resize',check); addEventListener('hashchange',()=>setTimeout(check,60));
+  document.addEventListener('click',()=>setTimeout(check,60)); document.addEventListener('change',()=>setTimeout(check,60)); setInterval(check,1500); })();
 /* Fixed "↑ Back to grading" button: always goes to the database's "Target Taiwan show" menu, so another show can be graded.
    Shown on the database page when that menu is scrolled out of view, and on a project page once you scroll down (grading results). */
 (()=>{ const btn=document.createElement('button'); btn.type='button'; btn.id='to-grade';
@@ -1587,7 +1604,7 @@ $('#v15-diff').addEventListener('click',async()=>{if(v15Plan&&v15Admin())await v
   const h=()=>decodeURIComponent(location.hash||'');
   const check=()=>{ btn.textContent=T('↑ Puanlamaya dön','↑ Back to grading'); const sel=$('#db-show');
     if(h()==='#/db'){ btn.hidden=!sel||!sel.offsetParent||sel.getBoundingClientRect().bottom>0; return; }
-    btn.hidden=!(h().startsWith('#/show/')&&scrollY>200); };
+    btn.hidden=!(h().startsWith('#/show/')&&scrollY>200)||document.body.classList.contains('has-dlbar'); };
   const go=()=>{ const sel=$('#db-show'); if(!sel) return; scrollTo({top:Math.max(0,sel.getBoundingClientRect().top+scrollY-200),behavior:'smooth'}); setTimeout(()=>{ sel.focus({preventScroll:true}); try{ sel.showPicker&&sel.showPicker(); }catch(e){} },450); };
   btn.addEventListener('click',()=>{ if(h()!=='#/db'){ location.hash='#/db'; setTimeout(go,350); } else go(); });
   addEventListener('scroll',check,{passive:true}); addEventListener('hashchange',()=>setTimeout(check,50)); addEventListener('resize',check); document.addEventListener('click',()=>setTimeout(check,50)); setInterval(check,1500); })();
