@@ -178,7 +178,18 @@ header{display:none}
 #topnav .brand{font:700 16px var(--display);margin-right:6px}
 #topnav .brand small{display:block;font:400 11px var(--body);opacity:.7}
 #topnav nav{display:flex;gap:4px;flex-wrap:wrap}
-@media (max-width:700px){#topnav nav{flex-wrap:nowrap;overflow-x:auto;width:100%;min-width:0;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:100%}#topnav nav::-webkit-scrollbar{display:none}#topnav nav a{white-space:nowrap;flex:none}}
+@media (max-width:700px){
+ #topnav{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;padding:10px 14px!important;margin-bottom:12px}
+ #topnav .brand{grid-column:1;grid-row:1;font-size:15px;margin:0;align-self:center}#topnav .brand small,#topnav .brand .ver{display:none}
+ #bk-btn{grid-column:2;grid-row:1;margin:0!important;padding:5px 9px!important}#bk-btn .bk-t{display:none}
+ #topnav nav{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%}
+ #topnav nav a{text-align:center;padding:9px 6px;font-size:13px;line-height:1.25;background:rgba(255,255,255,.06)}
+ #topnav .tools{grid-column:1/-1;margin:0!important;flex-wrap:nowrap}#topnav .tools input{flex:1;min-width:0;width:auto!important}
+ #bk-warn{margin:0 14px 12px!important;font-size:14px;padding:8px 12px!important}
+ .view-h h1,#v-db h1{font-size:24px}
+ .stepnav{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px!important}.stepnav button{display:block!important;justify-content:center!important;text-align:center;padding:8px 4px!important;font-size:12.5px!important;line-height:1.2;border-radius:10px!important}
+ #a-src tr:first-child{display:none}#a-src,#a-src tbody{display:block}#a-src tr{display:flex;flex-wrap:wrap;gap:6px 10px;padding:12px 4px;border-bottom:1px solid var(--line)}
+ #a-src td{display:block;border:0;padding:0;font-size:13px;white-space:normal!important}#a-src td:first-child{flex:1 1 100%;font-size:15px}#a-src td:empty{display:none}#a-src td:not(:first-child):not(.howcell){flex:1 1 100%;color:var(--muted)}}
 #topnav nav a{color:#F3F2EF;text-decoration:none;font:600 14px var(--body);padding:7px 12px;border-radius:8px}
 #topnav nav a:hover{background:rgba(255,255,255,.08)}
 #topnav nav a[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
@@ -1935,7 +1946,7 @@ const isEva=()=>!!(AUTHU&&String(AUTHU.email||'').toLowerCase()===ADMIN);
 function backupDue(){ if(!LAST_BACKUP) return true; return (Date.now()-new Date(LAST_BACKUP).getTime())/864e5>=BACKUP_DAYS; }
 function renderBackup(){ const nav=$('#topnav'); if(!nav) return;
   let b=$('#bk-btn'); if(!b){ b=document.createElement('button'); b.id='bk-btn'; b.type='button'; b.style.cssText='margin-left:auto;background:none;color:#F3F2EF;border:1px solid rgba(243,242,239,.4);border-radius:8px;padding:6px 12px;font:600 13px var(--body);cursor:pointer'; nav.append(b); b.addEventListener('click',fullBackup); }
-  b.hidden=!isEva(); b.textContent=T('💾 Tam yedek','💾 Full backup');
+  b.hidden=!isEva(); b.innerHTML='💾 <span class="bk-t">'+esc(T('Tam yedek','Full backup'))+'</span>'; b.setAttribute('aria-label',T('Tam yedek','Full backup'));
   b.title=LAST_BACKUP?T('Son yedek: ','Last backup: ')+fmt(LAST_BACKUP):T('Henüz yedek yok','No backup yet');
   let w=$('#bk-warn'); if(!w){ w=document.createElement('div'); w.id='bk-warn'; w.style.cssText='margin:-8px auto 16px;max-width:1140px;padding:10px 14px;border-radius:10px;background:#FBEBD2;color:#6b4a10;font-weight:600;display:flex;gap:12px;align-items:center;flex-wrap:wrap'; nav.after(w); }
   w.hidden=!(isEva()&&backupDue()); w.style.display=w.hidden?'none':'flex';

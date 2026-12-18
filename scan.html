@@ -18,7 +18,7 @@
   header .brand b{font-size:16px}
   header .brand small{font-size:11px;opacity:.7}
   header .topnav{display:flex;gap:4px;flex-wrap:wrap}
-  @media (max-width:700px){header .topnav{flex-wrap:nowrap;overflow-x:auto;width:100%;min-width:0;scrollbar-width:none}header .topnav::-webkit-scrollbar{display:none}header .topnav a{white-space:nowrap;flex:none}}
+  @media (max-width:700px){header .topnav{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%}header .topnav a{text-align:center;padding:9px 6px;font-size:13px;background:rgba(255,255,255,.06)}header .topnav a[aria-current="page"]{background:var(--accent)}}
   header .topnav a{color:#F3F2EF;text-decoration:none;font-weight:600;font-size:14px;padding:7px 12px;border-radius:8px}
   header .topnav a:hover{background:rgba(255,255,255,.08)}
   header .topnav a[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
