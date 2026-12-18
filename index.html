@@ -1191,7 +1191,7 @@ let buyerLatest=null,buyerPending=null,buyerTimer=null,buyerError=null,buyerLive
 function buyerSignal(){document.dispatchEvent(new Event('buyer-data-change'));}
 function buyerSyncLabel(){const el=$('#l-sync-state'), btn=$('#l-refresh');if(!el||!btn)return;btn.hidden=!SHARED||!buyerError;btn.disabled=v151Applying;el.textContent=!SHARED?'':buyerError?T('Senkronizasyon durdu: ','Sync stopped: ')+String(buyerError.code||buyerError.message||buyerError):buyerLive?T('Sunucuyla eşitlendi','Server synced'):T('Sunucu bekleniyor / çevrimdışı','Waiting for server / offline');}
 function flushBuyerRender(){if(buyerTimer!==null){clearTimeout(buyerTimer);buyerTimer=null;}if(v151Applying||!buyerPending||!SHARED)return;const qs=buyerPending;buyerPending=null;
- LOCAL=qs.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>String(b.upAt||b.at||'').localeCompare(String(a.upAt||a.at||'')));
+ LOCAL=qs.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>String(b.upAt||b.at||'').localeCompare(String(a.upAt||a.at||''))); try{ cleanupBanner(); }catch(e){}
  if(editKey){editIdx=LOCAL.findIndex(x=>x._id===editKey);if(editIdx<0)resetForm();}renderLocal();
  if(buyerFirst&&buyerLive){buyerFirst=false;let mine=[];try{mine=JSON.parse(localStorage.getItem('tab_local')||'[]');}catch(e){}if(Array.isArray(mine)&&mine.length&&confirm(T(`Bu tarayıcıda ${mine.length} firma var. Ortak listeye aktarılsın mı?`,`${mine.length} companies are saved in this browser. Move them to the shared list?`))){for(const v of mine)addLocal(v);try{localStorage.removeItem('tab_local');}catch(e){}renderLocal();}}
 }
@@ -1449,6 +1449,30 @@ async function v15Apply(){const p=v15Plan;if(v15Busy||!p||!p.jobs.length)return;
  const actual=await v15Snapshot(true),expected=new Map(p.snapshot.map(r=>[r.id,r.data]));for(const j of p.jobs){if(j.after===null)expected.delete(j.id);else expected.set(j.id,j.after);}const target=[...expected].map(([id,data])=>({id,data})).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);const verified=await v15Hash(actual)===await v15Hash(target);v15Status(T('Tamamlandı: ','Completed: ')+done+' · '+actual.length+' '+T('firma','buyers')+(verified?' · '+T('Doğrulandı','Verified'):' · '+T('Eşzamanlı değişiklik olabilir; yeniden kontrol edin.','Concurrent changes detected; review the database.')));v15Plan=null;
  }catch(e){v15Status(T('Durduruldu. İşlenen işlem: ','Stopped. Confirmed committed operations: ')+done+' · '+buyerErrorText(e));alert('Import stopped. '+done+' confirmed committed operations. Re-export and review before retrying; use backup if necessary.\n'+buyerErrorText(e));v15Plan=null;}finally{v15Busy=false;v151Applying=false;v15RenderPlan();buyerSyncLabel();scheduleBuyerRender();}}
 $('#l-import').addEventListener('click',()=>{if(v15Admin())$('#v15-panel').hidden=!$('#v15-panel').hidden;});
+/* ---- One-off cleanup (Dec 2026): the September petty-cash file was imported into the buyer database by mistake ---- */
+const CLEAN_TXT='9月週轉金盤點表';
+function cleanupBanner(){ let el=document.getElementById('cleanup-banner');
+  const n=(typeof isEva==='function'&&isEva()&&SHARED)?LOCAL.filter(x=>srcList(x).some(s=>s.includes(CLEAN_TXT))).length:0;
+  if(!n){ if(el) el.remove(); return; }
+  if(!el){ el=document.createElement('div'); el.id='cleanup-banner';
+    el.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:9999;background:#b42318;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:15px';
+    el.innerHTML='<span id="cb-t" style="flex:1;min-width:180px"></span><button type="button" id="cb-go" style="background:#fff;color:#b42318;border:0;border-radius:8px;padding:8px 14px;font-weight:700">🗑 全部刪除</button>';
+    document.body.append(el);
+    el.querySelector('#cb-go').addEventListener('click',async()=>{ const pick=LOCAL.filter(x=>srcList(x).some(s=>s.includes(CLEAN_TXT)));
+      if(!pick.length) return cleanupBanner();
+      if(!confirm(`要永久刪除來源含「${CLEAN_TXT}」的 ${pick.length} 筆資料嗎？刪除後無法復原。\n\n（如果某家公司還有其他來源，只會拿掉這個來源，公司保留。）`)) return;
+      const b=el.querySelector('#cb-go'); b.disabled=true; let del=0, upd=0, err=0, last='';
+      for(let i=0;i<pick.length;i++){ const x=pick[i], rest=srcList(x).filter(s=>!s.includes(CLEAN_TXT));
+        try{ if(rest.length){ await db.collection('buyers').doc(x._id).set({source:rest.join(SEP),upBy:me(),upEmail:AUTHU.email,upAt:new Date().toISOString()},{merge:true}); upd++; }
+          else { await db.collection('buyers').doc(x._id).delete(); del++; } }
+        catch(e){ err++; last=(e&&(e.code||e.message))||String(e); }
+        el.querySelector('#cb-t').textContent=`刪除中… ${i+1}/${pick.length}`; }
+      for(const [k,L] of Object.entries(LISTS||{})) if(L&&String(L.name||'').includes(CLEAN_TXT)){ try{ await db.collection('lists').doc(k).delete(); }catch(e){} }
+      el.querySelector('#cb-t').textContent=`完成：刪除 ${del} 筆`+(upd?`，${upd} 家公司只拿掉這個來源`:'')+(err?`。⚠ ${err} 筆失敗（${last}）`:'。');
+      b.textContent='關閉'; b.disabled=false; b.onclick=()=>el.remove(); });
+  }
+  if(!el.querySelector('#cb-go').disabled&&el.querySelector('#cb-go').textContent.includes('刪除')) el.querySelector('#cb-t').textContent=`買主資料庫裡有 ${n} 筆來源是「${CLEAN_TXT}」的資料（誤匯入）。`;
+}
 /* ---- Admin: delete records added by mistake (by source and/or date added) ---- */
 const ddDay=x=>{ const t=x.at||x.upAt; if(!t) return ''; const d=new Date(t); return isNaN(d)?'':`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 let DD=[];
