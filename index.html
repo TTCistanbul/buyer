@@ -80,7 +80,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .notice{background:var(--soft);border-left:4px solid var(--accent);padding:10px 12px;font-size:13px;border-radius:4px}
 .status{font:500 13px var(--mono);color:var(--muted);min-height:20px}
 .bar{height:6px;background:var(--soft);border-radius:3px;overflow:hidden}
-.dropzone{border:2px dashed var(--line);border-radius:10px;padding:10px;transition:background .15s,border-color .15s}.dropzone.over{border-color:var(--accent);background:var(--soft)}
+.dropzone{border:2px dashed var(--line);border-radius:10px;padding:10px;transition:background .15s,border-color .15s}.dropzone.over{border-color:var(--accent);background:var(--soft)}.dropzone.done{border-color:#16a34a;background:#ecfdf3}.dropzone.fail{border-color:#b42318;background:#fef3f2}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);z-index:10000;max-width:min(92vw,520px);padding:12px 18px;border-radius:12px;font:600 15px var(--body);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}#toast.ok{background:#16a34a}#toast.err{background:#b42318}
 .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
 h2{font:700 18px var(--display);margin:8px 0 6px}
 h2 small{font-weight:400;color:var(--muted);font-size:14px}
@@ -531,6 +532,11 @@ const $=s=>document.querySelector(s);
 let LANG='tr'; try{ const l=localStorage.getItem('tab_lang'); if(l==='en'||l==='tr') LANG=l; }catch(e){}
 document.documentElement.dataset.lang=LANG; document.documentElement.lang=LANG;
 const T=(tr,en)=>LANG==='en'?en:tr;
+// Upload feedback: green/red box + toast at the bottom
+function upFeedback(zone,ok,msg,nameEl,fname){ let t=document.getElementById('toast'); if(!t){ t=document.createElement('div'); t.id='toast'; t.setAttribute('role','status'); t.setAttribute('aria-live','polite'); document.body.append(t); }
+  t.textContent=(ok?'✅ ':'⚠ ')+msg; t.className=(ok?'ok':'err')+' show'; clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),ok?3500:6000);
+  if(zone){ zone.classList.remove('done','fail'); void zone.offsetWidth; zone.classList.add(ok?'done':'fail'); clearTimeout(zone._h); zone._h=setTimeout(()=>zone.classList.remove('done','fail'),ok?4000:6000); }
+  if(nameEl&&fname) nameEl.textContent=(ok?'✅ ':'⚠ ')+fname; }
 // Column names that come from our own lists (Turkish) are shown in English when English is chosen.
 const HDR_EN={'Firma':'Company','Yetkili':'Contact','Yetkili (Ad Soyad)':'Contact','Görevi':'Job title','E-posta':'Email','Telefon':'Phone','Cep telefonu':'Mobile','Web':'Web','Adres':'Address','Şehir':'City','Ülke':'Country','Diğer bilgi':'Other info','Markalar':'Brands','Kaynak':'Source','Faaliyet':'Activity','Sayfa':'Page','Ürün / Faaliyet':'Product / activity','İMDER sayfası':'İMDER page','Sütun':'Column'};
 const HL=h=>T(h,HDR_EN[String(h).trim()]||h);
@@ -822,7 +828,7 @@ $('#b-file-btn').addEventListener('click',e=>{ e.preventDefault(); $('#b-file').
   document.addEventListener('dragleave',e=>{ if(has(e)&&area().contains(e.target)&&--depth<=0){ depth=0; zone.classList.remove('over'); } });
   document.addEventListener('drop',e=>{ if(!has(e)||!area().contains(e.target)) return; e.preventDefault(); depth=0; zone.classList.remove('over');
     const files=[...e.dataTransfer.files].filter(f=>OK.test(f.name));
-    if(!files.length){ $('#b-status').textContent=T('Sadece Excel veya CSV dosyası bırakılabilir.','Only Excel or CSV files can be dropped.'); return; }
+    if(!files.length){ $('#b-status').textContent=T('Sadece Excel veya CSV dosyası bırakılabilir.','Only Excel or CSV files can be dropped.'); upFeedback(zone,false,T('Sadece Excel veya CSV dosyası','Excel or CSV files only')); return; }
     const dt=new DataTransfer(); files.forEach(f=>dt.items.add(f)); const inp=$('#b-file'); inp.files=dt.files; inp.dispatchEvent(new Event('change',{bubbles:true}));
     zone.scrollIntoView({behavior:'smooth',block:'center'}); });
 })();
@@ -830,12 +836,12 @@ $('#b-file').addEventListener('change',async e=>{ if(e.target.files[0]) $('#b-fi
   const f=e.target.files[0]; if(!f) return;
   if(e.target.files.length>1){ try{ B.foundIds=null; B.local=false; const r=await readMany([...e.target.files]); B.readAt=new Date().toISOString(); B.headers=r.headers; B.rows=r.rows; B.lists=r.lists;
       $('#b-file-name').textContent=T(`${r.lists.length} liste`,`${r.lists.length} lists`); $('#b-src').value=''; $('#b-sheet').hidden=true; $('#b-sheet-l').hidden=true; showMap();
-      $('#b-status').textContent=T(`${r.lists.length} liste okundu, toplam ${r.rows.length} firma. Kaynak sütunu dosya adıdır.`,`${r.lists.length} lists read, ${r.rows.length} companies in total. The Source column is the file name.`); srcWarn(); autoGrade(); }
-    catch(err){ $('#b-status').textContent=T('Dosyalar okunamadı: ','Could not read the files: ')+(err.message||err); }
+      $('#b-status').textContent=T(`${r.lists.length} liste okundu, toplam ${r.rows.length} firma. Kaynak sütunu dosya adıdır.`,`${r.lists.length} lists read, ${r.rows.length} companies in total. The Source column is the file name.`); srcWarn(); upFeedback($('#b-drop'),true,T(`Yüklendi: ${r.lists.length} dosya, ${r.rows.length} firma`,`Uploaded: ${r.lists.length} files, ${r.rows.length} companies`),$('#b-file-name'),T(`${r.lists.length} liste`,`${r.lists.length} lists`)); autoGrade(); }
+    catch(err){ $('#b-status').textContent=T('Dosyalar okunamadı: ','Could not read the files: ')+(err.message||err); upFeedback($('#b-drop'),false,T('Dosyalar okunamadı','Could not read the files')); }
     e.target.value=''; return; }
   B.lists=null; B.readAt=new Date().toISOString();
-  try{ B.foundIds=null; B.local=false; const r=await readFile(f); B.headers=r.headers; B.rows=r.rows; showMap(); $('#b-status').textContent=T('Dosya okundu: ','File read: ')+f.name+(r.sheets>1?T(` · ${r.sheets} sayfa var, “${r.sheet}” seçildi; başka sayfa için yukarıdan seç`,` · ${r.sheets} sheets, “${r.sheet}” picked; choose another above`):''); autoGrade(); }
-  catch(err){ $('#b-status').textContent=T('Dosya okunamadı. Dosyanın Excel veya CSV olduğundan emin ol.','Could not read the file.'); }
+  try{ B.foundIds=null; B.local=false; const r=await readFile(f); B.headers=r.headers; B.rows=r.rows; showMap(); $('#b-status').textContent=T('Dosya okundu: ','File read: ')+f.name+(r.sheets>1?T(` · ${r.sheets} sayfa var, “${r.sheet}” seçildi; başka sayfa için yukarıdan seç`,` · ${r.sheets} sheets, “${r.sheet}” picked; choose another above`):''); upFeedback($('#b-drop'),true,T(`Yüklendi: ${f.name} (${r.rows.length} satır)`,`Uploaded: ${f.name} (${r.rows.length} rows)`),$('#b-file-name'),f.name); autoGrade(); }
+  catch(err){ $('#b-status').textContent=T('Dosya okunamadı. Dosyanın Excel veya CSV olduğundan emin ol.','Could not read the file.'); upFeedback($('#b-drop'),false,T(`Okunamadı: ${f.name}`,`Could not read: ${f.name}`),$('#b-file-name'),f.name); }
 });
 $('#b-sheet').addEventListener('change',()=>{ if(!WB) return; const n=WB.SheetNames[+$('#b-sheet').value]; const r=sheetToTable(WB.Sheets[n]); B.foundIds=null; B.local=false; B.headers=r.headers; B.rows=r.rows; B.results=[]; showMap(); $('#b-status').textContent=T('Sayfa: ','Sheet: ')+n; autoGrade(); });
 const isTable=t=>{ const l=t.split(/\r?\n/).filter(x=>x.trim()); return l.length>0&&(!!sepOf(l)||!!parseCards(l)); };
@@ -2064,8 +2070,8 @@ window.addEventListener('hashchange',route);
   async function load(f){ $('#hx-status').textContent=''; try{ X.wb=await readWB(f); X.name=f.name.replace(/\.[^.]+$/,''); $('#hx-fname').textContent=f.name;
       const sc=X.wb.SheetNames.map(n=>{ const tb=sheetToTable(X.wb.Sheets[n]); return tb.rows.length?score(tb.headers)*1e6+tb.rows.length:-1; }); const best=sc.indexOf(Math.max(...sc));
       $('#hx-sheet').innerHTML=X.wb.SheetNames.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join(''); $('#hx-sheet').value=String(best); $('#hx-sheet').parentElement.style.display=X.wb.SheetNames.length>1?'':'none';
-      $('#hx-map').hidden=false; $('#hx-map').style.display='grid'; useSheet(best); }
-    catch(err){ $('#hx-status').textContent=T('Dosya okunamadı: ','Could not read the file: ')+(err.message||err); } }
+      $('#hx-map').hidden=false; $('#hx-map').style.display='grid'; useSheet(best); upFeedback($('#hx-drop'),true,T(`Yüklendi: ${f.name} (${X.rows.length} satır)`,`Uploaded: ${f.name} (${X.rows.length} rows)`),$('#hx-fname'),f.name); }
+    catch(err){ $('#hx-status').textContent=T('Dosya okunamadı: ','Could not read the file: ')+(err.message||err); upFeedback($('#hx-drop'),false,T(`Okunamadı: ${f.name}`,`Could not read: ${f.name}`),$('#hx-fname'),f.name); } }
   $('#hx-pick').addEventListener('click',()=>$('#hx-file').click());
   $('#hx-file').addEventListener('change',e=>{ const f=e.target.files[0]; if(f) load(f); e.target.value=''; });
   const zone=$('#hx-drop'), area=$('#v-hx'), has=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files'); let depth=0;
@@ -2073,7 +2079,7 @@ window.addEventListener('hashchange',route);
   area.addEventListener('dragenter',e=>{ if(has(e)){ depth++; zone.classList.add('over'); } });
   area.addEventListener('dragleave',e=>{ if(has(e)&&--depth<=0){ depth=0; zone.classList.remove('over'); } });
   area.addEventListener('drop',e=>{ if(!has(e)) return; e.preventDefault(); depth=0; zone.classList.remove('over'); const f=[...e.dataTransfer.files].find(f=>/\.(xlsx|xls|csv|tsv|txt)$/i.test(f.name));
-    if(f) load(f); else $('#hx-status').textContent=T('Sadece Excel veya CSV dosyası bırakılabilir.','Only Excel or CSV files can be dropped.'); });
+    if(f) load(f); else { $('#hx-status').textContent=T('Sadece Excel veya CSV dosyası bırakılabilir.','Only Excel or CSV files can be dropped.'); upFeedback(zone,false,T('Sadece Excel veya CSV dosyası','Excel or CSV files only')); } });
   $('#hx-go').addEventListener('click',()=>{ const list=X.rows.map(item).filter(x=>x.company||x.contact||x.email);
     saveHubSpot(list,$('#hx-owner').value.trim(),$('#hx-show').value,$('#hx-status'),$('#hx-owner'),{btn:$('#hx-go'),prog:'hx',name:X.name}); });
 })();
