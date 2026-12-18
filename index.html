@@ -383,7 +383,7 @@ button:hover:not(:disabled){border-color:var(--ink)}
     <div style="display:grid;gap:10px;margin-top:10px">
     <div id="sync" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px">
       <span id="sync-off" style="display:contents"><b><span data-l="tr">Ortak liste için giriş yap</span><span data-l="en">Sign in for the shared list</span></b>
-        <input type="email" id="s-email" placeholder="ad@taitra.org.tw" autocomplete="username" style="width:200px;padding:5px 7px" aria-label="E-posta / Email">
+        <input type="text" inputmode="email" id="s-email" placeholder="ad@taitra.org.tw" autocomplete="username" style="width:200px;padding:5px 7px" aria-label="E-posta / Email">
         <input type="password" id="s-pass" placeholder="••••••" autocomplete="current-password" style="width:130px;padding:5px 7px" aria-label="Şifre / Password">
         <button id="s-in" type="button"><span data-l="tr">Giriş</span><span data-l="en">Sign in</span></button>
         <button id="s-reset" type="button" style="font-size:12px"><span data-l="tr">Şifremi unuttum</span><span data-l="en">Forgot password</span></button></span>
@@ -1238,7 +1238,7 @@ async function pool(items,n,fn){ let k=0; await Promise.all(Array.from({length:n
 const FF=['company','contact','title','email','phone','mobile','web','address','city','info'];
 let LOCAL=[], editIdx=null;
 try{ LOCAL=JSON.parse(localStorage.getItem('tab_local')||'[]'); if(!Array.isArray(LOCAL)) LOCAL=[]; }catch(e){ LOCAL=[]; }
-const saveLocal=()=>{ if(SHARED) return; try{ localStorage.setItem('tab_local',JSON.stringify(LOCAL)); }catch(e){} };
+const saveLocal=()=>{ if(SHARED||DEMO) return; try{ localStorage.setItem('tab_local',JSON.stringify(LOCAL)); }catch(e){} };
 /* ---- shared list in Firestore (signed-in office accounts only) ---- */
 let LISTS={}, LISTS_ALL={}, BUYERS_LOADED=false;
 // Lists with no company left in the buyer database are hidden; when Eva is signed in they are also deleted (if older than 1 hour, so a list being saved right now is safe).
@@ -1266,6 +1266,33 @@ function buyerErrorText(e){return buyerQuota(e)?T('Firestore kotası doldu. Kull
 
 // shared-data listeners; restarted when the signed-in account changes (a listener refused before sign-in never retries by itself)
 const UNSUB={}; let LAST_UID;
+/* ===== Demo account (test / test) for visitors =====
+   Not a Firebase account: the page disconnects from the database and works on made-up sample companies kept in memory only.
+   Visitors see every page and can use grading, the HubSpot converter and uploads, but read nothing of ours and save nothing. */
+let DEMO=false;
+const DEMO_DATA=[
+ {company:'Örnek CNC Makina San. ve Tic. A.Ş.',contact:'Deniz Yılmaz',title:'Satın Alma Müdürü',email:'deniz@ornekcnc.example',phone:'',city:'İstanbul',web:'ornekcnc.example',info:'CNC torna, dik işlem merkezi ithalatı ve distribütörlüğü',source:'Demo Fuarı 2026'},
+ {company:'Anadolu Takım Tezgahları Ltd. Şti.',contact:'Ece Kaya',title:'Genel Müdür',email:'ece@anadolutakim.example',city:'Bursa',web:'anadolutakim.example',info:'Takım tezgahı bayi, Tayvan markaları temsilcisi',source:'Demo Fuarı 2026 · Demo Derneği Üyeleri'},
+ {company:'Marmara Oto Yedek Parça',contact:'Can Demir',title:'İthalat Sorumlusu',email:'can@marmaraoto.example',city:'İstanbul',info:'Otomotiv yedek parça ithalat ve toptan',source:'Demo Otomotiv Fuarı'},
+ {company:'Ege Bisiklet ve Spor',contact:'Selin Aydın',title:'Ürün Müdürü',email:'selin@egebisiklet.example',city:'İzmir',info:'Bisiklet ve e-bike distribütörü',source:'Demo Bisiklet Fuarı'},
+ {company:'Başkent Medikal Cihazlar',contact:'Mert Şahin',title:'Satın Alma',email:'mert@baskentmedikal.example',city:'Ankara',info:'Tıbbi cihaz ithalatı',source:'Demo Medikal Fuarı'},
+ {company:'Konya Hırdavat Toptan',contact:'Ayşe Koç',title:'Sahibi',email:'ayse@konyahirdavat.example',city:'Konya',info:'Hırdavat, el aletleri, bağlantı elemanları toptan',source:'Demo Fuarı 2026'},
+ {company:'Trakya Elektronik Komponent',contact:'Burak Öztürk',title:'Tedarik Zinciri Müdürü',email:'burak@trakyaelektronik.example',city:'Tekirdağ',info:'Elektronik komponent, PCB, LED ithalatı',source:'Demo Elektronik Fuarı'},
+ {company:'Karadeniz Gıda Ambalaj',contact:'Zeynep Arslan',title:'Satın Alma Uzmanı',email:'zeynep@karadenizambalaj.example',city:'Samsun',info:'Gıda ambalaj makinaları ve paketleme',source:'Demo Gıda Fuarı'},
+ {company:'Örnek Metal İşleme',contact:'',title:'',email:'info@ornekmetal.example',city:'Kocaeli',info:'Metal işleme, talaşlı imalat',source:'Demo Derneği Üyeleri'},
+ {company:'Akdeniz Güneş Enerjisi',contact:'Ali Çelik',title:'Proje Müdürü',email:'ali@akdenizgunes.example',city:'Antalya',info:'Güneş enerjisi paneli ve inverter distribütörü',source:'Demo Enerji Fuarı'}];
+function enterDemo(){ DEMO=true;
+  try{ for(const k in UNSUB){ try{ UNSUB[k]&&UNSUB[k](); }catch(e){} } }catch(e){}
+  try{ if(SHARED) stopShared(); }catch(e){} try{ if(firebase&&firebase.auth&&firebase.auth().currentUser) firebase.auth().signOut(); }catch(e){}
+  db=null; LISTS={}; LISTS_ALL={}; AUTHU=null;
+  LOCAL=DEMO_DATA.map(x=>({...x}));
+  $('#s-email').value=''; $('#s-pass').value=''; $('#s-msg').textContent='';
+  const sy=$('#sync'); if(sy) sy.innerHTML='<b>🧪 '+esc(T('Demo hesabı','Demo account','示範帳號'))+'</b> <span class="hint" style="margin:0">'+esc(T('Örnek veriler · hiçbir şey kaydedilmez','Sample data · nothing is saved','示範資料 · 不會儲存任何東西'))+'</span>';
+  let bn=$('#demo-banner'); if(!bn){ bn=document.createElement('div'); bn.id='demo-banner'; bn.style.cssText='background:#E8F0FE;color:#1d3f8a;padding:10px 16px;font-weight:600;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center';
+    const nav=$('#topnav'); if(nav) nav.after(bn); else document.body.prepend(bn); }
+  bn.innerHTML='🧪 '+esc(T('Demo modu: örnek firmalarla çalışıyorsunuz. Hiçbir şey kaydedilmez; ofisin veritabanı görünmez.','Demo mode: you are working with sample companies. Nothing is saved; the office database is not shown.','示範模式：使用的是虛構的示範公司，不會儲存任何東西，也看不到中心的資料庫。'))+' <button type="button" id="demo-exit" style="padding:4px 12px">'+esc(T('Demodan çık','Leave demo','離開示範模式'))+'</button>';
+  $('#demo-exit').addEventListener('click',()=>location.reload());
+  try{ resetForm(); }catch(e){} renderLocal(); try{ setWhere(); }catch(e){} }
 const ADMIN='evatzeng@taitra.org.tw', OFFICE=/@taitra\.org\.tw$/i;
 const KEEP=[...FF,'source','country'];
 const coKey=c=>norm(String(c||'').replace(/\b(sanayi+|sanayii|ticaret|ithalat|ihracat|pazarlama|paz|ins|insaat taahhut|taahhut|mumessillik|limited|sirketi|anonim)\b\.?/gi,' ').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\b(sanayi+|ticaret|ithalat|ihracat|pazarlama|paz|mumessillik|taahhut)\b/g,' '));
@@ -1289,7 +1316,7 @@ function cloudPut(v,isNew,all){ if(!SHARED) return;
   const sh=showsOf(v); if(sh.length) d.shows=firebase.firestore.FieldValue.arrayUnion(...sh);
   Object.assign(d,isNew?{by:who,byEmail:AUTHU.email,at:now}:{upBy:who,upEmail:AUTHU.email,upAt:now});
   db.collection('buyers').doc(v._id||bid(v.company)).set(d,{merge:true}).catch(cloudErr); }
-function setWhere(){ $('#l-where').innerHTML=SHARED?T('Herkes aynı listeyi görür. Aynı firma ikinci kez eklenirse yeni satır açılmaz, eksik bilgiler tamamlanır.','Everyone sees the same list. Adding a company again fills in missing details instead of a new row.')
+function setWhere(){ if(DEMO){ $('#l-where').innerHTML=T('Demo: örnek firmalar; yaptığınız değişiklikler kaydedilmez.','Demo: sample companies; your changes are not saved.','示範模式：這些是虛構的示範公司，所做的變更都不會儲存。'); return; } $('#l-where').innerHTML=SHARED?T('Herkes aynı listeyi görür. Aynı firma ikinci kez eklenirse yeni satır açılmaz, eksik bilgiler tamamlanır.','Everyone sees the same list. Adding a company again fills in missing details instead of a new row.')
   :T('Giriş yapmadan eklediklerin sadece bu tarayıcıda kalır; giriş yapınca ortak listeye aktarılır.','Without signing in, entries stay in this browser only; they move to the shared list when you sign in.');
   $('#l-clear').hidden=SHARED; }
 function startShared(){if(unsubBuyers)unsubBuyers();SHARED=true;editKey=null;resetForm();buyerFirst=true;buyerLive=false;buyerLatest=null;buyerPending=null;buyerError=null;const epoch=++buyerEpoch;buyerSyncLabel();
@@ -1301,13 +1328,13 @@ function stopShared(){++buyerEpoch;BUYERS_LOADED=false;if(unsubBuyers)unsubBuyer
   try{LOCAL=JSON.parse(localStorage.getItem('tab_local')||'[]');if(!Array.isArray(LOCAL))LOCAL=[];}catch(e){LOCAL=[];}resetForm();renderLocal();setWhere();buyerSyncLabel();}
 $('#l-refresh').addEventListener('click',()=>{if(SHARED&&buyerError&&!v15Busy){$('#s-msg').textContent='';startShared();}});
 function startAuth(){ if(!db||!firebase.auth) { $('#sync').style.display='none'; return; }
-  firebase.auth().onAuthStateChanged(u=>{ const previous=AUTHU?.uid; if(SHARED&&previous!==u?.uid)stopShared(); AUTHU=u;
+  firebase.auth().onAuthStateChanged(u=>{ if(DEMO) return; const previous=AUTHU?.uid; if(SHARED&&previous!==u?.uid)stopShared(); AUTHU=u;
     const uid=u?u.uid:null; if(LAST_UID!==undefined&&LAST_UID!==uid){ watchHow(); watchLists(); watchExtra(); watchShows(); } LAST_UID=uid; const ok=!!(u&&OFFICE.test(u.email||''));
     $('#sync-off').hidden=!!u; $('#sync-off').style.display=u?'none':'contents'; $('#sync-on').hidden=!u; $('#s-who').textContent=u?u.email:'';
     $('#s-msg').textContent=u&&!ok?T('Bu hesap ofis hesabı değil.','This is not an office account.'):'';
     try{ renderBackup(); }catch(e){} if(ok&&!SHARED) startShared(); if(!ok&&SHARED) stopShared(); });
 }
-$('#s-in').addEventListener('click',async()=>{ const em=$('#s-email').value.trim(), pw=$('#s-pass').value; if(!em||!pw){ $('#s-msg').textContent=T('E-posta ve şifre gir.','Enter email and password.'); return; }
+$('#s-in').addEventListener('click',async()=>{ const em=$('#s-email').value.trim(), pw=$('#s-pass').value; if(em.toLowerCase()==='test'&&pw==='test'){ enterDemo(); return; } if(!em||!pw){ $('#s-msg').textContent=T('E-posta ve şifre gir.','Enter email and password.'); return; }
   $('#s-msg').textContent='…'; try{ await firebase.auth().signInWithEmailAndPassword(em,pw); $('#s-pass').value=''; $('#s-msg').textContent=''; }
   catch(e){ $('#s-msg').textContent=T('Giriş olmadı. E-postayı ve şifreyi kontrol et.','Sign-in failed. Check the email and password.'); } });
 $('#s-pass').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#s-in').click(); });
