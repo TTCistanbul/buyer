@@ -1458,7 +1458,7 @@ async function v15Apply(){const p=v15Plan;if(v15Busy||!p||!p.jobs.length)return;
  }catch(e){v15Status(T('Durduruldu. İşlenen işlem: ','Stopped. Confirmed committed operations: ')+done+' · '+buyerErrorText(e));alert('Import stopped. '+done+' confirmed committed operations. Re-export and review before retrying; use backup if necessary.\n'+buyerErrorText(e));v15Plan=null;}finally{v15Busy=false;v151Applying=false;v15RenderPlan();buyerSyncLabel();scheduleBuyerRender();}}
 $('#l-import').addEventListener('click',()=>{if(v15Admin())$('#v15-panel').hidden=!$('#v15-panel').hidden;});
 /* ---- One-off cleanup (Dec 2026): the September petty-cash file was imported into the buyer database by mistake ---- */
-const CLEAN_TXT='9月週轉金盤點表';
+const CLEAN_TXT='盤點表';
 function cleanupBanner(){ let el=document.getElementById('cleanup-banner');
   const n=(typeof isEva==='function'&&isEva()&&SHARED)?LOCAL.filter(x=>srcList(x).some(s=>s.includes(CLEAN_TXT))).length:0;
   if(!n){ if(el) el.remove(); return; }
