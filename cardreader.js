@@ -138,21 +138,28 @@ async function classify(items,opts={}){
   const keys=Object.keys(HS_INDUSTRY), labels=keys.map(k=>HS_INDUSTRY[k]);
   const schema={type:"object",properties:{rows:{type:"array",items:{type:"object",properties:{i:{type:"integer"},industry:{type:"string",enum:[...labels,""]},businessType:{type:"string",enum:[...HS_BTYPE,""]}},required:["i","industry","businessType"]}}},required:["rows"]};
   const out=items.map(()=>({industry:"",businessType:""}));
-  for(let s=0;s<items.length;s+=40){
-    const chunk=items.slice(s,s+40).map((x,j)=>({i:s+j,name:x.company||"",does:String(x.info||"").slice(0,300),web:x.web||"",show:x.show||opts.show||""}));
-    if(opts.onProgress) opts.onProgress(s,items.length);
-    let last, done=false;
+  // Batches of 25 run side by side (3 at a time); each model gets one try with a hard time limit, then the next model
+  const starts=[]; for(let s=0;s<items.length;s+=25) starts.push(s);
+  let doneN=0; if(opts.onProgress) opts.onProgress(0,items.length);
+  const race=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]);
+  async function runChunk(s){
+    const chunk=items.slice(s,s+25).map((x,j)=>({i:s+j,name:x.company||"",does:String(x.info||"").slice(0,300),web:x.web||"",show:x.show||opts.show||""}));
+    let last;
     for(const m of GEMINI_MODELS){
+      if(opts.signal&&opts.signal.aborted) return;
       try{
-        const model=getGenerativeModel(ai,{model:m,generationConfig:{responseMimeType:"application/json",responseJsonSchema:schema,temperature:0}},{timeout:PER_MODEL_MS*2});
-        const res=await model.generateContent([{text:CLS_PROMPT+"\n\nCompanies (JSON):\n"+JSON.stringify(chunk)}]);
+        const model=getGenerativeModel(ai,{model:m,generationConfig:{responseMimeType:"application/json",responseJsonSchema:schema,temperature:0}},{timeout:PER_MODEL_MS});
+        const res=await race(model.generateContent([{text:CLS_PROMPT+"\n\nCompanies (JSON):\n"+JSON.stringify(chunk)}]),PER_MODEL_MS);
         for(const r of (JSON.parse(res.response.text()).rows||[])){ if(r.i>=s&&r.i<s+chunk.length){ const k=keys[labels.indexOf(r.industry)]; out[r.i]={industry:k||"",businessType:HS_BTYPE.includes(r.businessType)?r.businessType:""}; } }
-        done=true; break;
+        doneN+=chunk.length; if(opts.onProgress) opts.onProgress(doneN,items.length); return;
       }catch(e){ last=e; const msg=String(e&&e.message||e);
         if(!/not found|404|not supported|unsupported|429|quota|RESOURCE_EXHAUSTED|500|502|503|504|overloaded|high demand|INTERNAL|UNAVAILABLE|timeout|timed out|abort|deadline/i.test(msg)) throw e; }
     }
-    if(!done) throw last;
+    throw last;
   }
+  const queue=[...starts]; let firstErr=null, ok=0;
+  await Promise.all(Array.from({length:Math.min(3,queue.length)},async()=>{ while(queue.length){ const s=queue.shift(); try{ await runChunk(s); ok++; }catch(e){ firstErr=firstErr||e; } } }));
+  if(!ok&&firstErr) throw firstErr;
   return out;
 }
 window.CardReader={read,fixCard,normPhone,fileToJpeg,init,classify,HS_INDUSTRY,HS_BTYPE};
