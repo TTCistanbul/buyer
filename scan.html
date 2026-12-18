@@ -18,6 +18,7 @@
   header .brand b{font-size:16px}
   header .brand small{font-size:11px;opacity:.7}
   header .topnav{display:flex;gap:4px;flex-wrap:wrap}
+  @media (max-width:700px){header .topnav{flex-wrap:nowrap;overflow-x:auto;width:100%;min-width:0;scrollbar-width:none}header .topnav::-webkit-scrollbar{display:none}header .topnav a{white-space:nowrap;flex:none}}
   header .topnav a{color:#F3F2EF;text-decoration:none;font-weight:600;font-size:14px;padding:7px 12px;border-radius:8px}
   header .topnav a:hover{background:rgba(255,255,255,.08)}
   header .topnav a[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
@@ -109,7 +110,7 @@
 <body>
 <header>
   <div class="brand"><b data-i="brand">Türk Alıcı Bulucu</b><small data-i="subtitle">Tayvan Ticaret Merkezi · İstanbul</small></div>
-  <nav class="topnav"><a href="./#/" data-i="navShows"></a><a href="./#/db" data-i="navDb"></a><a href="./#/hubspot" data-i="navHx"></a><a href="scan.html" aria-current="page" data-i="navCards"></a></nav>
+  <nav class="topnav"><a href="./#/" data-i="navShows"></a><a href="scan.html" aria-current="page" data-i="navCards"></a><a href="./#/db" data-i="navDb"></a><a href="./#/hubspot" data-i="navHx"></a></nav>
   <div class="hr">
     <span id="who" style="font-size:13px;opacity:.85"></span>
     <button class="btn sm ghost" id="logout" hidden data-i="logout" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)"></button>
