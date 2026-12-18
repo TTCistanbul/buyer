@@ -1183,7 +1183,15 @@ let LOCAL=[], editIdx=null;
 try{ LOCAL=JSON.parse(localStorage.getItem('tab_local')||'[]'); if(!Array.isArray(LOCAL)) LOCAL=[]; }catch(e){ LOCAL=[]; }
 const saveLocal=()=>{ if(SHARED) return; try{ localStorage.setItem('tab_local',JSON.stringify(LOCAL)); }catch(e){} };
 /* ---- shared list in Firestore (signed-in office accounts only) ---- */
-let LISTS={};
+let LISTS={}, LISTS_ALL={}, BUYERS_LOADED=false;
+// Lists with no company left in the buyer database are hidden; when Eva is signed in they are also deleted (if older than 1 hour, so a list being saved right now is safe).
+function pruneLists(){ if(!BUYERS_LOADED||!SHARED) return LISTS_ALL;
+  const have=new Set(); for(const x of LOCAL) for(const s of srcList(x)){ have.add(listKey(s)); have.add(listKey(String(s).replace(/\s*\(kartvizit\)\s*$/i,''))); }
+  const out={}, old=Date.now()-3600e3;
+  for(const [id,L] of Object.entries(LISTS_ALL)){ const k=listKey((L&&L.name)||id)||id;
+    if(have.has(k)||have.has(id)){ out[id]=L; continue; }
+    try{ if(typeof isEva==='function'&&isEva()&&db&&!(new Date((L&&L.at)||0).getTime()>old)) db.collection('lists').doc(id).delete().catch(()=>{}); }catch(e){} }
+  return out; }
 const listKey=n=>norm(n).slice(0,200);
 let SHARED=false, AUTHU=null, unsubBuyers=null, editKey=null;
 // V15.1: reuse server-confirmed listener snapshots; coalesce expensive UI work.
@@ -1191,7 +1199,7 @@ let buyerLatest=null,buyerPending=null,buyerTimer=null,buyerError=null,buyerLive
 function buyerSignal(){document.dispatchEvent(new Event('buyer-data-change'));}
 function buyerSyncLabel(){const el=$('#l-sync-state'), btn=$('#l-refresh');if(!el||!btn)return;btn.hidden=!SHARED||!buyerError;btn.disabled=v151Applying;el.textContent=!SHARED?'':buyerError?T('Senkronizasyon durdu: ','Sync stopped: ')+String(buyerError.code||buyerError.message||buyerError):buyerLive?T('Sunucuyla eşitlendi','Server synced'):T('Sunucu bekleniyor / çevrimdışı','Waiting for server / offline');}
 function flushBuyerRender(){if(buyerTimer!==null){clearTimeout(buyerTimer);buyerTimer=null;}if(v151Applying||!buyerPending||!SHARED)return;const qs=buyerPending;buyerPending=null;
- LOCAL=qs.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>String(b.upAt||b.at||'').localeCompare(String(a.upAt||a.at||''))); try{ cleanupBanner(); }catch(e){}
+ LOCAL=qs.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>String(b.upAt||b.at||'').localeCompare(String(a.upAt||a.at||''))); BUYERS_LOADED=!(qs.metadata&&qs.metadata.fromCache)&&!qs.empty; try{ LISTS=pruneLists(); cleanupBanner(); }catch(e){}
  if(editKey){editIdx=LOCAL.findIndex(x=>x._id===editKey);if(editIdx<0)resetForm();}renderLocal();
  if(buyerFirst&&buyerLive){buyerFirst=false;let mine=[];try{mine=JSON.parse(localStorage.getItem('tab_local')||'[]');}catch(e){}if(Array.isArray(mine)&&mine.length&&confirm(T(`Bu tarayıcıda ${mine.length} firma var. Ortak listeye aktarılsın mı?`,`${mine.length} companies are saved in this browser. Move them to the shared list?`))){for(const v of mine)addLocal(v);try{localStorage.removeItem('tab_local');}catch(e){}renderLocal();}}
 }
@@ -1232,7 +1240,7 @@ function startShared(){if(unsubBuyers)unsubBuyers();SHARED=true;editKey=null;res
     if(epoch!==buyerEpoch)return;const wasLive=buyerLive;buyerLive=!qs.metadata.fromCache&&!qs.metadata.hasPendingWrites;buyerLatest=buyerLive?qs:null;buyerError=null;buyerSyncLabel();
     if(qs.docChanges().length||(!wasLive&&buyerLive)||buyerFirst){buyerPending=qs;scheduleBuyerRender();}
   },e=>{if(epoch!==buyerEpoch)return;buyerLive=false;buyerLatest=null;buyerError=e;buyerSyncLabel();$('#s-msg').textContent=buyerErrorText(e);});setWhere(); }
-function stopShared(){++buyerEpoch;if(unsubBuyers)unsubBuyers();unsubBuyers=null;buyerLatest=null;buyerPending=null;buyerLive=false;buyerError=null;buyerFirst=false;if(buyerTimer!==null)clearTimeout(buyerTimer);buyerTimer=null;SHARED=false;editKey=null;
+function stopShared(){++buyerEpoch;BUYERS_LOADED=false;if(unsubBuyers)unsubBuyers();unsubBuyers=null;buyerLatest=null;buyerPending=null;buyerLive=false;buyerError=null;buyerFirst=false;if(buyerTimer!==null)clearTimeout(buyerTimer);buyerTimer=null;SHARED=false;editKey=null;
   try{LOCAL=JSON.parse(localStorage.getItem('tab_local')||'[]');if(!Array.isArray(LOCAL))LOCAL=[];}catch(e){LOCAL=[];}resetForm();renderLocal();setWhere();buyerSyncLabel();}
 $('#l-refresh').addEventListener('click',()=>{if(SHARED&&buyerError&&!v15Busy){$('#s-msg').textContent='';startShared();}});
 function startAuth(){ if(!db||!firebase.auth) { $('#sync').style.display='none'; return; }
@@ -1467,7 +1475,7 @@ function cleanupBanner(){ let el=document.getElementById('cleanup-banner');
           else { await db.collection('buyers').doc(x._id).delete(); del++; } }
         catch(e){ err++; last=(e&&(e.code||e.message))||String(e); }
         el.querySelector('#cb-t').textContent=`刪除中… ${i+1}/${pick.length}`; }
-      for(const [k,L] of Object.entries(LISTS||{})) if(L&&String(L.name||'').includes(CLEAN_TXT)){ try{ await db.collection('lists').doc(k).delete(); }catch(e){} }
+      for(const [k,L] of Object.entries(LISTS_ALL||{})) if(L&&String(L.name||'').includes(CLEAN_TXT)){ try{ await db.collection('lists').doc(k).delete(); }catch(e){} }
       el.querySelector('#cb-t').textContent=`完成：刪除 ${del} 筆`+(upd?`，${upd} 家公司只拿掉這個來源`:'')+(err?`。⚠ ${err} 筆失敗（${last}）`:'。');
       b.textContent='關閉'; b.disabled=false; b.onclick=()=>el.remove(); });
   }
@@ -1477,9 +1485,9 @@ function cleanupBanner(){ let el=document.getElementById('cleanup-banner');
 const ddDay=x=>{ const t=x.at||x.upAt; if(!t) return ''; const d=new Date(t); return isNaN(d)?'':`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 let DD=[];
 const dn=x=>String(x||'').normalize('NFKC').toLocaleLowerCase('tr').replace(/\s+/g,' ').trim(); // keeps Chinese text (norm() drops it)
-function ddFill(){ const cnt={}; LOCAL.forEach(x=>srcList(x).forEach(s=>cnt[s]=(cnt[s]||0)+1)); Object.values(LISTS||{}).forEach(L=>{ if(L&&L.name&&!(L.name in cnt)) cnt[L.name]=0; });
+function ddFill(){ const cnt={}; LOCAL.forEach(x=>srcList(x).forEach(s=>cnt[s]=(cnt[s]||0)+1)); 
   const q=dn($('#dd-q').value), keep=$('#dd-src').value;
-  const names=Object.keys(cnt).filter(n=>!q||dn(n).includes(q)).sort((a,b)=>a.localeCompare(b,'tr'));
+  const names=Object.keys(cnt).filter(n=>cnt[n]>0).filter(n=>!q||dn(n).includes(q)).sort((a,b)=>a.localeCompare(b,'tr'));
   $('#dd-src').innerHTML=`<option value="">${esc(T('— Kaynak (hepsi) —','— Source (any) —'))}</option>`+names.map(n=>`<option value="${esc(n)}">${esc(n)} (${cnt[n]})</option>`).join('');
   if(names.includes(keep)) $('#dd-src').value=keep; }
 $('#l-import').addEventListener('click',()=>{ if(v15Admin()) ddFill(); });
@@ -1788,7 +1796,7 @@ $('#as-form').addEventListener('submit',async e=>{ e.preventDefault();
 $('#as-list').addEventListener('click',async e=>{ const b=e.target.closest('[data-asdel]'); if(!b) return;
   const x=EXTRA_SHOWS.find(y=>y._id===b.dataset.asdel); if(!x||!confirm(T(`“${x.short}” fuar listesinden silinsin mi? Bu fuara kaydedilmiş firmalar silinmez.`,`Remove “${x.short}” from the show list? Companies saved under it are not deleted.`))) return;
   try{ await db.collection('shows').doc(x._id).delete(); }catch(err){ $('#as-msg').textContent=T('Silinemedi: ','Could not delete: ')+(err&&err.code||err); } });
-function watchLists(){ if(!db) return; try{ if(UNSUB.watchLists) UNSUB.watchLists(); UNSUB.watchLists=db.collection('lists').onSnapshot(qs=>{ LISTS={}; qs.docs.forEach(d=>LISTS[d.id]=d.data()); srcWarn(); renderLocal(); },()=>{}); }catch(e){} }
+function watchLists(){ if(!db) return; try{ if(UNSUB.watchLists) UNSUB.watchLists(); UNSUB.watchLists=db.collection('lists').onSnapshot(qs=>{ LISTS_ALL={}; qs.docs.forEach(d=>LISTS_ALL[d.id]=d.data()); LISTS=pruneLists(); srcWarn(); renderLocal(); },()=>{}); }catch(e){} }
 const listLine=x=>T(`${personName(x)||'—'} · ${fmt(x.at)}${x.rows!=null?` · ${x.rows} firma`:''}${x.added?` · ${x.added} ortak listeye`:''}`,`${personName(x)||'—'} · ${fmt(x.at)}${x.rows!=null?` · ${x.rows} companies`:''}${x.added?` · ${x.added} to shared list`:''}`);
 // Which tab-1 source does a worked-through list belong to? Exact name first; otherwise the list name
 // containing the source name as whole words ("Motobike Istanbul 2026 katılımcı listesi" → "Motobike Istanbul").
