@@ -80,6 +80,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .notice{background:var(--soft);border-left:4px solid var(--accent);padding:10px 12px;font-size:13px;border-radius:4px}
 .status{font:500 13px var(--mono);color:var(--muted);min-height:20px}
 .bar{height:6px;background:var(--soft);border-radius:3px;overflow:hidden}
+.dropzone{border:2px dashed var(--line);border-radius:10px;padding:10px;transition:background .15s,border-color .15s}.dropzone.over{border-color:var(--accent);background:var(--soft)}
 .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
 h2{font:700 18px var(--display);margin:8px 0 6px}
 h2 small{font-weight:400;color:var(--muted);font-size:14px}
@@ -327,7 +328,7 @@ button:hover:not(:disabled){border-color:var(--ink)}
     <div><label for="b-show"><span data-l="tr">Hedef Tayvan fuarı</span><span data-l="en">Target Taiwan show</span></label><select id="b-show"></select><button type="button" class="addshow-btn" style="margin-top:6px;font-size:12px;padding:3px 10px">＋ <span data-l="tr">Listede olmayan fuar ekle</span><span data-l="en">Add a show that is not listed</span></button></div>
     <div><label for="b-src"><span data-l="tr">Bu listenin adı</span><span data-l="en">Name of this list</span></label><input type="text" id="b-src" list="src-names" autocomplete="off" placeholder="örn. Motobike İstanbul 2026 katılımcı listesi" data-t-placeholder="örn. Motobike İstanbul 2026 katılımcı listesi|e.g. Motobike Istanbul 2026 exhibitor list"><datalist id="src-names"></datalist><div class="hint" id="b-src-warn" style="margin:4px 0 0;color:var(--warn,#b45309);font-weight:600"></div></div>
   </div>
-  <div class="btns"><button id="b-file-btn">📄 <span data-l="tr">Excel / CSV dosyası seç (birden fazla olabilir)</span><span data-l="en">Choose Excel or CSV files (several at once is fine)</span></button><input type="file" id="b-file" accept=".xlsx,.xls,.csv,.tsv,.txt" multiple hidden><span class="hint" id="b-file-name"></span>
+  <div class="btns dropzone" id="b-drop"><button id="b-file-btn">📄 <span data-l="tr">Excel / CSV dosyası seç (birden fazla olabilir)</span><span data-l="en">Choose Excel or CSV files (several at once is fine)</span></button><span class="hint dz-hint" style="margin:0"><span data-l="tr">veya dosyaları buraya sürükle</span><span data-l="en">or drag files here</span></span><input type="file" id="b-file" accept=".xlsx,.xls,.csv,.tsv,.txt" multiple hidden><span class="hint" id="b-file-name"></span>
     <label for="b-sheet" class="hint" style="margin:0" hidden id="b-sheet-l"><span data-l="tr">Sayfa</span><span data-l="en">Sheet</span></label><select id="b-sheet" style="width:auto;padding:6px 8px" hidden></select></div>
   <details id="b-tw">
     <summary><b><span data-l="tr">Tayvan marka listesi</span><span data-l="en">Taiwanese brand list</span></b> — <span id="b-tw-n"></span></summary>
@@ -392,6 +393,15 @@ button:hover:not(:disabled){border-color:var(--ink)}
  <h2 style="margin:0"><span data-l="tr">Alıcı veritabanı yönetimi · V15.1</span><span data-l="en">Buyer database management · V15.1</span></h2>
  <p class="hint"><span data-l="tr">Yöneticiye özel. Tam değiştirme için yeni tam dışa aktarım gerekir. Buyer ID ve V15_META sayfasını koruyun. Diğer kullanıcılar işlem sırasında düzenleme yapmamalıdır.</span><span data-l="en">Admin only. Replace All requires a fresh full export. Preserve Buyer IDs and the V15_META sheet. Ask colleagues not to edit during maintenance.</span></p>
  <div class="btns"><button id="v15-export" type="button">⬇ <span data-l="tr">Tüm alıcıları dışa aktar (ID dahil)</span><span data-l="en">Export all buyers (with IDs)</span></button></div>
+ <fieldset id="dz-del" style="display:grid;gap:8px;border:1px solid #f1b5b5;border-radius:10px;padding:12px;background:#fff">
+  <legend><b>🗑 <span data-l="tr">Yanlışlıkla eklenen kayıtları sil</span><span data-l="en">Delete records added by mistake</span></b></legend>
+  <p class="hint" style="margin:0"><span data-l="tr">Kaynağı (dosya / liste adı) ve isterseniz ekleme tarihini seçin, “Göster”e basın, listeyi kontrol edin, sonra silin. Silinen kayıt geri gelmez; önce yukarıdan tüm alıcıları dışa aktarın.</span><span data-l="en">Pick the source (file / list name) and, if you like, the date it was added, press “Show”, check the list, then delete. Deleted records cannot be recovered; export all buyers above first.</span></p>
+  <div class="btns" style="align-items:center"><input id="dd-q" type="search" style="width:180px" data-t-placeholder="Kaynak ara|Search sources" placeholder="Search sources"><select id="dd-src" style="width:auto;max-width:420px"></select>
+   <label for="dd-date" class="hint" style="margin:0"><span data-l="tr">Eklenme tarihi</span><span data-l="en">Added on</span></label><input id="dd-date" type="date" style="width:auto">
+   <button type="button" id="dd-show"><span data-l="tr">Göster</span><span data-l="en">Show</span></button></div>
+  <div class="tbl" id="dd-wrap" hidden style="max-height:300px"><table id="dd-tbl"></table></div>
+  <div class="btns" style="align-items:center"><button type="button" id="dd-go" disabled style="background:#b42318;color:#fff;border-color:#b42318">🗑 <span data-l="tr">İşaretlileri sil</span><span data-l="en">Delete ticked</span></button><span class="hint" id="dd-msg" style="margin:0" aria-live="polite"></span></div>
+ </fieldset>
  <label for="v15-mode"><span data-l="tr">İçe aktarma modu</span><span data-l="en">Import mode</span></label>
  <select id="v15-mode"><option value="merge">Merge / Update · Birleştir / Güncelle</option><option value="replace">Replace All · Tümünü değiştir</option><option value="append">Append Only · Yalnızca ekle</option><option value="restore">Restore JSON Backup · Yedeği geri yükle</option></select>
  <p class="hint"><span data-l="tr">Merge: boş hücreler korunur. Replace: dosyada olmayan kayıtlar silinir, boş hücreler temizlenir. Append: mevcut kayıtlar değişmez. Restore: JSON yedeğindeki alıcılar geri yüklenir.</span><span data-l="en">Merge: blank cells preserve existing values. Replace: missing buyers are deleted and blank cells clear values. Append: existing records are untouched. Restore: restore buyers from a V15 JSON backup.</span></p>
@@ -802,6 +812,20 @@ function showMap(){
   $('#b-run').disabled=!B.rows.length;
 }
 $('#b-file-btn').addEventListener('click',e=>{ e.preventDefault(); $('#b-file').click(); });
+// Drag and drop: files dropped on the box (or anywhere on step 3) go through the same reader as “Choose files”
+(()=>{ const zone=$('#b-drop'), OK=/\.(xlsx|xls|csv|tsv|txt)$/i; if(!zone) return;
+  const has=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files');
+  let depth=0;
+  const area=()=>zone.closest('#s3')||zone;
+  document.addEventListener('dragover',e=>{ if(has(e)&&area().contains(e.target)){ e.preventDefault(); e.dataTransfer.dropEffect='copy'; } });
+  document.addEventListener('dragenter',e=>{ if(has(e)&&area().contains(e.target)){ depth++; zone.classList.add('over'); } });
+  document.addEventListener('dragleave',e=>{ if(has(e)&&area().contains(e.target)&&--depth<=0){ depth=0; zone.classList.remove('over'); } });
+  document.addEventListener('drop',e=>{ if(!has(e)||!area().contains(e.target)) return; e.preventDefault(); depth=0; zone.classList.remove('over');
+    const files=[...e.dataTransfer.files].filter(f=>OK.test(f.name));
+    if(!files.length){ $('#b-status').textContent=T('Sadece Excel veya CSV dosyası bırakılabilir.','Only Excel or CSV files can be dropped.'); return; }
+    const dt=new DataTransfer(); files.forEach(f=>dt.items.add(f)); const inp=$('#b-file'); inp.files=dt.files; inp.dispatchEvent(new Event('change',{bubbles:true}));
+    zone.scrollIntoView({behavior:'smooth',block:'center'}); });
+})();
 $('#b-file').addEventListener('change',async e=>{ if(e.target.files[0]) $('#b-file-name').textContent=e.target.files[0].name;
   const f=e.target.files[0]; if(!f) return;
   if(e.target.files.length>1){ try{ B.foundIds=null; B.local=false; const r=await readMany([...e.target.files]); B.readAt=new Date().toISOString(); B.headers=r.headers; B.rows=r.rows; B.lists=r.lists;
@@ -1425,6 +1449,38 @@ async function v15Apply(){const p=v15Plan;if(v15Busy||!p||!p.jobs.length)return;
  const actual=await v15Snapshot(true),expected=new Map(p.snapshot.map(r=>[r.id,r.data]));for(const j of p.jobs){if(j.after===null)expected.delete(j.id);else expected.set(j.id,j.after);}const target=[...expected].map(([id,data])=>({id,data})).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);const verified=await v15Hash(actual)===await v15Hash(target);v15Status(T('Tamamlandı: ','Completed: ')+done+' · '+actual.length+' '+T('firma','buyers')+(verified?' · '+T('Doğrulandı','Verified'):' · '+T('Eşzamanlı değişiklik olabilir; yeniden kontrol edin.','Concurrent changes detected; review the database.')));v15Plan=null;
  }catch(e){v15Status(T('Durduruldu. İşlenen işlem: ','Stopped. Confirmed committed operations: ')+done+' · '+buyerErrorText(e));alert('Import stopped. '+done+' confirmed committed operations. Re-export and review before retrying; use backup if necessary.\n'+buyerErrorText(e));v15Plan=null;}finally{v15Busy=false;v151Applying=false;v15RenderPlan();buyerSyncLabel();scheduleBuyerRender();}}
 $('#l-import').addEventListener('click',()=>{if(v15Admin())$('#v15-panel').hidden=!$('#v15-panel').hidden;});
+/* ---- Admin: delete records added by mistake (by source and/or date added) ---- */
+const ddDay=x=>{ const t=x.at||x.upAt; if(!t) return ''; const d=new Date(t); return isNaN(d)?'':`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+let DD=[];
+function ddFill(){ const cnt={}; LOCAL.forEach(x=>srcList(x).forEach(s=>cnt[s]=(cnt[s]||0)+1)); Object.values(LISTS||{}).forEach(L=>{ if(L&&L.name&&!(L.name in cnt)) cnt[L.name]=0; });
+  const q=norm($('#dd-q').value), keep=$('#dd-src').value;
+  const names=Object.keys(cnt).filter(n=>!q||norm(n).includes(q)).sort((a,b)=>a.localeCompare(b,'tr'));
+  $('#dd-src').innerHTML=`<option value="">${esc(T('— Kaynak (hepsi) —','— Source (any) —'))}</option>`+names.map(n=>`<option value="${esc(n)}">${esc(n)} (${cnt[n]})</option>`).join('');
+  if(names.includes(keep)) $('#dd-src').value=keep; else if(q&&names.length===1) $('#dd-src').value=names[0]; }
+$('#l-import').addEventListener('click',()=>{ if(v15Admin()) ddFill(); });
+$('#dd-q').addEventListener('input',ddFill);
+$('#dd-show').addEventListener('click',()=>{ const src=$('#dd-src').value, day=$('#dd-date').value;
+  if(!src&&!day){ $('#dd-msg').textContent=T('Bir kaynak veya tarih seçin.','Choose a source or a date.'); return; }
+  DD=LOCAL.filter(x=>(!src||srcList(x).includes(src))&&(!day||ddDay(x)===day));
+  $('#dd-wrap').hidden=!DD.length;
+  $('#dd-tbl').innerHTML=`<tr><th><input type="checkbox" id="dd-all" checked aria-label="all"></th><th>${T('Firma','Company')}</th><th>${T('Yetkili','Contact')}</th><th>${T('Kaynak','Source')}</th><th>${T('Ekleyen / tarih','Added by / on')}</th></tr>`+DD.map((x,i)=>`<tr><td><input type="checkbox" data-dd="${i}" checked></td><td>${esc(x.company||'')}</td><td>${esc(x.contact||'')}</td><td>${esc(x.source||'')}</td><td>${esc((x.by||x.byEmail||'')+' · '+String(x.at||'').slice(0,16).replace('T',' '))}</td></tr>`).join('');
+  ddCount(); if(!DD.length) $('#dd-msg').textContent=T('Eşleşen kayıt yok.','No matching records.'); });
+function ddCount(){ const n=$('#dd-tbl').querySelectorAll('[data-dd]:checked').length; $('#dd-go').disabled=!n; if(DD.length) $('#dd-msg').textContent=T(`${DD.length} kayıt bulundu, ${n} işaretli.`,`${DD.length} records found, ${n} ticked.`); }
+$('#dd-tbl').addEventListener('change',e=>{ if(e.target.id==='dd-all') $('#dd-tbl').querySelectorAll('[data-dd]').forEach(c=>c.checked=e.target.checked); ddCount(); });
+$('#dd-go').addEventListener('click',async()=>{ if(!v15Admin()) return; const src=$('#dd-src').value;
+  const pick=[...$('#dd-tbl').querySelectorAll('[data-dd]:checked')].map(c=>DD[+c.dataset.dd]).filter(Boolean); if(!pick.length) return;
+  const sample=pick.slice(0,5).map(x=>'· '+x.company).join('\n');
+  if(!confirm(T(`${pick.length} kayıt kalıcı olarak silinecek (geri alınamaz):\n\n${sample}${pick.length>5?'\n…':''}\n\nBaşka kaynakları da olan firmalarda sadece “${src}” kaynağı kaldırılır.\n\nDevam?`,`${pick.length} records will be deleted permanently (cannot be undone):\n\n${sample}${pick.length>5?'\n…':''}\n\nFor companies that also have other sources, only the source “${src}” is removed.\n\nContinue?`))) return;
+  $('#dd-go').disabled=true; let del=0, upd=0, err=0;
+  for(let i=0;i<pick.length;i++){ const x=pick[i]; const rest=src?srcList(x).filter(s=>s!==src):[];
+    try{ if(src&&rest.length){ await db.collection('buyers').doc(x._id).set({source:rest.join(SEP),upBy:me(),upEmail:AUTHU.email,upAt:new Date().toISOString()},{merge:true}); upd++; }
+      else { await db.collection('buyers').doc(x._id).delete(); del++; } }
+    catch(e){ err++; console.warn(e); }
+    if(i%10===9) $('#dd-msg').textContent=T(`Siliniyor… ${i+1}/${pick.length}`,`Deleting… ${i+1}/${pick.length}`); }
+  if(src&&!err&&!LOCAL.some(x=>!pick.includes(x)&&srcList(x).includes(src))){ try{ await db.collection('lists').doc(listKey(src)).delete(); }catch(e){} }
+  $('#dd-wrap').hidden=true; DD=[];
+  $('#dd-msg').textContent=T(`${del} kayıt silindi`,`${del} records deleted`)+(upd?T(`, ${upd} firmadan sadece bu kaynak kaldırıldı`,`, source removed from ${upd} companies that have other sources`):'')+(err?T(` · ⚠ ${err} kayıt silinemedi`,` · ⚠ ${err} could not be deleted`):'')+'.';
+  setTimeout(ddFill,1500); });
 $('#v15-export').addEventListener('click',v15Export);
 $('#v15-mode').addEventListener('change',()=>{if(v15Busy)return;v15Plan=null;v15RenderPlan();v15Status('');});
 $('#v15-select').addEventListener('click',()=>{if(!v15Admin()||v15Busy)return;$('#l-import-file').accept=$('#v15-mode').value==='restore'?'.json':'.xlsx,.xls,.csv';$('#l-import-file').click();});
