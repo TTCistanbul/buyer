@@ -1437,7 +1437,8 @@ function renderFilter(){ const el=$('#l-filter'), cur=el.value, cnt={}; let none
   $('#l-import').hidden=!(SHARED&&AUTHU&&String(AUTHU.email||'').toLowerCase()===ADMIN); if($('#l-import').hidden) $('#v15-panel').hidden=true;
   const bad=LOCAL.filter(x=>URLCO.test(String(x.company||''))).length, fu=$('#l-fixurl');
   fu.hidden=!(SHARED&&AUTHU&&AUTHU.email===ADMIN&&bad); fu.textContent=T(`🔧 Firma adı yerine web adresi olan ${bad} kaydı düzelt`,`🔧 Fix ${bad} records with a web address as company name`);
-  $('#ebs-open').hidden=!(SHARED&&AUTHU&&OFFICE.test(String(AUTHU.email||'')));
+  // EBS check: admin only (Eva)
+  $('#ebs-open').hidden=!(SHARED&&AUTHU&&String(AUTHU.email||'').toLowerCase()===ADMIN); if($('#ebs-open').hidden) $('#ebs-panel').hidden=true;
   const open=LOCAL.filter(x=>!firstLocked(x)).length, fl=$('#l-firstlock');
   fl.hidden=!(SHARED&&AUTHU&&AUTHU.email===ADMIN&&open); fl.textContent=T(`🔒 ${open} kaydın ilk kaynağını sabitle`,`🔒 Lock first source on ${open} records`,`🔒 鎖定 ${open} 筆舊資料的首次來源`); }
 function renderLocal(pageOnly=false){
@@ -1577,7 +1578,7 @@ function ebsLabels(){ $('#ebs-h').textContent=T('EBS listesi karşılaştırma',
   $('#ebs-base-l').textContent=T('Genişletme başlangıcı (isteğe bağlı)','Expansion start (optional)','擴大資料庫起算日（可不填）');
   $('#ebs-prev-l').textContent=T('Geçmiş EBS listeleri (isteğe bağlı, birden çok)','Past EBS lists (optional, several)','過去的 EBS 名單（可不填，可多選）');
   $('#ebs-dl').textContent=T('⬇ Sonucu Excel indir','⬇ Download result (Excel)','⬇ 下載比對結果（Excel）'); $('#ebs-close').textContent=T('Kapat','Close','關閉'); }
-$('#ebs-open').addEventListener('click',()=>{ ebsLabels(); $('#ebs-panel').hidden=!$('#ebs-panel').hidden; });
+$('#ebs-open').addEventListener('click',()=>{ if(!AUTHU||String(AUTHU.email||'').toLowerCase()!==ADMIN) return; ebsLabels(); $('#ebs-panel').hidden=!$('#ebs-panel').hidden; });
 $('#ebs-close').addEventListener('click',()=>{ $('#ebs-panel').hidden=true; });
 $('#ebs-base').addEventListener('change',()=>{ if(EBS.rows.length) ebsRun(); });
 $('#ebs-act').addEventListener('input',()=>{ if(EBS.rows.length) ebsRun(); });
