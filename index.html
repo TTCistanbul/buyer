@@ -415,7 +415,17 @@ button:hover:not(:disabled){border-color:var(--ink)}
     <div class="btns" id="buyer-tools"><input id="l-search" type="text" style="flex:1;min-width:180px" data-t-placeholder="Firma, e-posta, şehir veya ürün ara|Search company, email, city or product" placeholder="Search company, email, city or product"><select id="l-page-size" style="width:auto" aria-label="Rows per page"><option value="25">25</option><option value="50" selected>50</option><option value="100">100</option></select><button type="button" id="l-refresh" hidden><span data-l="tr">Yeniden bağlan</span><span data-l="en">Reconnect</span></button><span id="l-sync-state" class="hint" aria-live="polite"></span></div>
     <div class="tbl" style="max-height:360px"><table id="l-tbl"></table></div>
     <div class="btns" id="l-pager"><button id="l-prev" type="button">← <span data-l="tr">Önceki</span><span data-l="en">Previous</span></button><span id="l-page-info" class="hint" aria-live="polite"></span><button id="l-next" type="button"><span data-l="tr">Sonraki</span><span data-l="en">Next</span> →</button><span class="hint"><span data-l="tr">Excel ve puanlama: tüm filtrelenmiş kayıtlar.</span><span data-l="en">Excel and grading: all matching records, not just this page.</span></span></div>
-    <div class="btns"><button class="primary" id="l-grade"><span data-l="tr">Bu listeyi puanla</span><span data-l="en">Grade this list</span></button><button id="l-export"><span data-l="tr">⬇ Bu listeyi Excel indir</span><span data-l="en">⬇ Download this list (Excel)</span></button><button id="l-import" hidden><span data-l="tr">📥 Veritabanı yönetimi / İçe aktar</span><span data-l="en">📥 Database management / Import</span></button><input type="file" id="l-import-file" accept=".xlsx,.xls,.csv" hidden><button id="l-clear"><span data-l="tr">Listeyi temizle</span><span data-l="en">Clear the list</span></button></div>
+    <div class="btns"><button class="primary" id="l-grade"><span data-l="tr">Bu listeyi puanla</span><span data-l="en">Grade this list</span></button><button id="l-export"><span data-l="tr">⬇ Bu listeyi Excel indir</span><span data-l="en">⬇ Download this list (Excel)</span></button><button id="l-import" hidden><span data-l="tr">📥 Veritabanı yönetimi / İçe aktar</span><span data-l="en">📥 Database management / Import</span></button><input type="file" id="l-import-file" accept=".xlsx,.xls,.csv" hidden><button id="ebs-open" type="button" hidden><span data-l="tr">📊 EBS listesini karşılaştır</span><span data-l="en">📊 Compare an EBS list</span></button><button id="l-clear"><span data-l="tr">Listeyi temizle</span><span data-l="en">Clear the list</span></button></div>
+<div id="ebs-panel" hidden style="border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;background:var(--soft)">
+ <h2 style="margin:0" id="ebs-h"></h2>
+ <p class="hint" id="ebs-hint"></p>
+ <div class="btns" style="align-items:center"><input id="ebs-file" type="file" accept=".xlsx,.xls,.csv">
+  <label class="hint" for="ebs-act" style="margin:0" id="ebs-act-l"></label><input id="ebs-act" type="text" style="width:200px">
+  <label class="hint" for="ebs-base" style="margin:0" id="ebs-base-l"></label><input id="ebs-base" type="date" style="width:auto">
+  <button type="button" id="ebs-dl" disabled></button><button type="button" id="ebs-close"></button></div>
+ <div id="ebs-status" class="status" aria-live="polite" style="white-space:pre-wrap"></div>
+ <div class="tbl" id="ebs-wrap" hidden style="max-height:420px"><table id="ebs-tbl"></table></div>
+</div>
 <div id="v15-panel" hidden style="border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;background:var(--soft)">
  <h2 style="margin:0"><span data-l="tr">Alıcı veritabanı yönetimi · V15.1</span><span data-l="en">Buyer database management · V15.1</span></h2>
  <p class="hint"><span data-l="tr">Yöneticiye özel. Tam değiştirme için yeni tam dışa aktarım gerekir. Buyer ID ve V15_META sayfasını koruyun. Diğer kullanıcılar işlem sırasında düzenleme yapmamalıdır.</span><span data-l="en">Admin only. Replace All requires a fresh full export. Preserve Buyer IDs and the V15_META sheet. Ask colleagues not to edit during maintenance.</span></p>
@@ -1425,6 +1435,7 @@ function renderFilter(){ const el=$('#l-filter'), cur=el.value, cnt={}; let none
   $('#l-import').hidden=!(SHARED&&AUTHU&&String(AUTHU.email||'').toLowerCase()===ADMIN); if($('#l-import').hidden) $('#v15-panel').hidden=true;
   const bad=LOCAL.filter(x=>URLCO.test(String(x.company||''))).length, fu=$('#l-fixurl');
   fu.hidden=!(SHARED&&AUTHU&&AUTHU.email===ADMIN&&bad); fu.textContent=T(`🔧 Firma adı yerine web adresi olan ${bad} kaydı düzelt`,`🔧 Fix ${bad} records with a web address as company name`);
+  $('#ebs-open').hidden=!(SHARED&&AUTHU&&OFFICE.test(String(AUTHU.email||'')));
   const open=LOCAL.filter(x=>!firstLocked(x)).length, fl=$('#l-firstlock');
   fl.hidden=!(SHARED&&AUTHU&&AUTHU.email===ADMIN&&open); fl.textContent=T(`🔒 ${open} kaydın ilk kaynağını sabitle`,`🔒 Lock first source on ${open} records`,`🔒 鎖定 ${open} 筆舊資料的首次來源`); }
 function renderLocal(pageOnly=false){
@@ -1497,6 +1508,62 @@ $('#l-fixurl').addEventListener('click',async()=>{ if(!SHARED||AUTHU.email!==ADM
       else { await db.collection('buyers').doc(x._id).set({company:v.company,web:v.web||'',info:v.info||'',upBy:me(),upEmail:AUTHU.email,upAt:new Date().toISOString()},{merge:true}); fixed++; }
     }catch(e){ cloudErr(e); break; } }
   $('#f-status').textContent=T(`${fixed} kayıt düzeltildi, ${merged} kayıt mevcut firmayla birleştirildi. Firma adlarını kontrol et.`,`${fixed} records fixed, ${merged} merged into an existing company. Check the company names.`); });
+// ===== EBS list check: which approved EBS buyers were already in our database before they applied, and from which first source.
+// Read-only: nothing is written to the database.
+const EBS={rows:[],out:[]};
+const ebsCats=()=>[['db',T('Veritabanından (başvurudan önce kayıtlı)','From our database (listed before applying)','資料庫帶來的（報名前已建檔）')],
+  ['old',T('Başlangıç tarihinden önce zaten vardı','Already there before the start date','擴大前就有的舊名單')],
+  ['after',T('Başvurudan sonra eklendi','Added after applying','報名後才建檔')],
+  ['none',T('Veritabanında yok','Not in our database','資料庫沒有（自己來的）')]];
+const ebsCatName=k=>(ebsCats().find(c=>c[0]===k)||[,k])[1];
+function ebsCol(head,names){ const h=head.map(x=>String(x||'').trim().toLowerCase()); for(const n of names){ const i=h.indexOf(n.toLowerCase()); if(i>=0) return i; } return -1; }
+// Inquiry ID starts with the application date: 202611020018 → 2026-11-02
+const ebsDate=id=>{ const m=String(id||'').match(/^(20\d\d)(\d\d)(\d\d)/); return m?`${m[1]}-${m[2]}-${m[3]}`:''; };
+function ebsMatch(r){ const k=coKey(r.company); let x=k?LOCAL.find(y=>coKey(y.company)===k):null; if(x) return x;
+  for(const v of [{web:r.web},{email:r.bemail},{email:r.email}]){ const d=domainOf(v); if(d){ x=LOCAL.find(y=>domainOf(y)===d); if(x) return x; } } return null; }
+function ebsRun(){ const base=$('#ebs-base').value;
+  EBS.out=EBS.rows.map(r=>{ const x=ebsMatch(r), fa=x?firstAtOf(x).slice(0,10):'';
+    let cat='none'; if(x){ if(!fa||!r.date||fa<r.date) cat=(base&&(!fa||fa<base))?'old':'db'; else cat='after'; }
+    if(x&&!fa&&!base) cat='db';
+    return {...r,x,fa,fs:x?firstSrcOf(x):'',locked:firstLocked(x),cat}; });
+  const co=k=>new Set(EBS.out.filter(o=>o.cat===k).map(o=>coKey(o.company)||o.company)).size;
+  const all=new Set(EBS.out.map(o=>coKey(o.company)||o.company)).size;
+  const bySrc={}; for(const o of EBS.out.filter(o=>o.cat==='db')){ const s=o.fs||'—'; (bySrc[s]=bySrc[s]||new Set()).add(coKey(o.company)||o.company); }
+  const act=$('#ebs-act').value.trim();
+  $('#ebs-status').textContent=(act?act+'\n':'')+T(`${EBS.out.length} başvuru, ${all} firma`,`${EBS.out.length} applications, ${all} companies`,`${EBS.out.length} 筆報名，${all} 家公司`)+'\n'+
+    ebsCats().filter(([k])=>k!=='old'||base).map(([k,n])=>`· ${n}: ${co(k)}`).join('\n')+
+    (Object.keys(bySrc).length?'\n\n'+T('İlk kaynağa göre (veritabanından gelenler):','By first source (from our database):','資料庫帶來的，依首次來源：')+'\n'+Object.entries(bySrc).sort((a,b)=>b[1].size-a[1].size).map(([s,v])=>`· ${s}: ${v.size}`).join('\n'):'')+
+    (EBS.out.some(o=>o.x&&!o.locked)?'\n\n'+T('Not: bazı firmaların ilk kaynağı henüz sabitlenmedi (tahmini).','Note: some matched companies are not locked yet (estimated).','注意：部分比對到的公司首次來源尚未鎖定，目前是推估值。'):'');
+  const order={db:0,old:1,after:2,none:3};
+  const L=[...EBS.out].sort((a,b)=>order[a.cat]-order[b.cat]||String(a.company).localeCompare(String(b.company)));
+  $('#ebs-tbl').innerHTML=`<tr><th>${T('Firma (EBS)','Company (EBS)','公司（EBS）')}</th><th>${T('Başvuru','Applied','報名日')}</th><th>Type</th><th>${T('Ürün','Product','產品')}</th><th>${T('Sonuç','Result','結果')}</th><th>${T('Veritabanındaki firma','Company in our database','資料庫中的公司')}</th><th>${T('İlk kaynak','First source','首次來源')}</th><th>${T('İlk eklenme','First added','首次建檔日')}</th></tr>`+
+    L.map(o=>`<tr><td>${esc(o.company)}</td><td>${esc(o.date)}</td><td>${esc(o.type)}</td><td>${esc(o.product)}</td><td><b>${esc(ebsCatName(o.cat))}</b></td><td>${esc(o.x?o.x.company:'')}</td><td>${o.x?(o.locked?'🔒 ':'')+esc(o.fs):''}</td><td>${esc(o.fa)}</td></tr>`).join('');
+  $('#ebs-wrap').hidden=!EBS.out.length; $('#ebs-dl').disabled=!EBS.out.length; }
+function ebsLabels(){ $('#ebs-h').textContent=T('EBS listesi karşılaştırma','Compare an EBS list','EBS 名單比對');
+  $('#ebs-hint').textContent=T('EBS\'den indirilen onaylı alıcı listesini seçin. Firma adı ve web/e-posta alan adıyla veritabanıyla eşleştirilir; başvuru tarihi Inquiry ID\'den okunur. Veritabanına hiçbir şey yazılmaz.','Pick the approved-buyer list exported from EBS. Companies are matched by name and web/email domain; the application date is read from the Inquiry ID. Nothing is written to the database.','選擇從 EBS 匯出的審核通過買主名單。系統用公司名稱和網站／Email 網域比對資料庫，報名日取自 Inquiry ID 的前 8 碼。這個功能只做比對，不會寫入資料庫。');
+  $('#ebs-act-l').textContent=T('Etkinlik (isteğe bağlı)','Activity (optional)','活動名稱（可不填）');
+  $('#ebs-base-l').textContent=T('Genişletme başlangıcı (isteğe bağlı)','Expansion start (optional)','擴大資料庫起算日（可不填）');
+  $('#ebs-dl').textContent=T('⬇ Sonucu Excel indir','⬇ Download result (Excel)','⬇ 下載比對結果（Excel）'); $('#ebs-close').textContent=T('Kapat','Close','關閉'); }
+$('#ebs-open').addEventListener('click',()=>{ ebsLabels(); $('#ebs-panel').hidden=!$('#ebs-panel').hidden; });
+$('#ebs-close').addEventListener('click',()=>{ $('#ebs-panel').hidden=true; });
+$('#ebs-base').addEventListener('change',()=>{ if(EBS.rows.length) ebsRun(); });
+$('#ebs-act').addEventListener('input',()=>{ if(EBS.rows.length) ebsRun(); });
+$('#ebs-file').addEventListener('change',async e=>{ const f=e.target.files[0]; if(!f) return; ebsLabels();
+  try{ const wb=await readWB(f), ws=wb.Sheets[wb.SheetNames[0]], A=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});
+    const H=A[0]||[], c={company:ebsCol(H,['公司名稱','company','company name','firma']),id:ebsCol(H,['inquiry id']),type:ebsCol(H,['type']),web:ebsCol(H,['website','web']),email:ebsCol(H,['email']),bemail:ebsCol(H,['buyer email']),product:ebsCol(H,['product name','product'])};
+    if(c.company<0) throw Error(T('Firma sütunu bulunamadı (公司名稱 / Company).','Company column not found (公司名稱 / Company).','找不到公司名稱欄（公司名稱／Company）。'));
+    const g=(r,k)=>c[k]>=0?String(r[c[k]]??'').replace(/&amp;/g,'&').trim():'';
+    EBS.rows=A.slice(1).filter(r=>g(r,'company')).map(r=>({company:g(r,'company'),id:g(r,'id'),date:ebsDate(g(r,'id')),type:g(r,'type'),web:/construct/i.test(g(r,'web'))?'':g(r,'web'),email:g(r,'email'),bemail:g(r,'bemail'),product:g(r,'product')}));
+    if(!$('#ebs-act').value.trim()) $('#ebs-act').value=f.name.replace(/\.[^.]+$/,'').slice(0,80);
+    ebsRun(); }
+  catch(err){ $('#ebs-status').textContent=String(err&&err.message||err); EBS.rows=[]; EBS.out=[]; $('#ebs-wrap').hidden=true; $('#ebs-dl').disabled=true; } });
+$('#ebs-dl').addEventListener('click',async()=>{ if(!EBS.out.length) return;
+  const head=[T('Firma (EBS)','Company (EBS)','公司（EBS）'),'Inquiry ID',T('Başvuru','Applied','報名日'),'Type',T('Ürün','Product','產品'),T('Sonuç','Result','結果'),T('Veritabanındaki firma','Company in our database','資料庫中的公司'),T('İlk kaynak','First source','首次來源'),T('İlk eklenme','First added','首次建檔日'),T('Sabit','Locked','已鎖定')];
+  const wb=XLSX.utils.book_new(), ws=XLSX.utils.aoa_to_sheet([head,...EBS.out.map(o=>[o.company,o.id,o.date,o.type,o.product,ebsCatName(o.cat),o.x?o.x.company:'',o.fs,o.fa,o.x?(o.locked?'Y':'N'):''])]);
+  ws['!cols']=[40,16,11,30,30,26,36,30,11,8].map(w=>({wch:w})); XLSX.utils.book_append_sheet(wb,ws,'EBS');
+  const sum=XLSX.utils.aoa_to_sheet($('#ebs-status').textContent.split('\n').map(l=>[l])); XLSX.utils.book_append_sheet(wb,sum,T('Özet','Summary','摘要'));
+  const name='ebs_'+(($('#ebs-act').value.trim()||'check').replace(/[^\w\-]+/g,'_').slice(0,40))+'_'+new Date().toISOString().slice(0,10)+'.xlsx';
+  $('#ebs-status').textContent+='\n'+await saveFile(name,wb); });
 $('#l-firstlock').addEventListener('click',async()=>{ if(!SHARED||AUTHU.email!==ADMIN) return;
   const todo=LOCAL.filter(x=>!firstLocked(x)); if(!todo.length) return;
   if(!confirm(T(`${todo.length} eski kayıt için ilk kaynak (listedeki ilk kaynak) ve ilk eklenme tarihi bir kez yazılsın mı? Sonra değişmez.`,`Write the first source (first listed source) and first-added date once on ${todo.length} old records? They will not change afterwards.`,`要把 ${todo.length} 筆舊資料目前列出的第一個來源和建檔日，寫成「首次來源／首次建檔日」嗎？寫入後就不會再變。`))) return;
