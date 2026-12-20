@@ -424,6 +424,7 @@ button:hover:not(:disabled){border-color:var(--ink)}
   <label class="hint" for="ebs-base" style="margin:0" id="ebs-base-l"></label><input id="ebs-base" type="date" style="width:auto">
   <label class="hint" for="ebs-prev" style="margin:0" id="ebs-prev-l"></label><input id="ebs-prev" type="file" accept=".xlsx,.xls,.csv" multiple>
   <button type="button" id="ebs-dl" disabled></button><button type="button" id="ebs-close"></button></div>
+ <div id="ebs-grid"></div>
  <div id="ebs-status" class="status" aria-live="polite" style="white-space:pre-wrap"></div>
  <div class="tbl" id="ebs-wrap" hidden style="max-height:420px"><table id="ebs-tbl"></table></div>
 </div>
@@ -1523,6 +1524,22 @@ const ebsCats=()=>[['db',T('Veritabanından (başvurudan önce kayıtlı)','From
   ['old',T('Başlangıç tarihinden önce zaten vardı','Already there before the start date','擴大前就有的舊名單')],
   ['after',T('Başvurudan sonra eklendi','Added after applying','報名後才建檔')],
   ['none',T('Veritabanında yok','Not in our database','資料庫沒有（自己來的）')]];
+// a first source named as a returning-customer list (e.g. "回頭客（EBS 舊名單）") is not a list we dug up
+const EBS_RET=/回頭客|tekrar gelen|returning|\bEBS\b/i;
+const ebsDug=o=>o.cat==='db'&&!EBS_RET.test(o.fs||'');
+// New vs returning (past EBS lists) × dug up from our database or not, counted per company
+function ebsGrid(){ const el=$('#ebs-grid'); if(!EBS.out.length){ el.innerHTML=''; return []; }
+  if(!EBS.prev){ el.innerHTML=`<p class="hint">${esc(T('Yeni / tekrar gelen ayrımı için "Geçmiş EBS listeleri"ne elinizdeki tüm EBS dosyalarını ekleyin.','To split new and returning buyers, add every past EBS export under "Past EBS lists".','要分出「新買主／回頭客」，請在「過去的 EBS 名單」選進手上所有的 EBS 匯出檔。'))}</p>`; return []; }
+  const ck=o=>coKey(o.company)||o.company, by=new Map(); for(const o of EBS.out){ const k=ck(o), v=by.get(k)||{nw:!o.back,dug:false,src:''}; if(ebsDug(o)){ v.dug=true; v.src=v.src||o.fs; } by.set(k,v); }
+  const n=(nw,dug)=>[...by.values()].filter(v=>v.nw===nw&&v.dug===dug).length;
+  const srcs={}; for(const v of by.values()) if(v.nw&&v.dug){ const s=v.src||'—'; srcs[s]=(srcs[s]||0)+1; }
+  const L={dug:T('Veritabanından (bizim bulduğumuz)','Dug up from our database','資料庫撈來的'),not:T('Veritabanından değil','Not from our database','不是資料庫撈來的'),nw:T('Yeni alıcı','New buyer','新買主'),old:T('Tekrar gelen','Returning','回頭客'),star:T('bizim sonucumuz','our result','你的成果')};
+  const td='style="padding:8px 12px;border:1px solid var(--line);text-align:center"', th='style="padding:8px 12px;border:1px solid var(--line);background:var(--panel,#fff)"';
+  el.innerHTML=`<table style="border-collapse:collapse;font-size:14px"><tr><th ${th}></th><th ${th}>${esc(L.dug)}</th><th ${th}>${esc(L.not)}</th></tr>`+
+    `<tr><th ${th}>${esc(L.nw)}</th><td ${td}><b style="font-size:18px">⭐ ${n(true,true)}</b><br><span class="hint">${esc(L.star)}</span></td><td ${td}>${n(true,false)}</td></tr>`+
+    `<tr><th ${th}>${esc(L.old)}</th><td ${td}>${n(false,true)}</td><td ${td}>${n(false,false)}</td></tr></table>`+
+    (Object.keys(srcs).length?`<p class="hint" style="margin:6px 0 0">⭐ ${esc(T('ilk kaynağa göre','by first source','依首次來源'))}：${Object.entries(srcs).sort((a,b)=>b[1]-a[1]).map(([s,c])=>esc(s)+' '+c).join('、')}</p>`:'');
+  return [[ '',L.dug,L.not],[L.nw,n(true,true),n(true,false)],[L.old,n(false,true),n(false,false)],...Object.entries(srcs).map(([s,c])=>['⭐ '+s,c,''])]; }
 const ebsCatName=k=>(ebsCats().find(c=>c[0]===k)||[,k])[1];
 function ebsCol(head,names){ const h=head.map(x=>String(x||'').trim().toLowerCase()); for(const n of names){ const i=h.indexOf(n.toLowerCase()); if(i>=0) return i; } return -1; }
 // Inquiry ID starts with the application date: 202611020018 → 2026-11-02
@@ -1553,7 +1570,7 @@ function ebsRun(){ const base=$('#ebs-base').value;
   const L=[...EBS.out].sort((a,b)=>order[a.cat]-order[b.cat]||String(a.company).localeCompare(String(b.company)));
   $('#ebs-tbl').innerHTML=`<tr><th>${T('Firma (EBS)','Company (EBS)','公司（EBS）')}</th><th>${T('Başvuru','Applied','報名日')}</th><th>Type</th><th>${T('Ürün','Product','產品')}</th><th>${T('Sonuç','Result','結果')}</th>${EBS.prev?`<th>${T('Daha önce','Before','以前來過？')}</th>`:''}<th>${T('Veritabanındaki firma','Company in our database','資料庫中的公司')}</th><th>${T('İlk kaynak','First source','首次來源')}</th><th>${T('İlk eklenme','First added','首次建檔日')}</th></tr>`+
     L.map(o=>`<tr><td>${esc(o.company)}</td><td>${esc(o.date)}</td><td>${esc(o.type)}</td><td>${esc(o.product)}</td><td><b>${esc(ebsCatName(o.cat))}</b></td>${EBS.prev?`<td>${o.back?T('Daha önce','Came before','以前來過'):T('İlk kez','First time','首次來台')}</td>`:''}<td>${esc(o.x?o.x.company:'')}</td><td>${o.x?(o.locked?'🔒 ':'')+esc(o.fs):''}</td><td>${esc(o.fa)}</td></tr>`).join('');
-  $('#ebs-wrap').hidden=!EBS.out.length; $('#ebs-dl').disabled=!EBS.out.length; }
+  $('#ebs-wrap').hidden=!EBS.out.length; $('#ebs-dl').disabled=!EBS.out.length; EBS.grid=ebsGrid(); }
 function ebsLabels(){ $('#ebs-h').textContent=T('EBS listesi karşılaştırma','Compare an EBS list','EBS 名單比對');
   $('#ebs-hint').textContent=T('EBS\'den indirilen onaylı alıcı listesini seçin. Firma adı ve web/e-posta alan adıyla veritabanıyla eşleştirilir; başvuru tarihi Inquiry ID\'den okunur. Veritabanına hiçbir şey yazılmaz.','Pick the approved-buyer list exported from EBS. Companies are matched by name and web/email domain; the application date is read from the Inquiry ID. Nothing is written to the database.','選擇從 EBS 匯出的審核通過買主名單。系統用公司名稱和網站／Email 網域比對資料庫，報名日取自 Inquiry ID 的前 8 碼。這個功能只做比對，不會寫入資料庫。');
   $('#ebs-act-l').textContent=T('Etkinlik (isteğe bağlı)','Activity (optional)','活動名稱（可不填）');
@@ -1570,7 +1587,7 @@ $('#ebs-file').addEventListener('change',async e=>{ const f=e.target.files[0]; i
     if(!$('#ebs-act').value.trim()&&!/EBS_Inquiry_Buyer_Incentive/i.test(f.name)) $('#ebs-act').value=f.name.replace(/\.[^.]+$/,'').slice(0,80);
     if(!$('#ebs-act').value.trim()) $('#ebs-act').focus();
     ebsRun(); }
-  catch(err){ $('#ebs-status').textContent=String(err&&err.message||err); EBS.rows=[]; EBS.out=[]; $('#ebs-wrap').hidden=true; $('#ebs-dl').disabled=true; } });
+  catch(err){ $('#ebs-status').textContent=String(err&&err.message||err); EBS.rows=[]; EBS.out=[]; $('#ebs-grid').innerHTML=''; $('#ebs-wrap').hidden=true; $('#ebs-dl').disabled=true; } });
 $('#ebs-prev').addEventListener('change',async e=>{ const fs=[...e.target.files]; ebsLabels();
   if(!fs.length){ EBS.prev=null; EBS.prevN=0; EBS.prevFiles=0; if(EBS.rows.length) ebsRun(); return; }
   try{ const P=(await Promise.all(fs.map(ebsRead))).flat(), m=new Map();
@@ -1582,7 +1599,7 @@ $('#ebs-dl').addEventListener('click',async()=>{ if(!EBS.out.length) return;
   const head=[T('Firma (EBS)','Company (EBS)','公司（EBS）'),'Inquiry ID',T('Başvuru','Applied','報名日'),'Type',T('Ürün','Product','產品'),T('Sonuç','Result','結果'),T('Veritabanındaki firma','Company in our database','資料庫中的公司'),T('İlk kaynak','First source','首次來源'),T('İlk eklenme','First added','首次建檔日'),T('Sabit','Locked','已鎖定'),...(EBS.prev?[T('Daha önce','Before','以前來過？')]:[])];
   const wb=XLSX.utils.book_new(), ws=XLSX.utils.aoa_to_sheet([head,...EBS.out.map(o=>[o.company,o.id,o.date,o.type,o.product,ebsCatName(o.cat),o.x?o.x.company:'',o.fs,o.fa,o.x?(o.locked?'Y':'N'):'',...(EBS.prev?[o.back?T('Daha önce','Came before','以前來過'):T('İlk kez','First time','首次來台')]:[])])]);
   ws['!cols']=[40,16,11,30,30,26,36,30,11,8].map(w=>({wch:w})); XLSX.utils.book_append_sheet(wb,ws,'EBS');
-  const sum=XLSX.utils.aoa_to_sheet($('#ebs-status').textContent.split('\n').map(l=>[l])); XLSX.utils.book_append_sheet(wb,sum,T('Özet','Summary','摘要'));
+  const sum=XLSX.utils.aoa_to_sheet([...(EBS.grid&&EBS.grid.length?[...EBS.grid,['']]:[]),...$('#ebs-status').textContent.split('\n').map(l=>[l])]); XLSX.utils.book_append_sheet(wb,sum,T('Özet','Summary','摘要'));
   const name='ebs_'+(($('#ebs-act').value.trim()||'check').replace(/[^\w\-]+/g,'_').slice(0,40))+'_'+new Date().toISOString().slice(0,10)+'.xlsx';
   $('#ebs-status').textContent+='\n'+await saveFile(name,wb); });
 $('#l-firstlock').addEventListener('click',async()=>{ if(!SHARED||AUTHU.email!==ADMIN) return;
