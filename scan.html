@@ -419,7 +419,9 @@ async function toBuyerList(d){
   const ref=db.collection('buyers').doc(bId(company)), now=new Date().toISOString(), who=USER.displayName||USER.email;
   const snap=await ref.get();
   if(!snap.exists){ const n=Object.fromEntries(Object.entries(v).filter(([k,x])=>x));
-    await ref.set({...n,by:String(d.by||d.byEmail||who).slice(0,100),byEmail:USER.email,at:now}); return 'new'; }
+    await ref.set({...n,by:String(d.by||d.byEmail||who).slice(0,100),byEmail:USER.email,at:now});
+    // first source / first added: written once, never changed (own write, so a rule refusing it never blocks the card)
+    await ref.set({firstSrc:v.source,firstAt:now},{merge:true}).catch(e=>console.warn('first source not saved',e)); return 'new'; }
   const x=snap.data(), add={};
   for(const [k,val] of Object.entries(v)){ if(k==='company'||k==='source'||!val) continue; if(!String(x[k]||'').trim()) add[k]=val; }
   const srcs=String(x.source||'').split(BSEP).map(s=>s.trim()).filter(Boolean);
@@ -440,9 +442,11 @@ async function syncBuyerEdit(c,patch,oldCompany){
   if(oldCompany!=null&&bId(oldCompany)!==bId(company)&&String(oldCompany).trim()){
     const oref=db.collection("buyers").doc(bId(oldCompany)), os=await oref.get();
     if(os.exists){ const nref=db.collection("buyers").doc(bId(company)), ns=await nref.get(), od=os.data();
-      if(ns.exists){ const nd=ns.data(), add={}; for(const k of Object.keys(od)) if(!/^(by|byEmail|at|upBy|upEmail|upAt|company|source)$/.test(k)&&od[k]&&!String(nd[k]||"").trim()) add[k]=od[k];
+      if(ns.exists){ const nd=ns.data(), add={}; for(const k of Object.keys(od)) if(!/^(by|byEmail|at|upBy|upEmail|upAt|company|source|firstSrc|firstAt)$/.test(k)&&od[k]&&!String(nd[k]||"").trim()) add[k]=od[k];
+        // keep the earlier of the two first sources
+        const oa=String(od.firstAt||od.at||""), na=String(nd.firstAt||nd.at||""); const fst=oa&&(!na||oa<na)?{firstSrc:String(od.firstSrc??String(od.source||"").split(BSEP)[0]??"").trim(),firstAt:oa}:null;
         const srcs=[...new Set([...String(nd.source||"").split(BSEP),...String(od.source||"").split(BSEP)].map(x=>x.trim()).filter(Boolean))]; add.source=srcs.join(BSEP).slice(0,1500);
-        await nref.set({...add,...up},{merge:true}); }
+        await nref.set({...add,...up},{merge:true}); if(fst) await nref.set(fst,{merge:true}).catch(e=>console.warn('first source not saved',e)); }
       else await nref.set({...od,company,...up});
       await oref.delete(); }
     else { await toBuyerList(d); return; }

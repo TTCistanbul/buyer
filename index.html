@@ -411,7 +411,7 @@ button:hover:not(:disabled){border-color:var(--ink)}
     <p class="hint" id="ff-warn"></p>
     <div class="btns"><button class="primary" id="ff-save"><span data-l="tr">Listeye ekle</span><span data-l="en">Add to the list</span></button><button id="ff-cancel" hidden><span data-l="tr">Vazgeç</span><span data-l="en">Cancel</span></button></div>
   </fieldset>
-    <div class="btns" style="align-items:center"><label for="l-filter" style="margin:0"><span data-l="tr">Fuara göre göster</span><span data-l="en">Show by trade show</span></label><select id="l-filter" style="width:auto;padding:5px 8px"></select><select id="l-sort" aria-label="Sıralama / Sort" style="width:auto;padding:5px 8px"><option value="az">A → Z</option><option value="za">Z → A</option><option value="new">En yeni · Newest</option></select><details id="l-srcf" style="position:relative"><summary style="cursor:pointer;border:1px solid var(--line,#555);border-radius:8px;padding:5px 10px;list-style:none" id="l-srcf-s"></summary><div id="l-srcf-box" style="position:absolute;z-index:20;margin-top:4px;background:var(--panel,#222);border:1px solid var(--line,#555);border-radius:10px;padding:10px;max-height:320px;overflow:auto;min-width:min(300px,85vw);max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.35)"></div></details><button id="l-backfill" type="button" hidden style="font-size:12px"></button><button id="l-fixurl" type="button" hidden style="font-size:12px"></button></div>
+    <div class="btns" style="align-items:center"><label for="l-filter" style="margin:0"><span data-l="tr">Fuara göre göster</span><span data-l="en">Show by trade show</span></label><select id="l-filter" style="width:auto;padding:5px 8px"></select><select id="l-sort" aria-label="Sıralama / Sort" style="width:auto;padding:5px 8px"><option value="az">A → Z</option><option value="za">Z → A</option><option value="new">En yeni · Newest</option></select><details id="l-srcf" style="position:relative"><summary style="cursor:pointer;border:1px solid var(--line,#555);border-radius:8px;padding:5px 10px;list-style:none" id="l-srcf-s"></summary><div id="l-srcf-box" style="position:absolute;z-index:20;margin-top:4px;background:var(--panel,#222);border:1px solid var(--line,#555);border-radius:10px;padding:10px;max-height:320px;overflow:auto;min-width:min(300px,85vw);max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.35)"></div></details><button id="l-backfill" type="button" hidden style="font-size:12px"></button><button id="l-fixurl" type="button" hidden style="font-size:12px"></button><button id="l-firstlock" type="button" hidden style="font-size:12px"></button></div>
     <div class="btns" id="buyer-tools"><input id="l-search" type="text" style="flex:1;min-width:180px" data-t-placeholder="Firma, e-posta, şehir veya ürün ara|Search company, email, city or product" placeholder="Search company, email, city or product"><select id="l-page-size" style="width:auto" aria-label="Rows per page"><option value="25">25</option><option value="50" selected>50</option><option value="100">100</option></select><button type="button" id="l-refresh" hidden><span data-l="tr">Yeniden bağlan</span><span data-l="en">Reconnect</span></button><span id="l-sync-state" class="hint" aria-live="polite"></span></div>
     <div class="tbl" style="max-height:360px"><table id="l-tbl"></table></div>
     <div class="btns" id="l-pager"><button id="l-prev" type="button">← <span data-l="tr">Önceki</span><span data-l="en">Previous</span></button><span id="l-page-info" class="hint" aria-live="polite"></span><button id="l-next" type="button"><span data-l="tr">Sonraki</span><span data-l="en">Next</span> →</button><span class="hint"><span data-l="tr">Excel ve puanlama: tüm filtrelenmiş kayıtlar.</span><span data-l="en">Excel and grading: all matching records, not just this page.</span></span></div>
@@ -1299,6 +1299,15 @@ const coKey=c=>norm(String(c||'').replace(/\b(sanayi+|sanayii|ticaret|ithalat|ih
 const bid=c=>(coKey(c)||norm(c)||'x').slice(0,200);
 const SEP=' · ';
 const srcList=x=>String(x&&x.source||'').split(SEP).map(s=>s.trim()).filter(Boolean);
+// First source / first added: set once when a company first enters the database and never changed afterwards,
+// so we can tell which buyers the database expansion brought in. Records without the fields fall back to
+// their first listed source and their "added on" date until the admin locks them.
+const firstLocked=x=>!!(x&&Object.prototype.hasOwnProperty.call(x,'firstSrc'));
+const firstSrcOf=x=>firstLocked(x)?String(x.firstSrc||''):(srcList(x)[0]||'');
+const firstAtOf=x=>String(x&&(firstLocked(x)?x.firstAt:x.at)||'');
+const firstOf=(v,at)=>({firstSrc:String(srcList(v)[0]||'').slice(0,200),firstAt:String(at||'')});
+// Written on its own, so a database rule that refuses the two fields never blocks the main save
+const cloudFirst=(id,f)=>db.collection('buyers').doc(id).set(f,{merge:true}).catch(e=>console.warn('first source not saved',e));
 function findCo(v){ const k=coKey(v.company); let i=k?LOCAL.findIndex(x=>coKey(x.company)===k):-1; if(i>=0) return i;
   const d=domainOf(v); if(d) i=LOCAL.findIndex(x=>domainOf(x)===d); return i; }
 const curShow=()=>$('#b-show').value.split(' — ')[0].trim().slice(0,80);
@@ -1315,7 +1324,8 @@ function cloudPut(v,isNew,all){ if(!SHARED) return;
   const now=new Date().toISOString(), who=me()!=='—'?me():AUTHU.email;
   const sh=showsOf(v); if(sh.length) d.shows=firebase.firestore.FieldValue.arrayUnion(...sh);
   Object.assign(d,isNew?{by:who,byEmail:AUTHU.email,at:now}:{upBy:who,upEmail:AUTHU.email,upAt:now});
-  db.collection('buyers').doc(v._id||bid(v.company)).set(d,{merge:true}).catch(cloudErr); }
+  const id=v._id||bid(v.company); db.collection('buyers').doc(id).set(d,{merge:true}).catch(cloudErr);
+  if(isNew) cloudFirst(id,v.firstSrc!=null?{firstSrc:v.firstSrc,firstAt:v.firstAt||now}:firstOf(v,now)); }
 function setWhere(){ if(DEMO){ $('#l-where').innerHTML=T('Demo: örnek firmalar; yaptığınız değişiklikler kaydedilmez.','Demo: sample companies; your changes are not saved.','示範模式：這些是虛構的示範公司，所做的變更都不會儲存。'); return; } $('#l-where').innerHTML=SHARED?T('Herkes aynı listeyi görür. Aynı firma ikinci kez eklenirse yeni satır açılmaz, eksik bilgiler tamamlanır.','Everyone sees the same list. Adding a company again fills in missing details instead of a new row.')
   :T('Giriş yapmadan eklediklerin sadece bu tarayıcıda kalır; giriş yapınca ortak listeye aktarılır.','Without signing in, entries stay in this browser only; they move to the shared list when you sign in.');
   $('#l-clear').hidden=SHARED; }
@@ -1373,7 +1383,7 @@ function addLocal(v,fillOnly){ v=fixUrlCompany(v); const i=findCo(v);
   if(i>=0){ const add=Object.fromEntries(Object.entries(v).filter(([k,x])=>x&&k!=='company'&&k!=='_pc'&&(k==='source'||(v._pc&&PF.includes(k))||!(fillOnly&&LOCAL[i][k]))));
     if(!Object.keys(add).length&&!v.shows) return false;
     if(add.shows) delete add.shows; LOCAL[i]={...LOCAL[i],...add}; if(v.shows) add.shows=v.shows; cloudPut({...add,_id:LOCAL[i]._id},false,false); return false; }
-  delete v._pc; if(SHARED) v={...v,_id:crypto.randomUUID?'buyer-'+crypto.randomUUID():db.collection('buyers').doc().id}; LOCAL.push(v); cloudPut(v,true,false); return true; }
+  delete v._pc; v={...v,...firstOf(v,new Date().toISOString())}; if(SHARED) v={...v,_id:crypto.randomUUID?'buyer-'+crypto.randomUUID():db.collection('buyers').doc().id}; LOCAL.push(v); cloudPut(v,true,false); return true; }
 const NOSHOW='__none__'; const GUESSED='__guessed__';
 const effShows=x=>{ const s=showsOf(x); return s.length?s:guessShows(x); };
 // Source (list / fair) filter: several can be ticked; "X (kartvizit)" counts as fair X
@@ -1414,7 +1424,9 @@ function renderFilter(){ const el=$('#l-filter'), cur=el.value, cnt={}; let none
   bf.hidden=!(SHARED&&AUTHU&&AUTHU.email===ADMIN&&miss); bf.textContent=T(`Eski ${miss} kayda tahmini fuarı kaydet`,`Save guessed show on ${miss} old records`);
   $('#l-import').hidden=!(SHARED&&AUTHU&&String(AUTHU.email||'').toLowerCase()===ADMIN); if($('#l-import').hidden) $('#v15-panel').hidden=true;
   const bad=LOCAL.filter(x=>URLCO.test(String(x.company||''))).length, fu=$('#l-fixurl');
-  fu.hidden=!(SHARED&&AUTHU&&AUTHU.email===ADMIN&&bad); fu.textContent=T(`🔧 Firma adı yerine web adresi olan ${bad} kaydı düzelt`,`🔧 Fix ${bad} records with a web address as company name`); }
+  fu.hidden=!(SHARED&&AUTHU&&AUTHU.email===ADMIN&&bad); fu.textContent=T(`🔧 Firma adı yerine web adresi olan ${bad} kaydı düzelt`,`🔧 Fix ${bad} records with a web address as company name`);
+  const open=LOCAL.filter(x=>!firstLocked(x)).length, fl=$('#l-firstlock');
+  fl.hidden=!(SHARED&&AUTHU&&AUTHU.email===ADMIN&&open); fl.textContent=T(`🔒 ${open} kaydın ilk kaynağını sabitle`,`🔒 Lock first source on ${open} records`,`🔒 鎖定 ${open} 筆舊資料的首次來源`); }
 function renderLocal(pageOnly=false){
   if(v151Applying)return;
   if(pageOnly!==true){renderFilter();renderSrcFilter();try{renderDone();}catch(e){}}
@@ -1423,9 +1435,9 @@ function renderLocal(pageOnly=false){
   $('#l-prev').disabled=buyerPage===0;$('#l-next').disabled=buyerPage>=buyerPageCount-1;
   $('#l-count').textContent=LOCAL.length?T(`(${LOCAL.length} firma)`,`(${LOCAL.length} companies)`,`（${LOCAL.length} 家公司）`):'';
   $('#l-grade').disabled=!LOCAL.length; $('#l-clear').disabled=!LOCAL.length; $('#l-export').disabled=!VI.length;
-  $('#l-tbl').innerHTML=`<tr><th>${T('Firma','Company')}</th><th>${T('Yetkili','Contact')}</th><th>${T('Görevi','Job title')}</th><th>${T('E-posta','Email')}</th><th>${T('Telefon','Phone')}</th><th>${T('Şehir','City')}</th><th>${T('Fuar','Show')}</th><th>${T('Kaynak','Source')}</th>${SHARED?`<th>${T('Ekleyen','Added by')}</th>`:''}<th></th></tr>`+
-    (page.length?page.map(i=>[LOCAL[i],i]).map(([x,i])=>`<tr><td><b>${esc(x.company)}</b></td><td>${esc(x.contact)}</td><td>${esc(x.title)}</td><td>${esc(x.email)}</td><td>${esc(x.phone||x.mobile)}</td><td>${esc(x.city)}</td><td>${showsOf(x).length?esc(showsOf(x).join(', ')):(guessShows(x).length?`<span class="hint" title="${T('Kaynak listesinden tahmin','Guessed from the source list')}">${esc(guessShows(x).join(', '))}</span>`:'<span class="hint">—</span>')}</td><td><span class="hint">${srcList(x).length>1?`<b>${srcList(x).length} ${T('liste','lists')}</b>: `:''}${esc(x.source)}</span></td>${SHARED?`<td><span class="hint" title="${esc(x.byEmail||x.by||'')}">${esc(personName(x))}</span></td>`:''}<td style="white-space:nowrap"><button data-ledit="${i}" title="${T('Formda aç','Open in the form')}" style="padding:2px 8px">✎</button> <button data-ldel="${i}" title="${T('Sil','Delete')}" style="padding:2px 8px">×</button></td></tr>`).join('')
-      :`<tr><td colspan="10" class="hint">${LOCAL.length?T('Bu fuar için firma yok.','No companies for this show.'):T('Henüz firma yok. Formu doldur veya kartvizit fotoğrafı seç.','No companies yet. Fill in the form or pick business card photos.')}</td></tr>`);
+  $('#l-tbl').innerHTML=`<tr><th>${T('Firma','Company')}</th><th>${T('Yetkili','Contact')}</th><th>${T('Görevi','Job title')}</th><th>${T('E-posta','Email')}</th><th>${T('Telefon','Phone')}</th><th>${T('Şehir','City')}</th><th>${T('Fuar','Show')}</th><th>${T('Kaynak','Source')}</th><th>${T('İlk kaynak','First source','首次來源')}</th>${SHARED?`<th>${T('Ekleyen','Added by')}</th>`:''}<th></th></tr>`+
+    (page.length?page.map(i=>[LOCAL[i],i]).map(([x,i])=>`<tr><td><b>${esc(x.company)}</b></td><td>${esc(x.contact)}</td><td>${esc(x.title)}</td><td>${esc(x.email)}</td><td>${esc(x.phone||x.mobile)}</td><td>${esc(x.city)}</td><td>${showsOf(x).length?esc(showsOf(x).join(', ')):(guessShows(x).length?`<span class="hint" title="${T('Kaynak listesinden tahmin','Guessed from the source list')}">${esc(guessShows(x).join(', '))}</span>`:'<span class="hint">—</span>')}</td><td><span class="hint">${srcList(x).length>1?`<b>${srcList(x).length} ${T('liste','lists')}</b>: `:''}${esc(x.source)}</span></td><td style="white-space:nowrap"><span class="hint" title="${firstLocked(x)?T('Sabit, değişmez','Locked, never changes','已鎖定，不會再變'):T('Henüz sabitlenmedi (tahmini)','Not locked yet (estimated)','尚未鎖定（推估）')}">${firstLocked(x)?'🔒 ':''}${esc(firstAtOf(x).slice(0,10)||'—')}<br>${esc(firstSrcOf(x)||'—')}</span></td>${SHARED?`<td><span class="hint" title="${esc(x.byEmail||x.by||'')}">${esc(personName(x))}</span></td>`:''}<td style="white-space:nowrap"><button data-ledit="${i}" title="${T('Formda aç','Open in the form')}" style="padding:2px 8px">✎</button> <button data-ldel="${i}" title="${T('Sil','Delete')}" style="padding:2px 8px">×</button></td></tr>`).join('')
+      :`<tr><td colspan="11" class="hint">${LOCAL.length?T('Bu fuar için firma yok.','No companies for this show.'):T('Henüz firma yok. Formu doldur veya kartvizit fotoğrafı seç.','No companies yet. Fill in the form or pick business card photos.')}</td></tr>`);
   const n=$('#db-n');if(n)n.textContent=$('#l-count').textContent;if(pageOnly!==true)buyerSignal();
 }
   // Pager only changes the visual slice; export and grading still use viewIdx().
@@ -1438,9 +1450,9 @@ $('#l-search').addEventListener('input',()=>{clearTimeout(buyerSearchTimer);buye
 $('#l-sort').addEventListener('change',buyerResetPage);
 $('#l-export').addEventListener('click',async()=>{
   const VI=viewIdx(); if(!VI.length) return;
-  const head=[T('Firma','Company'),T('Yetkili','Contact'),T('Görevi','Job title'),T('E-posta','Email'),T('Telefon','Phone'),T('Cep','Mobile'),T('Web','Website'),T('Adres','Address'),T('Şehir','City'),T('Ülke','Country'),T('Ürünler / markalar','Products / brands'),T('Fuar','Show'),T('Kaynak','Source'),T('Puan','Grade'),T('Ekleyen','Added by'),T('Eklenme','Added on')];
-  const rows=VI.map(i=>LOCAL[i]).map(x=>[x.company||'',x.contact||'',x.title||'',x.email||'',x.phone||'',x.mobile||'',x.web||'',x.address||'',x.city||'',x.country||'',x.info||'',effShows(x).join(', '),x.source||'',x.grade||'',personName(x),String(x.at||'').slice(0,10)]);
-  const wb=XLSX.utils.book_new(); const ws=XLSX.utils.aoa_to_sheet([head,...rows]); ws['!cols']=head.map((h,k)=>({wch:[34,22,20,30,16,16,26,40,12,10,40,16,18,8,20,11][k]||14}));
+  const head=[T('Firma','Company'),T('Yetkili','Contact'),T('Görevi','Job title'),T('E-posta','Email'),T('Telefon','Phone'),T('Cep','Mobile'),T('Web','Website'),T('Adres','Address'),T('Şehir','City'),T('Ülke','Country'),T('Ürünler / markalar','Products / brands'),T('Fuar','Show'),T('Kaynak','Source'),T('Puan','Grade'),T('Ekleyen','Added by'),T('Eklenme','Added on'),T('İlk kaynak','First source','首次來源'),T('İlk eklenme','First added','首次建檔日')];
+  const rows=VI.map(i=>LOCAL[i]).map(x=>[x.company||'',x.contact||'',x.title||'',x.email||'',x.phone||'',x.mobile||'',x.web||'',x.address||'',x.city||'',x.country||'',x.info||'',effShows(x).join(', '),x.source||'',x.grade||'',personName(x),String(x.at||'').slice(0,10),firstSrcOf(x),firstAtOf(x).slice(0,10)]);
+  const wb=XLSX.utils.book_new(); const ws=XLSX.utils.aoa_to_sheet([head,...rows]); ws['!cols']=head.map((h,k)=>({wch:[34,22,20,30,16,16,26,40,12,10,40,16,18,8,20,11,24,11][k]||14}));
   XLSX.utils.book_append_sheet(wb,ws,T('Firmalar','Companies'));
   const f=$('#l-filter').value; const name=('liste_'+(f||'tum')).replace(/[^\w\-]+/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.xlsx';
   await downloads.save({filename:name,data:new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})});
@@ -1480,10 +1492,21 @@ $('#l-fixurl').addEventListener('click',async()=>{ if(!SHARED||AUTHU.email!==ADM
         const sh=showsOf(x).filter(s=>!showsOf(twin).includes(s)); if(sh.length) add.shows=firebase.firestore.FieldValue.arrayUnion(...sh);
         const src=srcList(x).filter(s=>!srcList(twin).some(t=>norm(t)===norm(s))); if(src.length) add.source=[...srcList(twin),...src].join(SEP);
         if(Object.keys(add).length) await db.collection('buyers').doc(twin._id).set({...add,upBy:me(),upEmail:AUTHU.email,upAt:new Date().toISOString()},{merge:true});
+        const xa=firstAtOf(x), ta=firstAtOf(twin); if(xa&&(!ta||xa<ta)) await cloudFirst(twin._id,{firstSrc:firstSrcOf(x),firstAt:xa});
         await db.collection('buyers').doc(x._id).delete(); merged++; }
       else { await db.collection('buyers').doc(x._id).set({company:v.company,web:v.web||'',info:v.info||'',upBy:me(),upEmail:AUTHU.email,upAt:new Date().toISOString()},{merge:true}); fixed++; }
     }catch(e){ cloudErr(e); break; } }
   $('#f-status').textContent=T(`${fixed} kayıt düzeltildi, ${merged} kayıt mevcut firmayla birleştirildi. Firma adlarını kontrol et.`,`${fixed} records fixed, ${merged} merged into an existing company. Check the company names.`); });
+$('#l-firstlock').addEventListener('click',async()=>{ if(!SHARED||AUTHU.email!==ADMIN) return;
+  const todo=LOCAL.filter(x=>!firstLocked(x)); if(!todo.length) return;
+  if(!confirm(T(`${todo.length} eski kayıt için ilk kaynak (listedeki ilk kaynak) ve ilk eklenme tarihi bir kez yazılsın mı? Sonra değişmez.`,`Write the first source (first listed source) and first-added date once on ${todo.length} old records? They will not change afterwards.`,`要把 ${todo.length} 筆舊資料目前列出的第一個來源和建檔日，寫成「首次來源／首次建檔日」嗎？寫入後就不會再變。`))) return;
+  let n=0, err='';
+  for(const x of todo){ const f={firstSrc:firstSrcOf(x),firstAt:String(x.at||'')};
+    try{ await db.collection('buyers').doc(x._id).set(f,{merge:true}); Object.assign(x,f); n++; }catch(e){ err=(e&&(e.code||e.message))||String(e); break; }
+    if(n%25===0) $('#f-status').textContent=T(`Sabitleniyor… ${n}/${todo.length}`,`Locking… ${n}/${todo.length}`,`鎖定中… ${n}/${todo.length}`); }
+  $('#f-status').textContent=err?T(`${n} kayıt sabitlendi; durdu: ${err}`,`${n} records locked; stopped: ${err}`,`已鎖定 ${n} 筆；中途停止：${err}`)+(/permission/i.test(err)?T(' — Firestore kuralları firstSrc / firstAt alanlarına izin vermiyor.',' — the Firestore rules do not allow the firstSrc / firstAt fields.','——Firestore 規則不允許 firstSrc／firstAt 這兩個欄位，需要在 Firebase 主控台的規則裡加上。'):'')
+    :T(`${n} kaydın ilk kaynağı sabitlendi.`,`First source locked on ${n} records.`,`已鎖定 ${n} 筆的首次來源。`);
+  renderLocal(); });
 $('#l-backfill').addEventListener('click',async()=>{ if(!SHARED||AUTHU.email!==ADMIN) return;
   const todo=LOCAL.filter(x=>!showsOf(x).length&&guessShows(x).length);
   if(!todo.length||!confirm(T(`${todo.length} eski kayda tahmini fuar kaydedilsin mi?`,`Save the guessed show on ${todo.length} old records?`))) return;
@@ -1505,7 +1528,7 @@ $('#l-grade').addEventListener('click',()=>{
 
 /* ---- V15: admin-only buyer maintenance, using a server snapshot and stable document IDs ---- */
 const IMP_COLS={company:['firma','company'],contact:['yetkili','contact'],title:['görevi','job title'],email:['e-posta','email'],phone:['telefon','phone'],mobile:['cep','mobile'],web:['web','website'],address:['adres','address'],city:['şehir','city'],country:['ülke','country'],info:['ürünler / markalar','products / brands'],source:['kaynak','source'],show:['fuar','show'],id:['buyer id','_id']};
-const V15_HEADERS=['Buyer ID','Company','Contact','Job title','Email','Phone','Mobile','Website','Address','City','Country','Products / brands','Show','Source','Grade','Added by','Added on'];
+const V15_HEADERS=['Buyer ID','Company','Contact','Job title','Email','Phone','Mobile','Website','Address','City','Country','Products / brands','Show','Source','Grade','Added by','Added on','First source','First added'];
 const V15_KEYS=['company','contact','title','email','phone','mobile','web','address','city','country','info','show','source'];
 let v15Plan=null,v15Busy=false;
 const v15Admin=()=>!!(db&&SHARED&&AUTHU&&String(AUTHU.email||'').toLowerCase()===ADMIN);
@@ -1519,7 +1542,7 @@ async function v15Snapshot(force=false){v15Assert();if(buyerError&&buyerQuota(bu
 async function v15Hash(rows){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v15JSON(rows)));return Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('');}
 function v15Download(name,obj){const blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});return downloads.save({filename:name,data:blob});}
 const v15Stamp=()=>new Date().toISOString().replace(/[:.]/g,'-');
-function v15ExportBook(rows,hash){const wb=XLSX.utils.book_new();const ws=XLSX.utils.aoa_to_sheet([V15_HEADERS,...rows.map(({id,data:x})=>[id,...V15_KEYS.map(k=>k==='show'?effShows(x).join(', '):v15Text(x[k])),v15Text(x.grade),v15Text(x.by||x.byEmail),v15Text(x.at)])]);ws['!cols']=V15_HEADERS.map((_,i)=>({wch:[32,40,24,24,34,20,20,35,45,18,16,45,35,35,12,24,26][i]}));XLSX.utils.book_append_sheet(wb,ws,'Buyers');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Format','BUYER_V15_FULL'],['Project',FIREBASE_CONFIG.projectId],['Collection','buyers'],['Snapshot SHA256',hash],['Original count',rows.length],['Exported at',new Date().toISOString()],['Instructions','Do not change Buyer IDs or this sheet. Blank ID = new company. Delete rows only for Replace All. Grade and audit columns are read-only. Show includes inferred tags; editing it sets explicit tags.']]),'V15_META');return wb;}
+function v15ExportBook(rows,hash){const wb=XLSX.utils.book_new();const ws=XLSX.utils.aoa_to_sheet([V15_HEADERS,...rows.map(({id,data:x})=>[id,...V15_KEYS.map(k=>k==='show'?effShows(x).join(', '):v15Text(x[k])),v15Text(x.grade),v15Text(x.by||x.byEmail),v15Text(x.at),firstSrcOf(x),firstAtOf(x)])]);ws['!cols']=V15_HEADERS.map((_,i)=>({wch:[32,40,24,24,34,20,20,35,45,18,16,45,35,35,12,24,26,30,26][i]}));XLSX.utils.book_append_sheet(wb,ws,'Buyers');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Format','BUYER_V15_FULL'],['Project',FIREBASE_CONFIG.projectId],['Collection','buyers'],['Snapshot SHA256',hash],['Original count',rows.length],['Exported at',new Date().toISOString()],['Instructions','Do not change Buyer IDs or this sheet. Blank ID = new company. Delete rows only for Replace All. Grade, audit and first-source columns are read-only. Show includes inferred tags; editing it sets explicit tags.']]),'V15_META');return wb;}
 async function v15Export(){if(v15Busy)return;v15Busy=true;v15RenderPlan();try{const rows=await v15Snapshot();const hash=await v15Hash(rows);const msg=await saveFile('buyer_full_v15_'+v15Stamp()+'.xlsx',v15ExportBook(rows,hash));$('#f-status').textContent=msg+' ('+rows.length+')';}catch(e){alert(buyerErrorText(e));}finally{v15Busy=false;v15RenderPlan();}}
 function v15Header(s){return String(s??'').trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/ı/g,'i');}
 function v15Parse(wb,mode,snapshot,hash){
@@ -1536,6 +1559,7 @@ function v15Parse(wb,mode,snapshot,hash){
   if(x&&mode==='append'){ignored++;continue;}
   const next=x?{...x}:{company:co,country:'Türkiye',by:who,byEmail:AUTHU.email,at:now};
   for(const k of V15_KEYS){if(col[k]==null||k==='show')continue;const v=get(k);if(full){if(v!==v15Text(x?.[k])||!x)next[k]=v;}else if(v.trim())next[k]=v;}
+  if(!x)Object.assign(next,firstOf(next,now));
   if(col.show!=null){const sh=[...new Set(get('show').split(',').map(s=>s.trim()).filter(Boolean))];if(full){if(!x||!v15Equal(sh,effShows(x))){next.shows=sh;next.showsExplicit=true;}}else if(sh.length){next.shows=[...new Set([...showsOf(x),...sh])];}}
   if(x&&v15Equal(next,x)){unchanged++;continue;}if(x)Object.assign(next,{upBy:who,upEmail:AUTHU.email,upAt:now});jobs.push({id,before:x??null,after:next,kind:x?'update':'add',company:co});
  }
