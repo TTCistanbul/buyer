@@ -1554,7 +1554,9 @@ $('#ebs-file').addEventListener('change',async e=>{ const f=e.target.files[0]; i
     if(c.company<0) throw Error(T('Firma sütunu bulunamadı (公司名稱 / Company).','Company column not found (公司名稱 / Company).','找不到公司名稱欄（公司名稱／Company）。'));
     const g=(r,k)=>c[k]>=0?String(r[c[k]]??'').replace(/&amp;/g,'&').trim():'';
     EBS.rows=A.slice(1).filter(r=>g(r,'company')).map(r=>({company:g(r,'company'),id:g(r,'id'),date:ebsDate(g(r,'id')),type:g(r,'type'),web:/construct/i.test(g(r,'web'))?'':g(r,'web'),email:g(r,'email'),bemail:g(r,'bemail'),product:g(r,'product')}));
-    if(!$('#ebs-act').value.trim()) $('#ebs-act').value=f.name.replace(/\.[^.]+$/,'').slice(0,80);
+    // EBS names every export the same, so only a renamed file says which activity it is
+    if(!$('#ebs-act').value.trim()&&!/EBS_Inquiry_Buyer_Incentive/i.test(f.name)) $('#ebs-act').value=f.name.replace(/\.[^.]+$/,'').slice(0,80);
+    if(!$('#ebs-act').value.trim()) $('#ebs-act').focus();
     ebsRun(); }
   catch(err){ $('#ebs-status').textContent=String(err&&err.message||err); EBS.rows=[]; EBS.out=[]; $('#ebs-wrap').hidden=true; $('#ebs-dl').disabled=true; } });
 $('#ebs-dl').addEventListener('click',async()=>{ if(!EBS.out.length) return;
