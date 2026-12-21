@@ -822,7 +822,9 @@ function sheetToTable(ws){
 }
 // A workbook with several sheets: offer them all, start on the one with the most rows.
 // Text files are read as UTF-8 (Turkish letters stay right); spreadsheets as binary.
-async function readWB(f){ if(/\.(csv|tsv|txt)$/i.test(f.name)){ const s=new TextDecoder('utf-8').decode(await f.arrayBuffer()).replace(/^\ufeff/,''); return XLSX.read(s,{type:'string'}); } return XLSX.read(await f.arrayBuffer(),{type:'array'}); }
+// CSV from Turkish Excel / web panels is often Windows-1254 (Şirket İsmi → �irket �smi in UTF-8): try UTF-8 strictly, fall back to Turkish.
+function decodeText(buf){ try{ return new TextDecoder('utf-8',{fatal:true}).decode(buf); }catch(e){ return new TextDecoder('windows-1254').decode(buf); } }
+async function readWB(f){ if(/\.(csv|tsv|txt)$/i.test(f.name)){ const s=decodeText(await f.arrayBuffer()).replace(/^\ufeff/,''); return XLSX.read(s,{type:'string'}); } return XLSX.read(await f.arrayBuffer(),{type:'array'}); }
 async function readFile(f){
   WB=await readWB(f);
   const names=WB.SheetNames; const sizes=names.map(n=>sheetToTable(WB.Sheets[n]).rows.length);
@@ -834,7 +836,7 @@ async function readFile(f){
 // HubSpot template headers carry the property in angle brackets (“First Name <CONTACT firstname>”): ignore it when matching.
 const hNorm=h=>String(h).replace(/\s*<[^>]*>\s*$/,'').trim();
 // Column names of HubSpot exports (and our own HubSpot file) are matched first, exactly.
-const EXACT_COL={company:['company name','company','firma','firma adı','şirket'],contact:['yetkili','contact person','ad soyad','full name','yetkili (ad soyad)'],email:['email','e-mail','e-posta'],phone:['phone number','phone','telefon'],mobile:['mobile phone number','cep telefonu','gsm'],title:['job title','görevi','unvan'],web:['website url','website','web','company domain name'],address:['street address','address','adres'],city:['city','şehir'],country:['country/region','country','ülke'],info:['industry','description','about us','faaliyet','ürün / faaliyet'],source:['card source','original source','kaynak'],brands:['taiwanese brands','markalar']};
+const EXACT_COL={company:['company name','company','firma','firma adı','şirket','şirket ismi','şirket adı','firma ismi'],contact:['yetkili','contact person','ad soyad','full name','yetkili (ad soyad)'],email:['email','e-mail','e-posta'],phone:['phone number','phone','telefon'],mobile:['mobile phone number','cep telefonu','gsm'],title:['job title','görevi','unvan'],web:['website url','website','web','company domain name','internet sitesi','web sitesi'],address:['street address','address','adres'],city:['city','şehir'],country:['country/region','country','ülke'],info:['industry','description','about us','faaliyet','ürün / faaliyet'],source:['card source','original source','kaynak'],brands:['taiwanese brands','markalar']};
 function joinNames(){ const lc=B.headers.map(h=>hNorm(h).toLowerCase()); const f=lc.indexOf('first name'), l=lc.indexOf('last name');
   if(f<0||l<0||lc.some(h=>EXACT_COL.contact.includes(h))) return;
   B.headers=[...B.headers,'Yetkili (Ad Soyad)']; B.rows=B.rows.map(r=>[...r,[r[f],r[l]].map(x=>String(x||'').trim()).filter(Boolean).join(' ')]); }
