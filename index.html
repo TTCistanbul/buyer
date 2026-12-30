@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <!-- SheetJS 0.20.3 (fixes CVE-2023-30533 in 0.18.5); falls back to the old CDN copy only if the new one cannot load -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';document.head.appendChild(s);window.XLSX_OLD=true;"></script>
+<script src="newco.js?v=2026123001"></script>
 <style>
 :root{
   /* Layout: two working tabs, input on top, results table below, summary chips first */
@@ -418,7 +419,7 @@ button:hover:not(:disabled){border-color:var(--ink)}
     <div class="btns" id="buyer-tools"><input id="l-search" type="text" style="flex:1;min-width:180px" data-t-placeholder="Firma, e-posta, şehir veya ürün ara|Search company, email, city or product" placeholder="Search company, email, city or product"><select id="l-page-size" style="width:auto" aria-label="Rows per page"><option value="25">25</option><option value="50" selected>50</option><option value="100">100</option></select><button type="button" id="l-refresh" hidden><span data-l="tr">Yeniden bağlan</span><span data-l="en">Reconnect</span></button><span id="l-sync-state" class="hint" aria-live="polite"></span></div>
     <div class="tbl" style="max-height:360px"><table id="l-tbl"></table></div>
     <div class="btns" id="l-pager"><button id="l-prev" type="button">← <span data-l="tr">Önceki</span><span data-l="en">Previous</span></button><span id="l-page-info" class="hint" aria-live="polite"></span><button id="l-next" type="button"><span data-l="tr">Sonraki</span><span data-l="en">Next</span> →</button><span class="hint"><span data-l="tr">Excel ve puanlama: tüm filtrelenmiş kayıtlar.</span><span data-l="en">Excel and grading: all matching records, not just this page.</span></span></div>
-    <div class="btns"><button class="primary" id="l-grade"><span data-l="tr">Bu listeyi puanla</span><span data-l="en">Grade this list</span></button><button id="l-export"><span data-l="tr">⬇ Bu listeyi Excel indir</span><span data-l="en">⬇ Download this list (Excel)</span></button><button id="l-import" hidden><span data-l="tr">📥 Veritabanı yönetimi / İçe aktar</span><span data-l="en">📥 Database management / Import</span></button><input type="file" id="l-import-file" accept=".xlsx,.xls,.csv" hidden><button id="ebs-open" type="button" hidden><span data-l="tr">📊 EBS listesini karşılaştır</span><span data-l="en">📊 Compare an EBS list</span></button><button id="l-clear"><span data-l="tr">Listeyi temizle</span><span data-l="en">Clear the list</span></button></div>
+    <div class="btns"><button class="primary" id="l-grade"><span data-l="tr">Bu listeyi puanla</span><span data-l="en">Grade this list</span></button><button id="l-export"><span data-l="tr">⬇ Bu listeyi Excel indir</span><span data-l="en">⬇ Download this list (Excel)</span></button><button id="l-import" hidden><span data-l="tr">📥 Veritabanı yönetimi / İçe aktar</span><span data-l="en">📥 Database management / Import</span></button><input type="file" id="l-import-file" accept=".xlsx,.xls,.csv" hidden><button id="ebs-open" type="button" hidden><span data-l="tr">📊 EBS listesini karşılaştır</span><span data-l="en">📊 Compare an EBS list</span></button><span id="l-newco" hidden style="align-self:center;font-weight:600"></span><button id="l-clear"><span data-l="tr">Listeyi temizle</span><span data-l="en">Clear the list</span></button></div>
 <div id="ebs-panel" hidden style="border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;background:var(--soft)">
  <h2 style="margin:0" id="ebs-h"></h2>
  <p class="hint" id="ebs-hint"></p>
@@ -1445,8 +1446,16 @@ function renderFilter(){ const el=$('#l-filter'), cur=el.value, cnt={}; let none
   fu.hidden=!(SHARED&&AUTHU&&AUTHU.email===ADMIN&&bad); fu.textContent=T(`🔧 Firma adı yerine web adresi olan ${bad} kaydı düzelt`,`🔧 Fix ${bad} records with a web address as company name`);
   // EBS check: admin only (Eva)
   $('#ebs-open').hidden=!(SHARED&&AUTHU&&String(AUTHU.email||'').toLowerCase()===ADMIN); if($('#ebs-open').hidden) $('#ebs-panel').hidden=true;
+  renderNewCo();
   const open=LOCAL.filter(x=>!firstLocked(x)).length, fl=$('#l-firstlock');
   fl.hidden=!(SHARED&&AUTHU&&AUTHU.email===ADMIN&&open); fl.textContent=T(`🔒 ${open} kaydın ilk kaynağını sabitle`,`🔒 Lock first source on ${open} records`,`🔒 鎖定 ${open} 筆舊資料的首次來源`); }
+// admin only: companies first entered this month, split by who added them
+function renderNewCo(){ const el=$('#l-newco');
+  el.hidden=!(SHARED&&AUTHU&&String(AUTHU.email||'').toLowerCase()===ADMIN&&BUYERS_LOADED); if(el.hidden){ el.textContent=''; return; }
+  const list=NewCo.newThisMonth(NewCo.companies(LOCAL,bid),new Date()), by=new Map();
+  for(const x of list){ const w=personName(x)||'—'; by.set(w,(by.get(w)||0)+1); }
+  const parts=[...by].sort((a,b)=>b[1]-a[1]).map(([w,n])=>`${w} ${n}`);
+  el.textContent=T(`🆕 Bu ay yeni müşteri: ${list.length} firma`,`🆕 New customers this month: ${list.length} companies`,`🆕 本月新客戶：${list.length} 家`)+(parts.length?T(` (${parts.join(', ')})`,` (${parts.join(', ')})`,`（${parts.join('、')}）`):''); }
 function renderLocal(pageOnly=false){
   if(v151Applying)return;
   if(pageOnly!==true){renderFilter();renderSrcFilter();try{renderDone();}catch(e){}}

@@ -9,6 +9,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="newco.js?v=2026123001"></script>
 <style>
   :root{--bg:#F3F2EF;--card:#fff;--ink:#1D1F22;--mute:#6B6E73;--line:#DDDBD5;--accent:#D98E1F;--accent-ink:#1D1F22;--accent-hover:#C47F15;--graphite:#24272B;--sel:#FBEBD2;--sel-ink:#6A3F00;--warn:#8A5300;--warnbg:#FBEBD2;--ok:#2D6A3E;--okbg:#E3EFE5;--blue:#2E3440;--bluebg:#E6E9EE}
   *{box-sizing:border-box}
@@ -64,6 +65,9 @@
   .badge.ok{background:var(--okbg);color:var(--ok)}
   .badge.blue{background:var(--bluebg);color:var(--blue)}
   .badge.grey{background:#f3f4f6;color:#4b5563}
+  .badge.nc-new{background:var(--okbg);color:var(--ok);font-weight:600}
+  .badge.nc-old{background:var(--bluebg);color:var(--blue)}
+  .wbr .nc{display:inline-block;margin-top:3px;font-size:11px;white-space:normal}
   .badge.dup{background:#fee2e2;color:#b91c1c}
   .badge.ret{background:#dc2626;color:#fff;font-weight:600}
   .retnote{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:8px 10px;font-size:13px;margin:0 0 10px;white-space:pre-wrap}
@@ -187,7 +191,7 @@
     <div class="head">
       <div><strong class="cname"></strong><div class="meta"></div></div>
       <div class="row">
-        <span class="badge today" hidden></span><span class="badge state"></span>
+        <span class="badge nco" hidden></span><span class="badge today" hidden></span><span class="badge state"></span>
         <label class="chk" hidden><input type="checkbox" class="ok"> <span data-i="checked"></span></label>
         <label class="chk admin" hidden><input type="checkbox" class="appr"> <span data-i="approve"></span></label>
         <button class="btn sm gonext" type="button"></button>
@@ -232,6 +236,7 @@ const T = {
     bNew:"Alıcı listesine eklendi",bMerged:"Alıcı listesinde vardı – eksik bilgiler tamamlandı",bSame:"Alıcı listesinde zaten var",bNoCo:"Firma adı yok – alıcı listesine eklenmedi",bErr:"Alıcı listesine eklenemedi: ",bSync:n=>`↪ Onaylı ${n} kartı alıcı listesine ekle`,bSyncDone:(a,b,c)=>`Alıcı listesi: ${a} yeni, ${b} tamamlandı, ${c} zaten vardı`,bsTitle:"Kaynağı toplu değiştir (yönetici)",bsWho:"Yükleyen",bsFrom:"Başlangıç tarihi",bsTo:"Bitiş tarihi (dahil)",batchSrc:"Bu kartlar hangi fuar / etkinlikten?",batchHint:"⚠ Son yazılan fuar adı burada kalır. Başka bir fuarın kartlarını yüklüyorsanız önce bu adı değiştirin. Aynı fuarın kartları için bir kez yazmanız yeter.",srcSameAsk:s=>`Bu kartlar “${s}” fuarından mı?\n\nDeğilse “Hayır”a basın ve önce fuar adını değiştirin.`,noSrcAsk:"Kaynak (fuar / etkinlik) boş. Yine de yüklensin mi?",bsBtn:n=>`${n} kartın kaynağını değiştir`,bsDone:n=>`${n} kartın kaynağı güncellendi`,bulkOk:n=>`✓ Gösterilen ${n} kartı “Kontrol ettim” yap`,bulkEva:n=>`✓ Gösterilen ${n} kartı onayla (Eva)`,bulkEvaAsk:n=>`${n} kart onaylanacak ve alıcı listesine eklenecek. Devam?`,bulkDone:n=>`${n} kart güncellendi`,wbBack:"← Liste",wbGoEva:"Onayla ve sonraki ↵",wbGoStaff:"Düzelttim, tekrar gönder ↵",wbKeys:"Klavye: <b>↓</b> <b>↑</b> kartlar arasında · <b>Enter</b> onayla ve sonrakine geç",noCo:"(firma yok)",stNew:"Yeni",stChecked:"Eva onayı bekliyor",stApproved:"Onaylandı – aktarılabilir",stExported:"HubSpot'a aktarıldı",stDup:"Tekrar eden e-posta",
     resent:"Tekrar gönderildi – Eva’nın onayını bekliyor",resentTag:"↻ Düzeltildi, tekrar gönderildi",navShows:"Tayvan fuar projeleri",navDb:"Alıcı veritabanı",navCards:"Kartvizit tarama",navHx:"HubSpot dönüştür",navEdm:"EDM editörü ↗",missingAsk:(n,a,b,c)=>`${n} kart indirilecek.\n\n${a} kartta ad soyad yok, ${b} kartta e-posta yok${c?` (${c} kartta ikisi de yok – HubSpot bunları almayabilir)`:""}.\n\nArka yüzde olabilir: kontrol edin. Kartta gerçekten yoksa sorun değil, yine de indirin.`,fToday:"Bugün",fReturned:"İade edilenler",retBtn:"↩ İade et",stReturned:"İade edildi – düzelt",retTitle:"Kartı yükleyene iade et",retPick:"Eksik / hatalı olanları işaretle:",retMore:"Not (isteğe bağlı)",retOk:"İade et",retCancel:"Vazgeç",retMailAsk:n=>`İade edildi. ${n} kişisine e-posta ile de haber verilsin mi?`,retBy:(w,d)=>`↩ İade eden: ${w} · ${d}`,retBanner:n=>`Size iade edilen ${n} kart var. Düzeltip “Düzelttim, tekrar gönder”e basın.`,retShow:"Göster",retNeed:"En az bir neden seçin veya not yazın.",retMailSubj:"Kartvizit iade edildi",retMailBody:(nm,why,url)=>`Merhaba,\n\nŞu kartvizit iade edildi: ${nm}\n\nDüzeltilmesi gerekenler:\n${why}\n\nLütfen kartı düzeltip “Düzelttim, tekrar gönder” düğmesine basın:\n${url}\n\nTeşekkürler,\nEva`,why:{back:"Kişi adı yok – arka yüzde olabilir, arka yüzü çekin",email:"E-posta yok / hatalı",name:"Ad soyad yok / hatalı",company:"Firma adı yok / hatalı",phone:"Telefon yok / hatalı",title:"Unvan yok",website:"Web sitesi / alan adı yok",photo:"Fotoğraf okunmuyor – yeniden çek",source:"Kaynak / etkinlik yok"},act:{back:"Kartın arka yüzünü çekip kartın altındaki “+ Arka yüz” ile ekleyin; isim veya diğer bilgiler arkada olabilir.",email:"E-posta adresini karttan kontrol edip “E-posta” alanına doğru yazın.",name:"Kişinin adını ve soyadını yazın. Kartta isim yoksa (bölüm kartı) firmayı arayıp ilgili kişinin adını öğrenin.",company:"Firmanın tam ticari unvanını yazın (ör. … San. ve Tic. A.Ş.).",phone:"Telefon numarasını karttan kontrol edip yazın (cep → “Cep telefonu”, sabit hat → “Telefon”).",title:"Kişinin unvanını karttaki gibi yazın.",website:"Firmanın web sitesini yazın (www.… şeklinde).",photo:"Kartı düz ve ışıklı bir yerde yeniden çekip yükleyin.",source:"Kartı hangi fuarda / toplantıda aldığınızı “Kaynak / etkinlik” alanına yazın."},fTodo:"Bekleyenler",fApproved:"Onaylananlar",fExported:"Aktarılanlar",fAll:"Hepsi",bAddedToday:"🆕 Bugün eklendi",bExpToday:t=>`✓ Bugün HubSpot’a aktarıldı ${t}`,expMeta:(d,w)=>` · Aktarıldı: ${d}${w?" ("+w+")":""}`,
     count:(n,a)=>`Bu görünümde ${n} kart · ${a} onaylı`,
+    ncNew:"🆕 Yeni müşteri",ncOld:"Mevcut firma · yeni kişi",ncCount:(n,m)=>`Yeni müşteri: ${n} firma (aynı firma bir kez) · ${m} kart mevcut firmaya yeni kişi`,
     exportBtn:(n)=>`Kartları indir (${n})`,noApproved:"Bu görünümde indirilecek kart yok.",
     markExported:(n)=>`${n} kart HubSpot'a aktarıldı olarak işaretlensin mi? (HubSpot'a yüklediyseniz evet deyin)`,
     yes:"Evet",no:"Hayır",confirmDel:"Bu kart silinsin mi?",delNo:"Bu kartı sadece ekleyen kişi veya Eva silebilir.",
@@ -249,6 +254,7 @@ const T = {
     bNew:"Added to the buyer list",bMerged:"Already in the buyer list – missing details filled in",bSame:"Already in the buyer list",bNoCo:"No company name – not added to the buyer list",bErr:"Could not add to the buyer list: ",bSync:n=>`↪ Add ${n} approved cards to the buyer list`,bSyncDone:(a,b,c)=>`Buyer list: ${a} new, ${b} completed, ${c} already there`,bsTitle:"Change the source of many cards (admin)",bsWho:"Uploaded by",bsFrom:"From date",bsTo:"To date (inclusive)",batchSrc:"Which fair / event are these cards from?",batchHint:"⚠ The last fair name stays here. If you are uploading cards from another fair, change this name first. For cards from the same fair, writing it once is enough.",srcSameAsk:s=>`Are these cards from “${s}”?\n\nIf not, press “No” and change the fair name first.`,noSrcAsk:"The source (fair / event) is empty. Upload anyway?",bsBtn:n=>`Change the source of ${n} cards`,bsDone:n=>`Source updated for ${n} cards`,bulkOk:n=>`✓ Mark the ${n} cards shown as “I checked it”`,bulkEva:n=>`✓ Approve the ${n} cards shown (Eva)`,bulkEvaAsk:n=>`${n} cards will be approved and added to the buyer list. Continue?`,bulkDone:n=>`${n} cards updated`,wbBack:"← List",wbGoEva:"Approve and next ↵",wbGoStaff:"Fixed, send again ↵",wbKeys:"Keyboard: <b>↓</b> <b>↑</b> between cards · <b>Enter</b> approve and go to the next",noCo:"(no company)",stNew:"New",stChecked:"Waiting for Eva",stApproved:"Approved – ready to export",stExported:"Exported to HubSpot",stDup:"Duplicate email",
     resent:"Sent again – waiting for Eva",resentTag:"↻ Fixed and sent again",navShows:"Taiwan show projects",navDb:"Buyer database",navCards:"Scan cards",navHx:"HubSpot converter",navEdm:"EDM editor ↗",missingAsk:(n,a,b,c)=>`${n} cards will be downloaded.\n\n${a} cards have no name, ${b} cards have no email${c?` (${c} cards have neither – HubSpot may not accept them)`:""}.\n\nIt may be on the back: please check. If the card really doesn't have it, that's fine, download anyway.`,fToday:"Today",fReturned:"Returned",retBtn:"↩ Return",stReturned:"Returned – please fix",retTitle:"Return the card to the uploader",retPick:"Tick what is missing or wrong:",retMore:"Note (optional)",retOk:"Return",retCancel:"Cancel",retMailAsk:n=>`Returned. Also tell ${n} by email?`,retBy:(w,d)=>`↩ Returned by: ${w} · ${d}`,retBanner:n=>`${n} cards were returned to you. Fix them and press “Fixed, send again”.`,retShow:"Show",retNeed:"Choose at least one reason or write a note.",retMailSubj:"Kartvizit iade edildi",retMailBody:(nm,why,url)=>`Merhaba,\n\nŞu kartvizit iade edildi: ${nm}\n\nDüzeltilmesi gerekenler:\n${why}\n\nLütfen kartı düzeltip “Düzelttim, tekrar gönder” düğmesine basın:\n${url}\n\nTeşekkürler,\nEva`,why:{back:"No person's name – it may be on the back, photograph the back",email:"No email / wrong",name:"No name / wrong",company:"No company name / wrong",phone:"No phone / wrong",title:"No job title",website:"No website / domain",photo:"Photo unreadable – take it again",source:"No source / event"},fTodo:"To do",fApproved:"Approved",fExported:"Exported",fAll:"All",bAddedToday:"🆕 Added today",bExpToday:t=>`✓ Exported to HubSpot today ${t}`,expMeta:(d,w)=>` · Exported: ${d}${w?" ("+w+")":""}`,
     count:(n,a)=>`${n} cards in this view · ${a} approved`,
+    ncNew:"🆕 New customer",ncOld:"Existing company · new contact",ncCount:(n,m)=>`New customers: ${n} companies (each counted once) · ${m} cards add a contact to an existing company`,
     exportBtn:(n)=>`Download cards (${n})`,noApproved:"No cards to download in this view.",
     markExported:(n)=>`Mark ${n} cards as exported to HubSpot? (Say yes if you have imported them into HubSpot)`,
     yes:"Yes",no:"No",confirmDel:"Delete this card?",delNo:"Only the person who added this card or Eva can delete it.",
@@ -266,6 +272,7 @@ const T = {
     bNew:"已加入買主名單",bMerged:"買主名單已有這家公司，已補上缺少的資料",bSame:"買主名單已有這筆資料",bNoCo:"沒有公司名稱，未加入買主名單",bErr:"加入買主名單失敗：",bSync:n=>`↪ 把已確認的 ${n} 張加入買主名單`,bSyncDone:(a,b,c)=>`買主名單：新增 ${a}、補資料 ${b}、已存在 ${c}`,bsTitle:"批次修改來源（管理員）",bsWho:"上傳者",bsFrom:"開始日期",bsTo:"結束日期（含）",batchSrc:"這批名片來自哪個展覽／活動？",batchHint:"⚠ 這裡會留著上次填的展名。如果這批名片是別的展覽，請先改掉再上傳。同一個展覽的名片，填一次就好。",srcSameAsk:s=>`這批名片是「${s}」的嗎？\n\n不是的話按「否」，先改展名再上傳。`,noSrcAsk:"還沒填來源（展覽／活動），確定要上傳嗎？",bsBtn:n=>`修改 ${n} 張名片的來源`,bsDone:n=>`已更新 ${n} 張名片的來源`,bulkOk:n=>`✓ 這頁 ${n} 張全部標為「已檢查」`,bulkEva:n=>`✓ 這頁 ${n} 張全部 EVA 確認`,bulkEvaAsk:n=>`要確認這 ${n} 張，並加入買主名單嗎？`,bulkDone:n=>`已更新 ${n} 張`,wbBack:"← 回清單",wbGoEva:"確認並下一張 ↵",wbGoStaff:"改好了，重新送審 ↵",wbKeys:"鍵盤：<b>↓</b> <b>↑</b> 切換名片 · <b>Enter</b> 確認並跳下一張",noCo:"（無公司名稱）",stNew:"新上傳",stChecked:"待 Eva 確認",stApproved:"已確認，可匯出",stExported:"已匯入 HubSpot",stDup:"email 重複",
     resent:"已重新送審，等 Eva 確認",resentTag:"↻ 已修正並重新送審",navShows:"台灣展專案",navDb:"買主資料庫",navCards:"名片掃描",navHx:"HubSpot 轉換",navEdm:"EDM 編輯器 ↗",missingAsk:(n,a,b,c)=>`要下載 ${n} 張名片。\n\n其中 ${a} 張沒有姓名、${b} 張沒有 email${c?`（${c} 張兩個都沒有，HubSpot 可能不收）`:""}。\n\n可能印在背面，請先檢查；如果名片上本來就沒有，沒關係，可以照樣下載。`,fToday:"今天",fReturned:"被退回",retBtn:"↩ 退回",stReturned:"已退回，請修正",retTitle:"退回給上傳的同事",retPick:"勾選缺漏或錯誤的項目：",retMore:"備註（可不填）",retOk:"退回",retCancel:"取消",retMailAsk:n=>`已退回。要不要也寄 email 通知 ${n}？`,retBy:(w,d)=>`↩ 退回者：${w} · ${d}`,retBanner:n=>`有 ${n} 張名片被退回給你，請照退回原因修改，再按「改好了，重新送審」。`,retShow:"查看",retNeed:"請至少勾一個原因或寫備註。",retMailSubj:"Kartvizit iade edildi",retMailBody:(nm,why,url)=>`Merhaba,\n\nŞu kartvizit iade edildi: ${nm}\n\nDüzeltilmesi gerekenler:\n${why}\n\nLütfen kartı düzeltip “Düzelttim, tekrar gönder” düğmesine basın:\n${url}\n\nTeşekkürler,\nEva`,why:{back:"沒有人名：可能印在名片背面，請拍背面",email:"沒有 email／錯誤",name:"沒有姓名／錯誤",company:"沒有公司名稱／錯誤",phone:"沒有電話／錯誤",title:"沒有職稱",website:"沒有網站／網域",photo:"照片看不清楚，請重拍",source:"沒有來源／活動"},fTodo:"待處理",fApproved:"已確認",fExported:"已匯入",fAll:"全部",bAddedToday:"🆕 今天新增",bExpToday:t=>`✓ 今天已匯入 HubSpot ${t}`,expMeta:(d,w)=>` · 匯入：${d}${w?"（"+w+"）":""}`,
     count:(n,a)=>`此檢視 ${n} 張 · 已確認 ${a} 張`,
+    ncNew:"🆕 新客戶",ncOld:"既有公司・新增聯絡人",ncCount:(n,m)=>`新客戶 ${n} 家（同公司只算一次）· ${m} 張是既有公司新增聯絡人`,
     exportBtn:(n)=>`下載名片（${n}）`,noApproved:"此檢視沒有可下載的名片。",
     markExported:(n)=>`要把這 ${n} 張標記為「已匯入 HubSpot」嗎？（已經匯入 HubSpot 才按是）`,
     yes:"是",no:"否",confirmDel:"確定刪除這張名片？",delNo:"只有新增的人或 Eva 可以刪除。",
@@ -463,10 +470,19 @@ async function syncBuyerEdit(c,patch,oldCompany){
 const IN_BUYERS=new Set(); // cards added to the buyer list in this session
 // Which companies are already in the buyer list: read once from the buyer list itself
 // (card documents cannot take an extra field under the database rules, so nothing is written on the card)
-let BUYER_IDS=null;
-async function loadBuyerIds(){ if(!isAdmin()) return;
-  try{ const snap=await db.collection("buyers").get(); BUYER_IDS=new Set(snap.docs.map(d=>d.id)); }catch(e){ console.warn("buyer ids",e); BUYER_IDS=new Set(); }
-  renderList(); }
+let BUYER_IDS=null, COMPANIES=null, unsubCo=null; // COMPANIES stays null until the server has answered, so nothing is labelled too early
+function watchBuyers(){ stopBuyers();
+  unsubCo=db.collection("buyers").onSnapshot({includeMetadataChanges:true},qs=>{
+    if(!COMPANIES&&qs.metadata.fromCache) return;
+    if(COMPANIES&&!qs.docChanges().length) return;
+    BUYER_IDS=new Set(qs.docs.map(d=>d.id)); COMPANIES=NewCo.companies(qs.docs.map(d=>d.data()),bId); renderList();
+  },e=>{ console.warn("buyer list",e); COMPANIES=null; renderList(); }); }
+function stopBuyers(){ if(unsubCo) unsubCo(); unsubCo=null; BUYER_IDS=null; COMPANIES=null; }
+const kindOf=d=>COMPANIES?NewCo.cardKind(d,COMPANIES,bId):"";
+function paintKind(el,d){ const k=kindOf(d); el.hidden=!k; el.textContent=k?t(k==="new"?"ncNew":"ncOld"):""; el.classList.toggle("nc-new",k==="new"); el.classList.toggle("nc-old",k==="contact"); }
+function kindSummary(list){ if(!COMPANIES) return ""; const fresh=new Set(); let old=0;
+  for(const c of list){ const k=kindOf(c.data); if(k==="new") fresh.add(bId(String(c.data.company).trim())); else if(k==="contact") old++; }
+  return " · "+T[lang].ncCount(fresh.size,old); }
 const inBuyers=c=>IN_BUYERS.has(c.id)||!!c.data.inBuyers||(BUYER_IDS?BUYER_IDS.has(bId(String(c.data.company||"").trim())):true);
 async function syncCard(c){ const r=await toBuyerList(c.data);
   if(r!=="nocompany"){ IN_BUYERS.add(c.id); if(BUYER_IDS) BUYER_IDS.add(bId(String(c.data.company||"").trim())); }
@@ -509,7 +525,7 @@ function renderWb(list){
     const co=document.createElement("span"); co.className="c"; co.style.display="block"; co.textContent=d.company||t("noCo");
     const pe=document.createElement("span"); pe.className="p"; pe.style.display="block"; pe.textContent=[[d.firstName,d.lastName].filter(Boolean).join(" "),d.jobTitle].filter(Boolean).join(" · ")||(d.email||"—");
     const dot=document.createElement("span"); dot.className="d "+stateOf(d); dot.title=t({new:"stNew",checked:"stChecked",approved:"stApproved",exported:"stExported",returned:"stReturned"}[stateOf(d)]);
-    tx.append(co,pe); b.append(im,tx,dot); box.appendChild(b);
+    tx.append(co,pe); if(kindOf(d)){ const nc=document.createElement("span"); nc.className="badge nc"; paintKind(nc,d); tx.append(nc); } b.append(im,tx,dot); box.appendChild(b);
     if(c.id===SEL) SEL_IDX=i; });
   for(const c of list) if(c.el) c.el.classList.toggle("sel",c.id===SEL);
   $("#kbd").innerHTML=list.length?t("wbKeys"):""; $("#wb-back").textContent=t("wbBack");
@@ -687,7 +703,7 @@ function renderList(){
     prev=c.el; });
   $("#empty").textContent=list.length?"":t("nothing"); renderWb(list);
   const appr=list.filter(c=>c.data.evaOk).length;
-  $("#count").textContent=T[lang].count(list.length,appr);
+  $("#count").textContent=T[lang].count(list.length,appr)+kindSummary(list);
   const exportable=sorted().filter(c=>inFilter(c.data)&&canExport(c));
   const nT=[...CARDS.values()].filter(c=>isToday(c.data.at)||isToday(c.data.evaAt)||isToday(c.data.exportedAt)).length;
   const tb=document.querySelector('#filters button[data-f="today"]'); if(tb) setTimeout(()=>{ tb.textContent=t("fToday")+(nT?` (${nT})`:""); });
@@ -739,7 +755,7 @@ function paint(c){
 const busyOn=c=>["queued","ai","loading","reading"].includes(c.status);
 function progress(c){ if(!c.el) return; const b=c.el.querySelector(".bar"); b.style.display=busyOn(c)?"":"none"; b.firstElementChild.style.width=(c.status==="ai"?60:Math.round((c.prog||0)*100))+"%";
   const st={loading:t("loadingModel"),reading:t("reading")}[c.status]; if(st) c.el.querySelector(".status").textContent=st+(c.prog?` ${Math.round(c.prog*100)}%`:""); }
-function head(c){ if(!c.el) return; const d=c.data; const nm=[d.firstName,d.lastName].filter(Boolean).join(" ")||"—";
+function head(c){ if(!c.el) return; const d=c.data; paintKind(c.el.querySelector(".nco"),d); const nm=[d.firstName,d.lastName].filter(Boolean).join(" ")||"—";
   c.el.querySelector(".cname").textContent=nm+(d.company?" · "+d.company:"");
   c.el.querySelector(".meta").textContent=T[lang].added(d.by||d.byEmail||"",fmt(d.at))+(d.source?" · "+d.source:"")+((!d.email||!domainOf(d))&&d.ocr==="done"?({tr:" · ⚠ HubSpot'ta önce ara",en:" · ⚠ Search HubSpot first",zh:" · ⚠ 匯入前先在 HubSpot 搜尋"})[lang]:"");
   if(d.exported&&d.exportedAt) c.el.querySelector(".meta").textContent+=T[lang].expMeta(fmt(d.exportedAt),d.exportedBy||"");
@@ -905,7 +921,7 @@ $("#bsync").addEventListener("click",async()=>{ const L=[...CARDS.values()].filt
 if(location.hash==="#returned") filter="returned";
 auth.onAuthStateChanged(u=>{
   if(u&&!OFFICE.test(u.email||"")){ $("#s-msg").textContent=t("notOffice"); auth.signOut(); return; }
-  USER=u; if(u) setTimeout(loadBuyerIds,1500); $("#signin").hidden=!!u; $("#app").hidden=!u; $("#logout").hidden=!u; $("#who").textContent=u?u.email:"";
+  USER=u; if(u) watchBuyers(); else stopBuyers(); $("#signin").hidden=!!u; $("#app").hidden=!u; $("#logout").hidden=!u; $("#who").textContent=u?u.email:"";
   if(u){ let saved=null; try{ saved=localStorage.getItem("ttcOwner"); }catch(e){} if(!saved) $("#s-owner").value=u.email; }
   if(u){ startList(); } else { if(unsub) unsub(); unsub=null; CARDS.clear(); $("#cards").innerHTML=""; }
 });
