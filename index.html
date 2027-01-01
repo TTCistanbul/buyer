@@ -675,7 +675,7 @@ function loadScript(src){ return new Promise((res,rej)=>{ const sc=document.crea
       firebase.initializeApp(FIREBASE_CONFIG); db=firebase.firestore(); }catch(e){ db=null; }
   }
   renderTW();
-  if(db&&BRANDS_EDITABLE){ try{ db.collection('config').doc('twbrands').onSnapshot(d=>{ const v=d&&d.exists!==false&&d.data?d.data():null; if(v&&Array.isArray(v.list)&&v.list.length){ TW=v.list; renderTW(); $('#b-tw-status').textContent=T('Son kaydeden','Last saved by')+` ${v.by||'—'} · ${fmt(v.at)}`; } },()=>{}); }catch(e){} }
+  if(db&&BRANDS_EDITABLE){ try{ db.collection('config').doc('twbrands').onSnapshot(d=>{ const v=d&&d.exists!==false&&d.data?d.data():null; if(v&&Array.isArray(v.list)&&v.list.length){ TW=v.list; renderTW(); buyerSignal(); $('#b-tw-status').textContent=T('Son kaydeden','Last saved by')+` ${v.by||'—'} · ${fmt(v.at)}`; } },()=>{}); }catch(e){} }
   watchHow(); watchLists(); watchExtra(); watchShows(); startAuth();
 })();
 try{ $('#me').value=localStorage.getItem('tab-me')||''; }catch(e){}
@@ -1090,6 +1090,9 @@ const FACTORY_SHOWS=['TIMTOS','TAIPEI AMPA','TAITRONICS','Energy Taiwan','COMPUT
 const ROLE_W=new Set('importer importers distributor distributors dealer dealers wholesaler wholesalers supplier suppliers buyer buyers retailer retailers chain chains contractor contractors integrator integrators manufacturer manufacturers maker makers procurement company companies firm firms brand brands agent agents reseller resellers shop shops store stores operator operators user users end and for of the with ithalatcisi ithalatcilari ithalatci distributoru distributorleri distributor bayi bayileri bayisi toptancisi toptancilari toptanci tedarikcisi tedarikcileri alicisi alicilari ureticisi ureticileri uretici firmalari firmasi firma sirketleri sirketi zinciri zincirleri magazasi magazalari magazalar satin alma alim temsilcisi entegratoru entegratorleri muteahhidi muteahhitleri perakendecisi perakendeciler ve ile icin satici saticilari kullanicilari isletmeleri turkiye turkey turk turkish istanbul ankara izmir bursa local yerli cozum ortagi ortaklari market marketi marketing'.split(' '));
 const GENERIC_W=new Set('urun urunleri urunler product products part parts parca parcalari parcasi sistem sistemleri systems system ekipman ekipmanlari ekipmanlar equipment malzeme malzemeleri materials material solution solutions cozum cozumleri teknoloji teknolojileri technology technologies aksesuar aksesuarlari accessories yedek spare cihaz cihazlari device devices makine makineleri machine machines ticaret ticareti sanayi sanayii limited sirketi anonim marka markasi markalari markalar yetkili temsilci temsilcisi temsilciligi resmi turkiye turkey turk satin alma tedarik tedarikci genel isleme islem merkezi merkez center endustri endustriyel industrial industry tech teknik design tasarim ozel ortagi ortak partner provider master saticisi satici yan hizmet hizmetleri service services global international uluslararasi grup group makina makinasi makinalari makinesi markali taahhut kurumsal startup partnership venture capital accelerator hizlandirici inovasyon innovation girisim sermayesi kamu ihale pazar pazari organizer bakim'.split(' '));
 const FILLER_W=new Set('urun urunleri urunler product products teknoloji teknolojileri technology technologies sistem sistemleri systems system solution solutions cozum cozumleri hizmet hizmetleri service services genel ozel'.split(' '));
+// Words that say nothing about a product on their own at this show ("danışmanlık", "yazılım"): only the whole phrase
+// counts ("endüstriyel yazılım"), otherwise any consultancy on a fair list would reach B.
+const WEAK_W={TIMTOS:new Set(['software','yazilim','consultant','danismanlik','supplies','maintenance'])};
 const KW_CACHE={};
 const eJoin=x=>String(x).replace(/\be[\s-]?(ticaret|commerce)/g,'e$1');
 function showTerms(show){ const k=kwKey(show||''); if(!k) return []; if(KW_CACHE[k]) return KW_CACHE[k];
@@ -1102,6 +1105,7 @@ function showTerms(show){ const k=kwKey(show||''); if(!k) return []; if(KW_CACHE
     // All generic ("işleme merkezi"): the exact phrase, unless it is only filler ("teknoloji ürünleri").
     if(!core.length){ if(ws.length<2||ws.some(w=>FILLER_W.has(w))) continue; out.push({zone,label:ws.join(' '),stems:ws.map(stem),full:true}); continue; }
     if(core.length===1&&core[0].length<4&&ws.length===1) continue;
+    if(core.length===1&&WEAK_W[k]&&WEAK_W[k].has(core[0])){ if(ws.length>1) out.push({zone,label:ws.join(' '),stems:ws.map(stem),full:true}); continue; }
     // One short word with generic neighbours ("data center", "oto yedek parça"): the exact phrase.
     const caps=new Set(String(ph).split(/[^A-Za-zÇĞİÖŞÜ0-9]+/).filter(t=>t.length>=2&&/[A-ZÇĞİÖŞÜ]/.test(t)&&t===t.toLocaleUpperCase('tr')).map(t=>fold(t))); // acronyms: CNC, IoT is not, SSD, UPS…
     if(core.length===1&&ws.length>1&&core[0].length<=5&&!caps.has(core[0])){ out.push({zone,label:ws.join(' '),stems:ws.map(stem),full:true}); continue; }
@@ -1407,6 +1411,19 @@ function addLocal(v,fillOnly){ v=fixUrlCompany(v); const i=findCo(v);
   delete v._pc; v={...v,...firstOf(v,new Date().toISOString())}; if(SHARED) v={...v,_id:crypto.randomUUID?'buyer-'+crypto.randomUUID():db.collection('buyers').doc().id}; LOCAL.push(v); cloudPut(v,true,false); return true; }
 const NOSHOW='__none__'; const GUESSED='__guessed__';
 const effShows=x=>{ const s=showsOf(x); return s.length?s:guessShows(x); };
+// Grade of a company for one show, with the same rules as “Grade this list”. Grades are not stored in the shared
+// database (they differ per show), so they are worked out here and remembered until the company or the lists change.
+let GC=new Map(), GC_TW=null, GC_EX=null;
+function gradeFor(x,s){ if(GC_TW!==TW||GC_EX!==EXTRA){ GC=new Map(); GC_TW=TW; GC_EX=EXTRA; }
+  const key=[s,x.company,x.info,x.source,x.country].join('\u0001'); let g=GC.get(key); if(g) return g;
+  if(!isTR(x.country||'Türkiye')) g={priority:'EXCLUDE',reason_tr:'Yabancı firma',reason_en:'Foreign company'};
+  else { const was=B.local; B.local=true; // true = grade a record that is already in the database
+    try{ g=gradeByRules(x.company,x.info||'',[...new Set(twMatches(bracketed(x.company)))],[],s,{web:x.web,email:x.email,src:String(x.source||'')}); }
+    catch(e){ g={priority:'CHECK',reason_tr:'Puanlanamadı',reason_en:'Could not grade'}; } finally{ B.local=was; } }
+  GC.set(key,g); return g; }
+const isAB=(x,s)=>['HIGH','MEDIUM'].includes(gradeFor(x,s).priority);
+// A show's call list: A and B only, plus companies somebody has already marked or written a note on.
+const onCallList=(x,s)=>{ if(!x||!effShows(x).includes(s)) return false; const t=x.track&&x.track[s]; return !!(t&&(t.st||t.note))||isAB(x,s); };
 // Source (list / fair) filter: several can be ticked; "X (kartvizit)" counts as fair X
 const SRCSEL=new Set();
 const srcBase=s=>String(s||'').replace(/\s*\(kartvizit\)\s*$/i,'').trim();
@@ -2303,7 +2320,7 @@ function syncDb(){ const d=$('#db-show'), b=$('#b-show'); d.innerHTML=b.innerHTM
 $('#db-show').addEventListener('change',e=>{ pickShow(e.target.value); });
 // cards on the home view
 function srcStats(v,sourceMap){ const k=kwKey(v); const a=srcFor(k)||[]; let done=0; try{ const by=sourceMap||doneBySource(); done=a.filter(x=>(by[listKey(String(x.n).replace(/\s*✚$/,''))]||[]).length).length; }catch(e){} return {n:a.length,done}; }
-function coStatsMap(){const map=new Map();for(const x of LOCAL)for(const sh of new Set(effShows(x))){const c=map.get(sh)||{n:0,a:0};c.n++;if(x.grade==='HIGH')c.a++;map.set(sh,c);}return map;}
+function coStatsMap(){const map=new Map();for(const x of LOCAL)for(const sh of new Set(effShows(x))){if(!onCallList(x,sh))continue;const c=map.get(sh)||{n:0,a:0};c.n++;if(gradeFor(x,sh).priority==='HIGH')c.a++;map.set(sh,c);}return map;}
 const GICON={mach:'⚙️',auto:'🚗',sport:'🚲',elec:'💻',food:'🍽️',med:'🏥',def:'✈️',energy:'⚡',life:'🎁',other:'•'};
 const GROUPS=[['mach','Makine · el aletleri · bağlantı elemanları','Machinery · tools · fasteners'],['auto','Otomotiv · mobilite','Automotive · mobility'],['sport','Bisiklet · spor','Cycling · sports'],['elec','Elektronik · yapay zekâ · iletişim','Electronics · AI · communications'],['food','Gıda · ambalaj · otel-restoran','Food · packaging · hospitality'],['med','Sağlık','Healthcare'],['def','Havacılık · savunma','Aerospace · defence'],['energy','Enerji · net sıfır','Energy · net zero'],['life','Hediyelik · yaşam · inovasyon','Gifts · lifestyle · innovation'],['other','Diğer','Other']];
 window.GROUPS=GROUPS;
@@ -2315,7 +2332,7 @@ function renderHome(){ const box=$('#shows'); if(!box) return;const counts=coSta
     const kids=subs.filter(y=>meta(y).under===x[0]);
     return `<div class="srow${past?' past':''}" data-v="${esc(v)}" role="button" tabindex="0">
       <div class="top"><span class="n">${esc(x[0].replace(/ 20\d\d$/,''))}${m.type==='P'?` <span class="kind">${T('Alım görüşmesi','Procurement')}</span>`:''}</span><span class="dt">${esc(dateL(x[2]))}</span></div>
-      <div class="meta">${m.pm?esc(m.pm):''}${m.ebs?` · <b>EBS ${esc(m.ebs)}</b>`:''}<span class="cnt">${!known?hid:`${c.n} ${T('firma','co.')} · ${st.n?`${st.done}/${st.n} ${T('liste','lists')}`:T('kaynak yok','no sources')}`}</span></div>
+      <div class="meta">${m.pm?esc(m.pm):''}${m.ebs?` · <b>EBS ${esc(m.ebs)}</b>`:''}<span class="cnt">${!known?hid:`${c.n} ${T('A/B firma','A/B co.','家 A/B')} · ${st.n?`${st.done}/${st.n} ${T('liste','lists')}`:T('kaynak yok','no sources')}`}</span></div>
       <div class="prog"><i style="width:${pct}%"></i></div>
       ${kids.map(y=>`<button type="button" class="sub" data-v="${esc(showVal(y))}">↳ ${T('Alım görüşmesi','Procurement fair')}: ${esc(y[0].replace(/ Procurement Fair 2027$/,''))} · ${esc(dateL(y[2]))}</button>`).join('')}</div>`; };
   // signed out: 0 would look like an empty database, so say why there is no number
@@ -2324,7 +2341,7 @@ function renderHome(){ const box=$('#shows'); if(!box) return;const counts=coSta
   const vis=x=>!meta(x).under&&meta(x).g!=='multi'&&(!PMF||meta(x).pm===PMF);
   const up=all.filter(x=>x[3]>=TODAY&&vis(x)), past=all.filter(x=>x[3]<TODAY&&vis(x));
   let h=multi.map(x=>{ const m=meta(x), st=srcStats(showVal(x),sources), c=coStats(x[0]);
-    return `<div class="multi" data-v="${esc(showVal(x))}" role="button" tabindex="0"><div class="mh"><span class="kind">${T('Alım görüşmesi','Procurement fair')}</span><b>${esc(x[0])}</b><span class="dt">${esc(dateL(x[2]))} · ${esc(m.pm||'')}</span><span class="cnt">${!known?hid:`${c.n} ${T('firma','co.')} · ${st.done}/${st.n} ${T('liste','lists')}`}</span></div>
+    return `<div class="multi" data-v="${esc(showVal(x))}" role="button" tabindex="0"><div class="mh"><span class="kind">${T('Alım görüşmesi','Procurement fair')}</span><b>${esc(x[0])}</b><span class="dt">${esc(dateL(x[2]))} · ${esc(m.pm||'')}</span><span class="cnt">${!known?hid:`${c.n} ${T('A/B firma','A/B co.','家 A/B')} · ${st.done}/${st.n} ${T('liste','lists')}`}</span></div>
       <div class="chips">${(m.sectors||[]).map(sc=>`<span>${GICON[sc[0]]||''} ${esc(T(sc[1],sc[2]))}</span>`).join('')}</div></div>`; }).join('')+`<div class="pmf">${['',...pms].map(p=>`<button type="button" data-pm="${esc(p)}" aria-pressed="${p===PMF}">${p?esc(p)+' '+T('sorumlu','in charge'):T('Hepsi','All')}</button>`).join('')}</div><div class="panels">`;
   for(const [id,tr,en] of GROUPS){ const xs=up.filter(x=>(meta(x).g||'other')===id); if(!xs.length) continue;
     const ms=multi.filter(x=>(meta(x).sectors||[]).some(sc=>sc[0]===id)).map(x=>`<button type="button" class="sub msub" data-v="${esc(showVal(x))}">↳ ${esc(x[0])} · ${esc(dateL(x[2]))}: ${esc((meta(x).sectors||[]).filter(sc=>sc[0]===id).map(sc=>T(sc[1],sc[2])).join(', '))}</button>`).join('');
@@ -2395,7 +2412,7 @@ function stepDone(){ const v=$('#b-show').value, st=srcStats(v); return {1:st.n>
 function markSteps(){ const d=stepDone(); document.querySelectorAll('.stepnav button').forEach(b=>{ let o=b.querySelector('.ok'); if(d[b.dataset.s]){ if(!o){ o=document.createElement('span'); o.className='ok'; o.textContent='✓'; b.prepend(o); } } else if(o) o.remove(); }); }
 // A show that already has companies opens on its call list (step 4). AUTOSTEP turns off once a step is picked by hand.
 let AUTOSTEP=true;
-const hasCalls=()=>{ const s=curShow(); return !!s&&LOCAL.some(x=>x&&x.grade!=='EXCLUDE'&&effShows(x).includes(s)); };
+const hasCalls=()=>{ const s=curShow(); return !!s&&LOCAL.some(x=>onCallList(x,s)); };
 function firstOpenStep(){ if(!$('#b-out').hidden) return 3; if(hasCalls()) return 4; const st=srcStats($('#b-show').value); if(!st.n||!st.done) return 1; if(st.done<st.n) return 2; return 3; }
 document.querySelector('.stepnav').addEventListener('click',e=>{ const b=e.target.closest('button[data-s]'); if(b){ AUTOSTEP=false; setStep(+b.dataset.s); } });
 for(let k=1;k<=4;k++){ const f=document.createElement('div'); f.className='stepfoot';
@@ -2478,14 +2495,15 @@ const box=()=>$('#t-box');
 const show=()=>curShow();
 const trk=(x,s)=>(x&&x.track&&x.track[s])||null;
 const stOf=(x,s)=>{ const t=trk(x,s); return t&&t.st||''; };
-const gi=x=>{ const i=ORDER.indexOf(x.grade); return i<0?ORDER.length:i; };
+const gi=(x,s)=>{ const i=ORDER.indexOf(gradeFor(x,s).priority); return i<0?ORDER.length:i; };
 const keyOf=x=>x._id||bid(x.company);
 const byKey=k=>LOCAL.find(x=>keyOf(x)===k);
-function members(s){ return s?LOCAL.filter(x=>x&&x.grade!=='EXCLUDE'&&effShows(x).includes(s)):[]; }
-function sorted(s){ return members(s).sort((a,b)=>(RANK[stOf(a,s)]-RANK[stOf(b,s)])||(gi(a)-gi(b))||String(a.company||'').localeCompare(String(b.company||''),'tr')); }
+function members(s){ return s?LOCAL.filter(x=>onCallList(x,s)):[]; }
+function sorted(s){ return members(s).sort((a,b)=>(RANK[stOf(a,s)]-RANK[stOf(b,s)])||(gi(a,s)-gi(b,s))||String(a.company||'').localeCompare(String(b.company||''),'tr')); }
 const tel=v=>{ const d=String(v||'').replace(/[^\d+]/g,''); return d?`<a class="t-call" href="tel:${esc(d)}" aria-label="${esc(T('Ara','Call','撥打')+': '+v)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>${esc(v)}</a>`:''; };
 // saved in UTC, shown in Türkiye time whatever the computer's own time zone is
 const when=iso=>{ const d=new Date(iso||''); return isNaN(d)?'':d.toLocaleString('sv-SE',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}); };
+const gText=(x,s)=>{ const g=gradeFor(x,s); return String(LABEL[g.priority]||'')+' — '+T(g.reason_tr,g.reason_en).replace(/ \(\+?\d+\)/g,''); };
 function canSave(){ return DEMO||!SHARED||!!(db&&AUTHU); }
 function render(){ const b=box(); if(!b||$('#v-proj').hidden||$('#s4').classList.contains('off')) return;
   const a=document.activeElement; if(a&&b.contains(a)&&a.classList.contains('t-note')){ pending=true; return; } pending=false;
@@ -2503,10 +2521,13 @@ function render(){ const b=box(); if(!b||$('#v-proj').hidden||$('#s4').classList
   if(!SHARED&&!DEMO) h+=`<p class="hint" style="margin:0">⚠ ${esc(T('Giriş yapmadın: işaretler sadece bu tarayıcıda kalır. Ortak liste için sayfanın üstünden giriş yap.','You are not signed in: marks stay in this browser only. Sign in at the top of this page to share them.','你還沒登入：標記只會留在這個瀏覽器。請在本頁上方登入，才會存到共用名單。'))}</p>`;
   if(msg) h+=`<div class="status" role="alert">${esc(msg)}</div>`;
   h+=`<div class="t-filt">${F.map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${FILT===k}">${esc(l)}</button>`).join('')}</div><input type="search" id="t-q" value="${esc(Q)}" placeholder="${esc(T('Firma, şehir, telefon ara','Search company, city, phone','搜尋公司、城市、電話'))}" aria-label="${esc(T('Ara','Search','搜尋'))}">`;
-  if(!all.length) h+=`<p class="hint">${esc(T('Bu fuarda henüz firma yok. 3. adımda bir liste ekleyip puanla; A ve B firmalar buraya gelir.','No companies for this show yet. Add and grade a list in step 3; A and B companies appear here.','這個展還沒有公司。請在第 3 步加入名單並評分，A、B 級公司會出現在這裡。'))}</p>`;
+  const rest=LOCAL.filter(x=>x&&effShows(x).includes(s)).length-all.length;
+  if(rest>0) h+=`<p class="hint" style="margin:0">${esc(T(`Sadece A ve B firmalar gösterilir. Diğer ${rest} firma Alıcı veritabanında.`,`Only A and B companies are shown. The other ${rest} are in the Buyer database.`,`只顯示 A、B 級公司。其餘 ${rest} 家仍在「買主資料庫」。`))}</p>`;
+  if(!all.length&&!rest) h+=`<p class="hint">${esc(T('Bu fuarda henüz firma yok. 3. adımda bir liste ekleyip puanla; A ve B firmalar buraya gelir.','No companies for this show yet. Add and grade a list in step 3; A and B companies appear here.','這個展還沒有公司。請在第 3 步加入名單並評分，A、B 級公司會出現在這裡。'))}</p>`;
+  else if(!all.length) h+=`<p class="hint">${esc(T('Bu fuarda henüz A veya B firma yok.','No A or B companies for this show yet.','這個展目前沒有 A、B 級公司。'))}</p>`;
   else if(!vis.length) h+=`<p class="hint">${esc(T('Bu filtrede firma yok.','No companies in this filter.','這個篩選條件下沒有公司。'))}</p>`;
   h+=`<div class="t-list">${vis.map(x=>{ const t=trk(x,s)||{}, st=t.st||'', k=keyOf(x);
-    const why=[x.grade?String(LABEL[x.grade]||x.grade):'',srcList(x).join(' · '),String(x.info||'').slice(0,140)].filter(Boolean).join(' — ');
+    const why=[gText(x,s),srcList(x).join(' · '),String(x.info||'').slice(0,140)].filter(Boolean).join(' — ');
     return `<div class="t-row" data-k="${esc(k)}" data-st="${st}">
       <div class="t-co"><b>${esc(x.company||'')}</b><div class="hint">${esc([x.city,x.web].filter(Boolean).join(' · '))}</div></div>
       <div class="t-ct">${esc(x.contact||'')}${x.title?` <span class="hint">· ${esc(x.title)}</span>`:''}<div class="t-tels">${[tel(x.phone),x.mobile===x.phone?'':tel(x.mobile)].filter(Boolean).join('')||`<span class="hint">${esc(T('Telefon yok','No phone number','沒有電話'))}</span>`}</div>${x.email?`<div class="hint"><a href="mailto:${esc(x.email)}">${esc(x.email)}</a></div>`:''}</div>
@@ -2526,7 +2547,7 @@ async function save(x,patch){ const s=show(); if(!s||!x) return; msg='';
 async function xlsx(){ const s=show(); const all=sorted(s); if(!all.length) return;
   const lab=k=>{ const r=ST.find(y=>y[0]===k); return r?r[1]+' '+r[2]():''; }, hs=k=>{ const r=ST.find(y=>y[0]===k); return r?r[3]:''; };
   const head=[T('Firma','Company','公司'),T('Yetkili','Contact','聯絡人'),T('Görevi','Job title','職稱'),T('Telefon','Phone','電話'),T('Cep','Mobile','手機'),T('E-posta','Email','Email'),T('Şehir','City','城市'),T('Puan','Grade','等級'),T('Neden listede','Why on the list','為什麼在名單上'),T('Durum','Result','結果'),'HubSpot Lead Status',T('Not','Note','備註'),T('Arayan','Called by','聯絡人員'),T('Tarih','Date','日期'),T('İlk kaynak','First source','首次來源'),T('İlk eklenme','First added','首次建檔日')];
-  const rows=all.map(x=>{ const t=trk(x,s)||{}; return [x.company||'',x.contact||'',x.title||'',x.phone||'',x.mobile||'',x.email||'',x.city||'',x.grade?String(LABEL[x.grade]||x.grade):'',[srcList(x).join(' · '),String(x.info||'')].filter(Boolean).join(' — '),lab(t.st||''),hs(t.st||''),t.note||'',t.by||t.byEmail||'',when(t.at),firstSrcOf(x),firstAtOf(x).slice(0,10)]; });
+  const rows=all.map(x=>{ const t=trk(x,s)||{}; return [x.company||'',x.contact||'',x.title||'',x.phone||'',x.mobile||'',x.email||'',x.city||'',String(LABEL[gradeFor(x,s).priority]||''),[T(gradeFor(x,s).reason_tr,gradeFor(x,s).reason_en).replace(/ \(\+?\d+\)/g,''),srcList(x).join(' · '),String(x.info||'')].filter(Boolean).join(' — '),lab(t.st||''),hs(t.st||''),t.note||'',t.by||t.byEmail||'',when(t.at),firstSrcOf(x),firstAtOf(x).slice(0,10)]; });
   const wb=XLSX.utils.book_new(), ws=XLSX.utils.aoa_to_sheet([head,...rows]); ws['!cols']=[34,22,18,16,16,28,12,10,50,22,22,30,18,16,24,11].map(w=>({wch:w}));
   XLSX.utils.book_append_sheet(wb,ws,T('Arama listesi','Call list','聯絡名單').slice(0,31));
   const name=('arama_'+s).replace(/[^\w\-]+/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.xlsx';
