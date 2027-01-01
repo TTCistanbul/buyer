@@ -2332,7 +2332,7 @@ function renderHome(){ const box=$('#shows'); if(!box) return;const counts=coSta
     const kids=subs.filter(y=>meta(y).under===x[0]);
     return `<div class="srow${past?' past':''}" data-v="${esc(v)}" role="button" tabindex="0">
       <div class="top"><span class="n">${esc(x[0].replace(/ 20\d\d$/,''))}${m.type==='P'?` <span class="kind">${T('Alım görüşmesi','Procurement')}</span>`:''}</span><span class="dt">${esc(dateL(x[2]))}</span></div>
-      <div class="meta">${m.pm?esc(m.pm):''}${m.ebs?` · <b>EBS ${esc(m.ebs)}</b>`:''}<span class="cnt">${!known?hid:`${c.n} ${T('A/B firma','A/B co.','家 A/B')} · ${st.n?`${st.done}/${st.n} ${T('liste','lists')}`:T('kaynak yok','no sources')}`}</span></div>
+      <div class="meta">${m.pm?esc(m.pm):''}${m.ebs?` · <b>EBS ${esc(m.ebs)}</b>`:''}<span class="cnt">${!known?hid:`A ${c.a} · B ${c.n-c.a} · ${st.n?`${st.done}/${st.n} ${T('liste','lists')}`:T('kaynak yok','no sources')}`}</span></div>
       <div class="prog"><i style="width:${pct}%"></i></div>
       ${kids.map(y=>`<button type="button" class="sub" data-v="${esc(showVal(y))}">↳ ${T('Alım görüşmesi','Procurement fair')}: ${esc(y[0].replace(/ Procurement Fair 2027$/,''))} · ${esc(dateL(y[2]))}</button>`).join('')}</div>`; };
   // signed out: 0 would look like an empty database, so say why there is no number
@@ -2341,7 +2341,7 @@ function renderHome(){ const box=$('#shows'); if(!box) return;const counts=coSta
   const vis=x=>!meta(x).under&&meta(x).g!=='multi'&&(!PMF||meta(x).pm===PMF);
   const up=all.filter(x=>x[3]>=TODAY&&vis(x)), past=all.filter(x=>x[3]<TODAY&&vis(x));
   let h=multi.map(x=>{ const m=meta(x), st=srcStats(showVal(x),sources), c=coStats(x[0]);
-    return `<div class="multi" data-v="${esc(showVal(x))}" role="button" tabindex="0"><div class="mh"><span class="kind">${T('Alım görüşmesi','Procurement fair')}</span><b>${esc(x[0])}</b><span class="dt">${esc(dateL(x[2]))} · ${esc(m.pm||'')}</span><span class="cnt">${!known?hid:`${c.n} ${T('A/B firma','A/B co.','家 A/B')} · ${st.done}/${st.n} ${T('liste','lists')}`}</span></div>
+    return `<div class="multi" data-v="${esc(showVal(x))}" role="button" tabindex="0"><div class="mh"><span class="kind">${T('Alım görüşmesi','Procurement fair')}</span><b>${esc(x[0])}</b><span class="dt">${esc(dateL(x[2]))} · ${esc(m.pm||'')}</span><span class="cnt">${!known?hid:`A ${c.a} · B ${c.n-c.a} · ${st.done}/${st.n} ${T('liste','lists')}`}</span></div>
       <div class="chips">${(m.sectors||[]).map(sc=>`<span>${GICON[sc[0]]||''} ${esc(T(sc[1],sc[2]))}</span>`).join('')}</div></div>`; }).join('')+`<div class="pmf">${['',...pms].map(p=>`<button type="button" data-pm="${esc(p)}" aria-pressed="${p===PMF}">${p?esc(p)+' '+T('sorumlu','in charge'):T('Hepsi','All')}</button>`).join('')}</div><div class="panels">`;
   for(const [id,tr,en] of GROUPS){ const xs=up.filter(x=>(meta(x).g||'other')===id); if(!xs.length) continue;
     const ms=multi.filter(x=>(meta(x).sectors||[]).some(sc=>sc[0]===id)).map(x=>`<button type="button" class="sub msub" data-v="${esc(showVal(x))}">↳ ${esc(x[0])} · ${esc(dateL(x[2]))}: ${esc((meta(x).sectors||[]).filter(sc=>sc[0]===id).map(sc=>T(sc[1],sc[2])).join(', '))}</button>`).join('');
@@ -2468,7 +2468,11 @@ route(); if(!$('#v-proj').hidden){ setStep(firstOpenStep(),false); markSteps(); 
 .projh{padding:12px 20px}.projh #pj-name{display:inline-block;margin:0 10px 0 14px}.projh .d{display:inline-block}
 #pj-sync{margin:0}.projh #sync{color:var(--ink);padding:6px 12px!important;border-radius:10px!important;font-size:14px}
 .t-find{position:sticky;top:var(--navh,0px);z-index:10;background:var(--panel);display:grid;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
-#t-q{min-height:46px}#t-rest{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);scroll-margin-top:calc(var(--navh,0px) + 120px)}
+#t-q{min-height:46px}.t-find{grid-template-columns:auto minmax(0,1fr)}.t-find .t-filt{grid-column:1/-1}
+.t-gr{display:flex}.t-gr button{min-height:46px;padding:0 18px;font:700 16px var(--body);border-radius:0;white-space:nowrap}.t-gr button:first-child{border-radius:10px 0 0 10px}.t-gr button:last-child{border-radius:0 10px 10px 0;border-left:0}
+.t-gr button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.t-tag{display:inline-block;background:var(--sel);color:var(--sel-ink);border-radius:5px;padding:0 7px;font:700 12px/20px var(--body)}
+@media(max-width:700px){.t-gr .w{display:none}.t-gr button{padding:0 12px}}#t-rest{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);scroll-margin-top:calc(var(--navh,0px) + 120px)}
 .t-found{margin:0;display:flex;gap:12px;align-items:center}
 .t-pages{display:flex;gap:14px;align-items:center;justify-content:center}.t-pages button{min-height:44px}
 .t-off{border:1px dashed var(--line);border-radius:10px;padding:12px 16px;font-size:14px}.t-off ul{margin:6px 0 0;padding-left:18px}.t-off .hint{margin:0}
@@ -2495,8 +2499,11 @@ const ST=[
  ['na','☎',()=>T('Ulaşılamadı, tekrar ara','No answer, call again','未接，再打'),'ATTEMPTED_TO_CONTACT',()=>T('Ulaşılamadı','No answer','未接')],
  ['no','✗',()=>T('İstemiyor','Declined','拒絕'),'UNQUALIFIED',()=>T('İstemiyor','Declined','拒絕')]];
 const RANK={int:0,'':1,na:2,ok:3,no:4};
-let FILT='todo', Q='', pending=false, msg='', PAGE=0;
+let FILT='todo', Q='', pending=false, msg='', PAGE=0, GR='A';
 const PER=20;
+// Two tabs: A first, then B. A company marked earlier that is now C or D stays reachable in the B tab.
+const tabOf=(x,s)=>gradeFor(x,s).priority==='HIGH'?'A':'B';
+const isTodo=st=>st===''||st==='na'||st==='int';
 // Search: every word must match, Turkish letters or not (sisli = Şişli); digits also match phone numbers typed without spaces.
 const hay=x=>fold([x.company,x.contact,x.title,x.city,x.email,x.web,x.info,x.source].join(' '));
 const tels=x=>String([x.phone,x.mobile].join(' ')).replace(/\D/g,'');
@@ -2519,31 +2526,33 @@ function canSave(){ return DEMO||!SHARED||!!(db&&AUTHU); }
 function render(listOnly){ const b=box(); if(!b||$('#v-proj').hidden||$('#s4').classList.contains('off')) return;
   const a=document.activeElement; if(listOnly!==true&&a&&b.contains(a)&&(a.classList.contains('t-note')||(a.id==='t-q'&&composing))){ pending=true; return; } pending=false;
   const s=show(); if(!s){ b.innerHTML=`<p class="hint">${esc(T('Önce bir fuar seç.','Choose a show first.','請先選展覽。'))}</p>`; return; }
-  const all=sorted(s), c={ok:0,int:0,na:0,no:0,'':0}; for(const x of all) c[stOf(x,s)]++;
+  const every=sorted(s), left={A:0,B:0}, size={A:0,B:0}; for(const x of every){ const t=tabOf(x,s); size[t]++; if(isTodo(stOf(x,s))) left[t]++; }
+  const tab=GR==='A'&&!size.A&&size.B?'B':GR, all=every.filter(x=>tabOf(x,s)===tab), c={ok:0,int:0,na:0,no:0,'':0}; for(const x of all) c[stOf(x,s)]++;
   const done=all.length-c[''], pct=all.length?Math.round(100*done/all.length):0;
   const q=Q.trim(), hit=q?finder(q):null;
   // a search looks through every result, not only the chosen filter
-  const vis=all.filter(x=>{ if(hit) return hit(x); const st=stOf(x,s);
-    if(FILT==='todo') return st===''||st==='na'||st==='int';
+  const vis=(hit?every:all).filter(x=>{ if(hit) return hit(x); const st=stOf(x,s);
+    if(FILT==='todo') return isTodo(st);
     return FILT==='all'||st===(FILT==='none'?'':FILT); });
   if(hit){ const ws=fold(q).split(/\s+/).filter(Boolean), nm=x=>ws.every(w=>fold(x.company).includes(w))?0:1; vis.sort((a,b)=>nm(a)-nm(b)); } // company name matches first
   const pages=Math.max(1,Math.ceil(vis.length/PER)); PAGE=Math.min(Math.max(0,PAGE),pages-1); const shown=vis.slice(PAGE*PER,PAGE*PER+PER);
   const F=[['todo',T('Aranacaklar','To call','待聯絡')+` (${c['']+c.na+c.int})`],['none',T('Hiç aranmadı','Not called yet','還沒打')+` (${c['']})`],
     ...ST.map(x=>[x[0],`${x[4]()} (${c[x[0]]})`]),['all',T('Hepsi','All','全部')+` (${all.length})`]];
-  let h=`<div class="t-sum"><span><b>${done}</b> / ${all.length} ${esc(T('arandı','called','已聯絡'))}</span><div class="t-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div><button type="button" id="t-xlsx">⬇ ${esc(T('Excel indir','Download Excel','下載 Excel'))}</button></div>`;
+  let h=`<div class="t-sum"><span>${tab}: <b>${done}</b> / ${all.length} ${esc(T('arandı','called','已聯絡'))}</span><div class="t-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div><button type="button" id="t-xlsx">⬇ ${esc(T('Excel indir','Download Excel','下載 Excel'))}</button></div>`;
   if(!SHARED&&!DEMO) h+=`<p class="hint" style="margin:0">⚠ ${esc(T('Giriş yapmadın: işaretler sadece bu tarayıcıda kalır. Ortak liste için sayfanın üstünden giriş yap.','You are not signed in: marks stay in this browser only. Sign in at the top of this page to share them.','你還沒登入：標記只會留在這個瀏覽器。請在本頁上方登入，才會存到共用名單。'))}</p>`;
   if(msg) h+=`<div class="status" role="alert">${esc(msg)}</div>`;
-  h+=`<div class="t-find"><input type="search" id="t-q" value="${esc(Q)}" autocomplete="off" placeholder="🔍 ${esc(T('Firma, kişi, şehir, ürün veya telefon ara','Search company, person, city, product or phone','搜尋公司、聯絡人、城市、產品或電話'))}" aria-label="${esc(T('Ara','Search','搜尋'))}"><div class="t-filt">${F.map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${!q&&FILT===k}">${esc(l)}</button>`).join('')}</div></div><div id="t-rest">`;
+  h+=`<div class="t-find"><div class="t-gr" role="group" aria-label="${esc(T('Sınıf','Grade','等級'))}">${['A','B'].map(k=>`<button type="button" data-g="${k}" aria-pressed="${!q&&tab===k}" title="${esc(T('Aranacak firma sayısı','Companies still to call','待聯絡家數'))}">${k}<span class="w"> ${esc(T('sınıfı','grade','級'))}</span> (${left[k]})</button>`).join('')}</div><input type="search" id="t-q" value="${esc(Q)}" autocomplete="off" placeholder="🔍 ${esc(T('Firma, kişi, şehir, ürün veya telefon ara','Search company, person, city, product or phone','搜尋公司、聯絡人、城市、產品或電話'))}" aria-label="${esc(T('Ara','Search','搜尋'))}"><div class="t-filt">${F.map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${!q&&FILT===k}">${esc(l)}</button>`).join('')}</div></div><div id="t-rest">`;
   if(q) h+=`<p class="t-found" role="status"><b>${esc(T(`${vis.length} firma bulundu`,`${vis.length} companies found`,`找到 ${vis.length} 家`))}</b> <button type="button" id="t-clear">${esc(T('Aramayı temizle','Clear search','清除搜尋'))}</button></p>`;
-  const rest=LOCAL.filter(x=>x&&effShows(x).includes(s)).length-all.length;
+  const rest=LOCAL.filter(x=>x&&effShows(x).includes(s)).length-every.length;
   if(rest>0&&!q) h+=`<p class="hint" style="margin:0">${esc(T(`Sadece A ve B firmalar gösterilir. Diğer ${rest} firma Alıcı veritabanında.`,`Only A and B companies are shown. The other ${rest} are in the Buyer database.`,`只顯示 A、B 級公司。其餘 ${rest} 家仍在「買主資料庫」。`))}</p>`;
-  if(!all.length&&!rest) h+=`<p class="hint">${esc(T('Bu fuarda henüz firma yok. 3. adımda bir liste ekleyip puanla; A ve B firmalar buraya gelir.','No companies for this show yet. Add and grade a list in step 3; A and B companies appear here.','這個展還沒有公司。請在第 3 步加入名單並評分，A、B 級公司會出現在這裡。'))}</p>`;
-  else if(!all.length) h+=`<p class="hint">${esc(T('Bu fuarda henüz A veya B firma yok.','No A or B companies for this show yet.','這個展目前沒有 A、B 級公司。'))}</p>`;
+  if(!every.length&&!rest) h+=`<p class="hint">${esc(T('Bu fuarda henüz firma yok. 3. adımda bir liste ekleyip puanla; A ve B firmalar buraya gelir.','No companies for this show yet. Add and grade a list in step 3; A and B companies appear here.','這個展還沒有公司。請在第 3 步加入名單並評分，A、B 級公司會出現在這裡。'))}</p>`;
+  else if(!every.length) h+=`<p class="hint">${esc(T('Bu fuarda henüz A veya B firma yok.','No A or B companies for this show yet.','這個展目前沒有 A、B 級公司。'))}</p>`;
+  else if(!vis.length&&!q&&tab==='A'&&FILT==='todo'&&left.B) h+=`<div class="t-off"><b>${esc(T('A sınıfındaki tüm firmalar arandı.','All A companies have been called.','A 級都聯絡完了。'))}</b> <button type="button" data-g="B">${esc(T(`B sınıfına geç (${left.B})`,`Go to B (${left.B})`,`接著打 B 級（${left.B} 家）`))}</button></div>`;
   else if(!vis.length) h+=`<p class="hint">${esc(q?T('Arama listesinde böyle bir firma yok.','No such company on the call list.','聯絡名單裡沒有符合的公司。'):T('Bu filtrede firma yok.','No companies in this filter.','這個篩選條件下沒有公司。'))}</p>`;
   h+=`<div class="t-list">${shown.map(x=>{ const t=trk(x,s)||{}, st=t.st||'', k=keyOf(x);
     const why=[gText(x,s),srcList(x).join(' · '),String(x.info||'').slice(0,140)].filter(Boolean).join(' — ');
     return `<div class="t-row" data-k="${esc(k)}" data-st="${st}">
-      <div class="t-co"><b>${esc(x.company||'')}</b><div class="hint">${esc([x.city,x.web].filter(Boolean).join(' · '))}</div></div>
+      <div class="t-co"><b>${esc(x.company||'')}</b>${q?` <span class="t-tag">${esc(String(LABEL[gradeFor(x,s).priority]||'').split(' ')[0])}</span>`:''}<div class="hint">${esc([x.city,x.web].filter(Boolean).join(' · '))}</div></div>
       <div class="t-ct">${esc(x.contact||'')}${x.title?` <span class="hint">· ${esc(x.title)}</span>`:''}<div class="t-tels">${[tel(x.phone),x.mobile===x.phone?'':tel(x.mobile)].filter(Boolean).join('')||`<span class="hint">${esc(T('Telefon yok','No phone number','沒有電話'))}</span>`}</div>${x.email?`<div class="hint"><a href="mailto:${esc(x.email)}">${esc(x.email)}</a></div>`:''}</div>
       <div class="t-act"><div class="t-btns" role="group" aria-label="${esc(T('Arama sonucu','Call result','聯絡結果'))}">${ST.map(x=>`<button type="button" data-s="${x[0]}" aria-pressed="${st===x[0]}" title="${esc(x[2]())}">${esc(x[4]())}</button>`).join('')}</div>
         <input type="text" class="t-note" value="${esc(t.note||'')}" placeholder="${esc(T('Not (ne dedi?)','Note (what did they say?)','備註（對方說什麼？）'))}" aria-label="${esc(T('Not','Note','備註'))}">
@@ -2551,9 +2560,9 @@ function render(listOnly){ const b=box(); if(!b||$('#v-proj').hidden||$('#s4').c
       ${why?`<div class="t-why">${esc(T('Neden listede: ','Why on the list: ','為什麼在名單上：'))}${esc(why)}</div>`:''}</div>`; }).join('')}</div>`;
   if(pages>1) h+=`<div class="t-pages"><button type="button" data-p="-1" ${PAGE?'':'disabled'}>← ${esc(T('Önceki','Previous','上一頁'))}</button><span>${PAGE*PER+1}–${PAGE*PER+shown.length} / ${vis.length}</span><button type="button" data-p="1" ${PAGE<pages-1?'':'disabled'}>${esc(T('Sonraki','Next','下一頁'))} →</button></div>`;
   // in the database but not on this call list (C or D, or not tied to this show)
-  if(hit){ const on=new Set(all), off=LOCAL.filter(x=>x&&!on.has(x)&&hit(x)); if(off.length) h+=`<div class="t-off"><b>${esc(T(`Arama listesinde değil, ama Alıcı veritabanında (${off.length})`,`Not on the call list, but in the Buyer database (${off.length})`,`不在聯絡名單，但買主資料庫裡有（${off.length} 家）`))}</b><ul>${off.slice(0,10).map(x=>`<li>${esc(x.company||'')} <span class="hint">${esc(effShows(x).includes(s)?gText(x,s):T('bu fuara bağlı değil','not tied to this show','沒有歸到這個展'))}</span></li>`).join('')}</ul></div>`; }
+  if(hit){ const on=new Set(every), off=LOCAL.filter(x=>x&&!on.has(x)&&hit(x)); if(off.length) h+=`<div class="t-off"><b>${esc(T(`Arama listesinde değil, ama Alıcı veritabanında (${off.length})`,`Not on the call list, but in the Buyer database (${off.length})`,`不在聯絡名單，但買主資料庫裡有（${off.length} 家）`))}</b><ul>${off.slice(0,10).map(x=>`<li>${esc(x.company||'')} <span class="hint">${esc(effShows(x).includes(s)?gText(x,s):T('bu fuara bağlı değil','not tied to this show','沒有歸到這個展'))}</span></li>`).join('')}</ul></div>`; }
   h+='</div>';
-  if(listOnly===true&&$('#t-rest')){ const t=document.createElement('template'); t.innerHTML=h; for(const q2 of ['.t-filt','#t-rest']) b.querySelector(q2).replaceWith(t.content.querySelector(q2)); return; }
+  if(listOnly===true&&$('#t-rest')){ const t=document.createElement('template'); t.innerHTML=h; for(const q2 of ['.t-gr','.t-filt','#t-rest']) b.querySelector(q2).replaceWith(t.content.querySelector(q2)); return; }
   b.innerHTML=h; }
 let composing=false;
 const toTop=()=>{ const l=$('#t-rest'); if(l&&l.getBoundingClientRect().top<0) l.scrollIntoView({block:'start'}); };
@@ -2575,6 +2584,7 @@ async function xlsx(){ const s=show(); const all=sorted(s); if(!all.length) retu
   await downloads.save({filename:name,data:new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}); }
 const B0=box(); if(!B0) return;
 B0.addEventListener('click',e=>{ const f=e.target.closest('[data-f]'); if(f){ FILT=f.dataset.f; Q=''; PAGE=0; render(); toTop(); return; }
+  const gb=e.target.closest('[data-g]'); if(gb){ GR=gb.dataset.g; Q=''; PAGE=0; render(); toTop(); return; }
   const pg=e.target.closest('[data-p]'); if(pg){ PAGE+=+pg.dataset.p; render(); $('#t-rest').scrollIntoView({block:'start'}); return; }
   if(e.target.closest('#t-clear')){ Q=''; PAGE=0; render(); $('#t-q').focus(); return; }
   if(e.target.closest('#t-xlsx')){ xlsx(); return; }
@@ -2592,7 +2602,7 @@ B0.addEventListener('input',e=>{ if(e.target.id==='t-q'&&!e.isComposing) search(
 { const nv=$('#topnav'), set=()=>document.documentElement.style.setProperty('--navh',(getComputedStyle(nv).position==='sticky'?nv.offsetHeight:0)+'px'); set(); new ResizeObserver(set).observe(nv); window.addEventListener('resize',set); }
 document.addEventListener('track-open',()=>render());
 document.addEventListener('buyer-data-change',()=>setTimeout(render,250));
-window.addEventListener('hashchange',()=>{ Q=''; PAGE=0; msg=''; setTimeout(render,50); });
+window.addEventListener('hashchange',()=>{ Q=''; PAGE=0; GR='A'; FILT='todo'; msg=''; setTimeout(render,50); });
 document.querySelectorAll('.langsw button').forEach(b=>b.addEventListener('click',()=>setTimeout(render,0)));
 })();
 </script>
