@@ -274,6 +274,8 @@ button:hover:not(:disabled){border-color:var(--ink)}
 .stepnav button .ok{color:var(--high);font-weight:700}
 .stepnav button[aria-selected="true"] .ok{color:var(--accent-ink)}
 #v-proj .step.off{display:none}
+#home-sync,#pj-sync{margin:0 0 16px}
+#home-sync #sync,#pj-sync #sync{background:var(--panel);padding:12px 16px!important;border-radius:12px!important}
 .stepfoot{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:14px}
 .projh{background:var(--graphite);color:#F3F2EF;border-radius:12px;padding:16px 20px;margin:0 0 14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 .projh h1{font:700 22px var(--display);margin:0}
@@ -1306,7 +1308,7 @@ function enterDemo(){ DEMO=true;
   db=null; LISTS={}; LISTS_ALL={}; AUTHU=null;
   LOCAL=DEMO_DATA.map(x=>({...x}));
   $('#s-email').value=''; $('#s-pass').value=''; $('#s-msg').textContent='';
-  const sy=$('#sync'); if(sy) sy.innerHTML='<b>🧪 '+esc(T('Demo hesabı','Demo account','示範帳號'))+'</b> <span class="hint" style="margin:0">'+esc(T('Örnek veriler · hiçbir şey kaydedilmez','Sample data · nothing is saved','示範資料 · 不會儲存任何東西'))+'</span>';
+  const sy=$('#sync'); if(sy) sy.style.display='flex'; if(sy) sy.innerHTML='<b>🧪 '+esc(T('Demo hesabı','Demo account','示範帳號'))+'</b> <span class="hint" style="margin:0">'+esc(T('Örnek veriler · hiçbir şey kaydedilmez','Sample data · nothing is saved','示範資料 · 不會儲存任何東西'))+'</span>';
   let bn=$('#demo-banner'); if(!bn){ bn=document.createElement('div'); bn.id='demo-banner'; bn.style.cssText='background:#E8F0FE;color:#1d3f8a;padding:10px 16px;font-weight:600;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center';
     const nav=$('#topnav'); if(nav) nav.after(bn); else document.body.prepend(bn); }
   bn.innerHTML='🧪 '+esc(T('Demo modu: örnek firmalarla çalışıyorsunuz. Hiçbir şey kaydedilmez; ofisin veritabanı görünmez.','Demo mode: you are working with sample companies. Nothing is saved; the office database is not shown.','示範模式：使用的是虛構的示範公司，不會儲存任何東西，也看不到中心的資料庫。'))+' <button type="button" id="demo-exit" style="padding:4px 12px">'+esc(T('Demodan çık','Leave demo','離開示範模式'))+'</button>';
@@ -2003,7 +2005,7 @@ async function saveHubSpot(list,owner,show,statusEl,ownerEl,ui){ HSP=(ui&&ui.pro
   finally{ btn.disabled=false; }
 }
 $('#b-share').addEventListener('click',()=>{
-  if(!SHARED){ $('#b-status').textContent=T('Önce aşağıdaki “tek tek ekle” bölümünde ofis hesabınla giriş yap.','First sign in with your office account in the “add one by one” section below.'); $('#l-box').open=true; $('#sync').scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  if(!SHARED){ $('#b-status').textContent=T('Önce sayfanın üstünden ofis hesabınla giriş yap.','First sign in with your office account at the top of this page.','請先在本頁上方用中心帳號登入。'); $('#l-box').open=true; $('#sync').scrollIntoView({behavior:'smooth',block:'center'}); return; }
   if(B.local){ $('#b-status').textContent=T('Bu firmalar zaten ortak listede.','These companies are already in the shared list.'); return; }
   const g=(r,k)=>B.map[k]==null?'':String(r[B.map[k]]||'').trim().slice(0,300);
   const idx=sortedIdx().filter(i=>B.tick&&B.tick[i]&&B.results[i]);
@@ -2240,11 +2242,11 @@ const tools=nav.querySelector('.tools'); const me=$('#me'); if(me){ me.style.wid
 // views
 const home=el(`<section id="v-home"><div class="view-h"><div><h1>${L('Hangi Tayvan fuarı için alıcı arıyoruz?','Which Taiwan show are we finding buyers for?')}</h1>
  <p>${L('Bir fuar seç: adım adım Türk fuarlarını bul, listeleri al, puanla ve HubSpot’a aktar.','Pick a show and go step by step: find Turkish fairs, get their lists, grade, export to HubSpot.')}</p></div><button type="button" id="h-shows">＋ ${L('Fuar ekle / sil','Add or remove a show')}</button></div>
- <div class="shows" id="shows"></div>
+ <div id="home-sync"></div><div class="shows" id="shows"></div>
  <details class="step" style="margin-top:18px"><summary><b>${L('2027 eşleştirme tablosunun tamamı','The full 2027 matching table')}</b></summary><div id="h-map"></div></details>
  <details class="step"><summary><b>${L('Tüm fuarlar için genel firma rehberleri','General company directories')}</b></summary><div id="h-dir"></div></details></section>`);
 const proj=el(`<section id="v-proj" hidden>
- <div class="projh"><div><a href="#/">← ${L('Tüm fuarlar','All shows')}</a><h1 id="pj-name"></h1><div class="d" id="pj-date"></div></div><div id="pj-sel"></div></div>
+ <div class="projh"><div><a href="#/">← ${L('Tüm fuarlar','All shows')}</a><h1 id="pj-name"></h1><div class="d" id="pj-date"></div></div><div id="pj-sel"></div></div><div id="pj-sync"></div>
  <div class="stepnav" role="tablist"><button type="button" data-s="1">1 · ${L('Türk fuarları','Turkish fairs')}</button><button type="button" data-s="2">2 · ${L('Liste nasıl alınır','Getting the list')}</button><button type="button" data-s="3">3 · ${L('Ekle, puanla, indir','Add, grade, download')}</button><button type="button" data-s="4">4 · ${L('Arama takibi','Contact tracking')}</button></div>
  <div class="step" id="s1"><header><span class="no">1</span><div><h2>${L('Bu fuara uyan Türk fuarları ve dernekleri','Turkish fairs and associations for this show')}</h2><p>${L('Ürün anahtar kelimeleri ve katılımcı listesi alınacak kaynaklar. ✅ = listesi alınmış.','Product keywords and the sources to get exhibitor lists from. ✅ = list already taken.')}</p></div></header></div>
  <div class="step" id="s2"><header><span class="no">2</span><div><h2>${L('Katılımcı listesini al','Get the exhibitor list')}</h2><p>${L('Kopyala, eklenti, e-posta ile iste: kaynağın yanındaki işarete göre yöntemi seç.','Copy, use the extension or ask by email: pick the method shown next to the source.')}</p></div></header></div>
@@ -2313,14 +2315,16 @@ function renderHome(){ const box=$('#shows'); if(!box) return;const counts=coSta
     const kids=subs.filter(y=>meta(y).under===x[0]);
     return `<div class="srow${past?' past':''}" data-v="${esc(v)}" role="button" tabindex="0">
       <div class="top"><span class="n">${esc(x[0].replace(/ 20\d\d$/,''))}${m.type==='P'?` <span class="kind">${T('Alım görüşmesi','Procurement')}</span>`:''}</span><span class="dt">${esc(dateL(x[2]))}</span></div>
-      <div class="meta">${m.pm?esc(m.pm):''}${m.ebs?` · <b>EBS ${esc(m.ebs)}</b>`:''}<span class="cnt">${c.n} ${T('firma','co.')} · ${st.n?`${st.done}/${st.n} ${T('liste','lists')}`:T('kaynak yok','no sources')}</span></div>
+      <div class="meta">${m.pm?esc(m.pm):''}${m.ebs?` · <b>EBS ${esc(m.ebs)}</b>`:''}<span class="cnt">${!known?hid:`${c.n} ${T('firma','co.')} · ${st.n?`${st.done}/${st.n} ${T('liste','lists')}`:T('kaynak yok','no sources')}`}</span></div>
       <div class="prog"><i style="width:${pct}%"></i></div>
       ${kids.map(y=>`<button type="button" class="sub" data-v="${esc(showVal(y))}">↳ ${T('Alım görüşmesi','Procurement fair')}: ${esc(y[0].replace(/ Procurement Fair 2027$/,''))} · ${esc(dateL(y[2]))}</button>`).join('')}</div>`; };
+  // signed out: 0 would look like an empty database, so say why there is no number
+  const known=DEMO||(SHARED&&BUYERS_LOADED), hid=`🔒 ${SHARED?T('yükleniyor…','loading…','載入中…'):T('giriş yapınca görünür','sign in to see','登入後顯示')}`;
   const multi=all.filter(x=>meta(x).g==='multi'&&x[3]>=TODAY);
   const vis=x=>!meta(x).under&&meta(x).g!=='multi'&&(!PMF||meta(x).pm===PMF);
   const up=all.filter(x=>x[3]>=TODAY&&vis(x)), past=all.filter(x=>x[3]<TODAY&&vis(x));
   let h=multi.map(x=>{ const m=meta(x), st=srcStats(showVal(x),sources), c=coStats(x[0]);
-    return `<div class="multi" data-v="${esc(showVal(x))}" role="button" tabindex="0"><div class="mh"><span class="kind">${T('Alım görüşmesi','Procurement fair')}</span><b>${esc(x[0])}</b><span class="dt">${esc(dateL(x[2]))} · ${esc(m.pm||'')}</span><span class="cnt">${c.n} ${T('firma','co.')} · ${st.done}/${st.n} ${T('liste','lists')}</span></div>
+    return `<div class="multi" data-v="${esc(showVal(x))}" role="button" tabindex="0"><div class="mh"><span class="kind">${T('Alım görüşmesi','Procurement fair')}</span><b>${esc(x[0])}</b><span class="dt">${esc(dateL(x[2]))} · ${esc(m.pm||'')}</span><span class="cnt">${!known?hid:`${c.n} ${T('firma','co.')} · ${st.done}/${st.n} ${T('liste','lists')}`}</span></div>
       <div class="chips">${(m.sectors||[]).map(sc=>`<span>${GICON[sc[0]]||''} ${esc(T(sc[1],sc[2]))}</span>`).join('')}</div></div>`; }).join('')+`<div class="pmf">${['',...pms].map(p=>`<button type="button" data-pm="${esc(p)}" aria-pressed="${p===PMF}">${p?esc(p)+' '+T('sorumlu','in charge'):T('Hepsi','All')}</button>`).join('')}</div><div class="panels">`;
   for(const [id,tr,en] of GROUPS){ const xs=up.filter(x=>(meta(x).g||'other')===id); if(!xs.length) continue;
     const ms=multi.filter(x=>(meta(x).sectors||[]).some(sc=>sc[0]===id)).map(x=>`<button type="button" class="sub msub" data-v="${esc(showVal(x))}">↳ ${esc(x[0])} · ${esc(dateL(x[2]))}: ${esc((meta(x).sectors||[]).filter(sc=>sc[0]===id).map(sc=>T(sc[1],sc[2])).join(', '))}</button>`).join('');
@@ -2340,6 +2344,8 @@ function route(){ const h=decodeURIComponent(location.hash||'');
   nav.querySelectorAll('nav a[data-v]').forEach(a=>a.setAttribute('aria-current',(a.dataset.v==='db'?isDb:a.dataset.v==='hubspot'?isHx:(!isDb&&!isHx))?'page':'false'));
   if(v){ if(B.showFor&&B.showFor!==shortOf(v)) resetGrading(); pickShow(v); const x=SHOWS.find(y=>showVal(y)===v)||[shortOf(v),'',v.replace(/^.*\(|\)$/g,'')]; $('#pj-name').textContent=x[0]; $('#pj-date').textContent=(x[1]&&x[1]!==x[0]?x[1]+' · ':'')+dateL(x[2]||''); }
   if(!v&&!isDb&&!isHx) renderHome(); if(isDb){ syncDb(); if(typeof renderLocal==='function') renderLocal(); }
+  // the sign-in box follows the view: home, a show's project page, or the buyer database
+  { const sy=$('#sync'), to=v?$('#pj-sync'):isDb||isHx?$('#db-sync'):$('#home-sync'); if(sy&&to&&sy.parentElement!==to) to.append(sy); }
   window.scrollTo(0,0); }
 window.addEventListener('hashchange',route);
 /* ---- HubSpot converter tab: any Excel/CSV → office HubSpot template, no grading ---- */
@@ -2380,25 +2386,28 @@ window.addEventListener('hashchange',route);
 // grading from the database shows its result on the project page of the target show
 // one step at a time
 let STEP=1;
-window.setStep=(n,sc)=>setStep(n,sc);
+window.setStep=(n,sc)=>{ AUTOSTEP=false; setStep(n,sc); };
 function setStep(n,scroll){ STEP=n; for(let k=1;k<=4;k++){ $('#s'+k).classList.toggle('off',k!==n); }
   if(n===4) document.dispatchEvent(new Event('track-open'));
   document.querySelectorAll('.stepnav button').forEach(b=>b.setAttribute('aria-selected',String(+b.dataset.s===n)));
   if(scroll!==false) $('.projh').scrollIntoView({block:'start'}); }
 function stepDone(){ const v=$('#b-show').value, st=srcStats(v); return {1:st.n>0&&st.done>0,2:st.n>0&&st.done===st.n,3:!$('#b-out').hidden,4:false}; }
 function markSteps(){ const d=stepDone(); document.querySelectorAll('.stepnav button').forEach(b=>{ let o=b.querySelector('.ok'); if(d[b.dataset.s]){ if(!o){ o=document.createElement('span'); o.className='ok'; o.textContent='✓'; b.prepend(o); } } else if(o) o.remove(); }); }
-function firstOpenStep(){ if(!$('#b-out').hidden) return 3; const st=srcStats($('#b-show').value); if(!st.n||!st.done) return 1; if(st.done<st.n) return 2; return 3; }
-document.querySelector('.stepnav').addEventListener('click',e=>{ const b=e.target.closest('button[data-s]'); if(b) setStep(+b.dataset.s); });
+// A show that already has companies opens on its call list (step 4). AUTOSTEP turns off once a step is picked by hand.
+let AUTOSTEP=true;
+const hasCalls=()=>{ const s=curShow(); return !!s&&LOCAL.some(x=>x&&x.grade!=='EXCLUDE'&&effShows(x).includes(s)); };
+function firstOpenStep(){ if(!$('#b-out').hidden) return 3; if(hasCalls()) return 4; const st=srcStats($('#b-show').value); if(!st.n||!st.done) return 1; if(st.done<st.n) return 2; return 3; }
+document.querySelector('.stepnav').addEventListener('click',e=>{ const b=e.target.closest('button[data-s]'); if(b){ AUTOSTEP=false; setStep(+b.dataset.s); } });
 for(let k=1;k<=4;k++){ const f=document.createElement('div'); f.className='stepfoot';
   f.innerHTML=(k>1?`<button type="button" data-go="${k-1}">← ${L('Önceki adım','Previous step')}</button>`:'<span></span>')+(k<4?`<button type="button" class="primary" data-go="${k+1}">${L('Sonraki adım','Next step')} →</button>`:'<span></span>');
-  f.addEventListener('click',e=>{ const b=e.target.closest('[data-go]'); if(b) setStep(+b.dataset.go); }); $('#s'+k).append(f); }
-window.addEventListener('hashchange',()=>{ if(!$('#v-proj').hidden){ setStep(firstOpenStep(),false); markSteps(); } });
+  f.addEventListener('click',e=>{ const b=e.target.closest('[data-go]'); if(b){ AUTOSTEP=false; setStep(+b.dataset.go); } }); $('#s'+k).append(f); }
+window.addEventListener('hashchange',()=>{ if(!$('#v-proj').hidden){ AUTOSTEP=true; setStep(firstOpenStep(),false); markSteps(); } });
 new MutationObserver(()=>{if(!$('#v-proj').hidden)markSteps();}).observe($('#b-out'),{attributes:true,attributeFilter:['hidden']});
-$('#l-grade').addEventListener('click',()=>{ const v=$('#b-show').value; if(v) setTimeout(()=>{ location.hash='#/show/'+encodeURIComponent(v); setTimeout(()=>{ setStep(3); $('#b-out').scrollIntoView({block:'start'}); },400); },30); },true);
+$('#l-grade').addEventListener('click',()=>{ const v=$('#b-show').value; if(v) setTimeout(()=>{ location.hash='#/show/'+encodeURIComponent(v); setTimeout(()=>{ AUTOSTEP=false; setStep(3); $('#b-out').scrollIntoView({block:'start'}); },400); },30); },true);
 $('#b-read').addEventListener('click',()=>setTimeout(()=>{ const o=$('#b-out'); if(o&&!o.hidden) o.scrollIntoView({behavior:'smooth',block:'start'}); },1500));
 document.querySelectorAll('.langsw button').forEach(b=>b.addEventListener('click',()=>{ renderHome(); syncDb(); }));
 // stats need the shared list and done marks, which arrive later
-let statsTimer=null;document.addEventListener('buyer-data-change',()=>{if(statsTimer!==null)return;statsTimer=setTimeout(()=>{statsTimer=null;if(!$('#v-home').hidden)renderHome();if(!$('#v-proj').hidden)markSteps();const n=$('#l-count');$('#db-n').textContent=n?n.textContent:'';},200);});
+let statsTimer=null;document.addEventListener('buyer-data-change',()=>{if(statsTimer!==null)return;statsTimer=setTimeout(()=>{statsTimer=null;if(!$('#v-home').hidden)renderHome();if(!$('#v-proj').hidden){if(AUTOSTEP&&STEP!==4&&$('#b-out').hidden&&!$('#b-text').value.trim()&&hasCalls()){AUTOSTEP=false;setStep(4,false);}markSteps();}const n=$('#l-count');$('#db-n').textContent=n?n.textContent:'';},200);});
 route(); if(!$('#v-proj').hidden){ setStep(firstOpenStep(),false); markSteps(); }
 })();
 </script>
@@ -2468,7 +2477,7 @@ function render(){ const b=box(); if(!b||$('#v-proj').hidden||$('#s4').classList
   let h=`<div class="t-sum"><span><b>${done}</b> / ${all.length} ${esc(T('arandı','called','已聯絡'))}</span>`+ST.map(([k,ic,lb])=>`<span>${ic} ${esc(lb())}: <b>${c[k]}</b></span>`).join('')
     +`<button type="button" id="t-xlsx" style="margin-left:auto">⬇ ${esc(T('Excel indir','Download Excel','下載 Excel'))}</button></div>
     <div class="t-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>`;
-  if(!SHARED&&!DEMO) h+=`<p class="hint" style="margin:0">⚠ ${esc(T('Giriş yapmadın: işaretler sadece bu tarayıcıda kalır. Ortak liste için “Alıcı veritabanı” sayfasından giriş yap.','You are not signed in: marks stay in this browser only. Sign in on the “Buyer database” page to share them.','你還沒登入：標記只會留在這個瀏覽器。請到「買主資料庫」頁登入，才會存到共用名單。'))}</p>`;
+  if(!SHARED&&!DEMO) h+=`<p class="hint" style="margin:0">⚠ ${esc(T('Giriş yapmadın: işaretler sadece bu tarayıcıda kalır. Ortak liste için sayfanın üstünden giriş yap.','You are not signed in: marks stay in this browser only. Sign in at the top of this page to share them.','你還沒登入：標記只會留在這個瀏覽器。請在本頁上方登入，才會存到共用名單。'))}</p>`;
   if(msg) h+=`<div class="status" role="alert">${esc(msg)}</div>`;
   h+=`<div class="t-filt">${F.map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${FILT===k}">${esc(l)}</button>`).join('')}<input type="search" id="t-q" value="${esc(Q)}" placeholder="${esc(T('Firma, şehir, telefon ara','Search company, city, phone','搜尋公司、城市、電話'))}" aria-label="${esc(T('Ara','Search','搜尋'))}"></div>`;
   if(!all.length) h+=`<p class="hint">${esc(T('Bu fuarda henüz firma yok. 3. adımda bir liste ekleyip puanla; A ve B firmalar buraya gelir.','No companies for this show yet. Add and grade a list in step 3; A and B companies appear here.','這個展還沒有公司。請在第 3 步加入名單並評分，A、B 級公司會出現在這裡。'))}</p>`;
