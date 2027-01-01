@@ -2484,7 +2484,8 @@ const byKey=k=>LOCAL.find(x=>keyOf(x)===k);
 function members(s){ return s?LOCAL.filter(x=>x&&x.grade!=='EXCLUDE'&&effShows(x).includes(s)):[]; }
 function sorted(s){ return members(s).sort((a,b)=>(RANK[stOf(a,s)]-RANK[stOf(b,s)])||(gi(a)-gi(b))||String(a.company||'').localeCompare(String(b.company||''),'tr')); }
 const tel=v=>{ const d=String(v||'').replace(/[^\d+]/g,''); return d?`<a class="t-call" href="tel:${esc(d)}" aria-label="${esc(T('Ara','Call','撥打')+': '+v)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>${esc(v)}</a>`:''; };
-const when=iso=>{ const d=String(iso||''); return d?d.slice(0,10)+' '+d.slice(11,16):''; };
+// saved in UTC, shown in Türkiye time whatever the computer's own time zone is
+const when=iso=>{ const d=new Date(iso||''); return isNaN(d)?'':d.toLocaleString('sv-SE',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}); };
 function canSave(){ return DEMO||!SHARED||!!(db&&AUTHU); }
 function render(){ const b=box(); if(!b||$('#v-proj').hidden||$('#s4').classList.contains('off')) return;
   const a=document.activeElement; if(a&&b.contains(a)&&a.classList.contains('t-note')){ pending=true; return; } pending=false;
