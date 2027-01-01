@@ -1098,10 +1098,13 @@ const eJoin=x=>String(x).replace(/\be[\s-]?(ticaret|commerce)/g,'e$1');
 function showTerms(show){ const k=kwKey(show||''); if(!k) return []; if(KW_CACHE[k]) return KW_CACHE[k];
   const out=[];
   // Zone names (InnoVEX…) and the general "*" row (importer, distributor…) are not product words.
-  for(const [zone,en,tr] of KW[k]){ if(zone==='*') continue; for(const ph of [...String(en).split(','),...String(tr).split(',')]){
+  for(const [zone,en,tr] of KW[k]){ if(zone==='*') continue; const enP=String(en).split(','); for(const [pi,ph] of [...enP,...String(tr).split(',')].entries()){ const isEn=pi<enP.length;
     const ws=eJoin(fold(ph)).split(/[^a-z0-9]+/).filter(w=>w.length>=3&&!ROLE_W.has(w)); if(!ws.length) continue;
     const core=ws.filter(w=>!GENERIC_W.has(w));
-    const stem=w=>w.length<=4?'='+w:w.slice(0,Math.max(5,w.length-2)); // short words (cnc, oto) whole-word only
+    // English: the whole word or its plural ("plating" is not "platin", "foundry" is not "founded").
+    // Turkish, one word alone: the whole word plus suffixes ("kaplama" is not "kaplan"); in a phrase: the stem.
+    const one=core.length===1;
+    const stem=w=>isEn?'~'+w:w.length<=4?'='+w:one?w.replace(/k$/,''):w.slice(0,Math.max(5,w.length-2)); // short words (cnc, oto) whole-word only
     // All generic ("işleme merkezi"): the exact phrase, unless it is only filler ("teknoloji ürünleri").
     if(!core.length){ if(ws.length<2||ws.some(w=>FILLER_W.has(w))) continue; out.push({zone,label:ws.join(' '),stems:ws.map(stem),full:true}); continue; }
     if(core.length===1&&core[0].length<4&&ws.length===1) continue;
@@ -1137,7 +1140,7 @@ function srcFit(k,lists){ if(!k) return null;
     const hit={name:srcBase(l),partial:partialOf(n)}; if(!hit.partial) return hit; if(!best) best=hit; }
   return best; }
 // A keyword phrase matches only as consecutive words ("flexible production … packaging" is not "flexible packaging").
-const stemHit=(s,w)=>s[0]==='='?(w===s.slice(1)||w===s.slice(1)+'lar'||w===s.slice(1)+'ler'):w.startsWith(s);
+const stemHit=(s,w)=>s[0]==='~'?(w===s.slice(1)||w===s.slice(1)+'s'||w===s.slice(1)+'es'||(s.endsWith('y')&&w===s.slice(1,-1)+'ies')):s[0]==='='?(w===s.slice(1)||w===s.slice(1)+'lar'||w===s.slice(1)+'ler'):w.startsWith(s);
 function phraseIn(stems,words,full){ if(full){ for(let i=0;i+stems.length<=words.length;i++){ if(stems.every((s,j)=>stemHit(s,words[i+j]))) return true; } return false; }
   // in order, at most 2 other words between them ("savunma ve havacılık sanayi" still matches "savunma sanayi")
   for(let i=0;i<words.length;i++){ if(!stemHit(stems[0],words[i])) continue; let p=i,ok=true; for(let j=1;j<stems.length;j++){ let q=-1; for(let x=p+1;x<=Math.min(words.length-1,p+3);x++){ if(stemHit(stems[j],words[x])){ q=x; break; } } if(q<0){ ok=false; break; } p=q; } if(ok) return true; } return false; }
@@ -1153,7 +1156,8 @@ function gradeByRules(company,info,tb,repr,show,ids){
   // bonus count 0 and the company stays D (check), so other sectors never reach A or B.
   const k=kwKey(show||''), maker=hit(RX_MAKE);
   // 1) product match with this show's keywords (by zone)
-  const words=eJoin(t).split(/[^a-z0-9]+/).filter(Boolean);
+  // same spelling, other meaning: insan kaynakları (HR), doküman, karbüratör
+  const words=eJoin(t).replace(/\b(insan|enerji|dogal|yenilenebilir|su|finans|finansman|gelir|bilgi|veri) kaynak\w*/g,' ').replace(/\b(dokuman|karburator)\w*/g,' ').split(/[^a-z0-9]+/).filter(Boolean);
   const zones=new Map(); for(const term of showTerms(show)){ if(zones.has(term.zone)) continue; if(phraseIn(term.stems,words,term.full)) zones.set(term.zone,term.label); }
   if(zones.size){ const p=Math.min(zones.size,3)*3; score+=p; const l=[...new Set(zones.values())].slice(0,3).join(', '); tr.push(`Ürün uyuyor: ${l} (+${p})`); en.push(`Product match: ${l} (+${p})`); }
   // 1b) came from a list collected for this show (its fair or association is one of this show's sources)
@@ -2460,6 +2464,7 @@ route(); if(!$('#v-proj').hidden){ setStep(firstOpenStep(),false); markSteps(); 
 .t-filt button{min-height:36px}
 #t-q{width:100%;font:16px var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
 .t-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;padding:14px 16px}
+.t-ct,.t-co{min-width:0;overflow-wrap:anywhere}.t-ct a.t-call.more{background:var(--panel);color:var(--ink);border:1px solid var(--line);font-weight:600}
 .t-tels{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .t-ct a.t-call{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:16px;text-decoration:none;white-space:nowrap}
 .t-ct a.t-call:hover{filter:brightness(1.06)}.t-ct a.t-call:active{transform:translateY(1px)}
@@ -2510,7 +2515,7 @@ let TICK={tw:false,imp:false,neu:false}, FC=new Map(), FC_TW=null;
 function facts(x){ if(FC_TW!==TW){ FC=new Map(); FC_TW=TW; }
   const key=[x.company,x.info,x.source,x.phone,x.mobile].join('\u0001'); let f=FC.get(key); if(f) return f;
   const raw=[x.company,x.info].join(' '), t=fold(raw), br=[...new Set([...twMatches(raw),...(t.match(TW_MORE)||[]).map(b=>b.toUpperCase())])];
-  f={tw:br.length>0||/\b(tayvan|taiwan)/.test(t), brands:br, imp:RX_IMP2.test(t), old:srcList(x).some(n=>EBS_RET.test(n)), tel:tels(x).length>=7};
+  f={tw:br.length>0||/\b(tayvan|taiwan)/.test(t), brands:br, imp:RX_IMP2.test(t), old:srcList(x).some(n=>EBS_RET.test(n)), tel:phonesOf(x).length>0};
   f.n=(f.tw?1:0)+(f.imp?1:0)+(f.tel?1:0); f.w=(f.tw?4:0)+(f.imp?2:0)+(f.tel?1:0); FC.set(key,f); return f; }
 const passes=(x,k)=>{ const f=facts(x); return (!k.tw||f.tw)&&(!k.imp||f.imp)&&(!k.neu||!f.old); };
 // Two tabs: A first, then B. A company marked earlier that is now C or D stays reachable in the B tab.
@@ -2530,7 +2535,23 @@ const keyOf=x=>x._id||bid(x.company);
 const byKey=k=>LOCAL.find(x=>keyOf(x)===k);
 function members(s){ return s?LOCAL.filter(x=>onCallList(x,s)):[]; }
 function sorted(s){ return members(s).sort((a,b)=>(RANK[stOf(a,s)]-RANK[stOf(b,s)])||(gi(a,s)-gi(b,s))||(facts(b).n-facts(a).n)||(facts(b).w-facts(a).w)||((gradeFor(b,s).score||0)-(gradeFor(a,s).score||0))||String(a.company||'').localeCompare(String(b.company||''),'tr')); }
-const tel=v=>{ const d=String(v||'').replace(/[^\d+]/g,''); return d?`<a class="t-call" href="tel:${esc(d)}" aria-label="${esc(T('Ara','Call','撥打')+': '+v)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>${esc(v)}</a>`:''; };
+// A phone cell may hold several numbers and words ("+90 216 … / Müşteri İletişim: 0850 … WhatsApp …"): one button per number
+function phonesOf(x){ const out=[];
+  const take=(d,plus)=>{ if(d.startsWith('00')) { d=d.slice(2); plus=true; }
+    let n='',used=0;
+    if(d.startsWith('90')&&d.length>=12){ n='+'+d.slice(0,12); used=12; }
+    else if(plus&&d.length>=8&&d.length<=15&&!d.startsWith('90')){ n='+'+d; used=d.length; }
+    else if(d.startsWith('0')&&d.length>=11){ n='+90'+d.slice(1,11); used=11; }
+    else if(d.startsWith('444')&&d.length>=7&&d.length<10){ n=d.slice(0,7); used=7; }
+    else if(/^[2-58]/.test(d)&&d.length>=10){ n='+90'+d.slice(0,10); used=10; }
+    if(!n) return; if(!out.includes(n)) out.push(n); const rest=d.slice(used); if(rest.length>=10) take(rest,false); };
+  for(const raw of [x.phone,x.mobile]) for(const c of String(raw||'').split(/[^\d\s()+.\-]+|(?=\+)/)) take(c.replace(/\D/g,''),c.includes('+'));
+  return out; }
+const showTel=n=>{ const m=/^\+90(\d{3})(\d{3})(\d{2})(\d{2})$/.exec(n); return m?`0${m[1]} ${m[2]} ${m[3]} ${m[4]}`:n.length===7?`${n.slice(0,3)} ${n[3]} ${n.slice(4)}`:n; };
+const tel=(n,i)=>`<a class="t-call${i?' more':''}" href="tel:${esc(n)}" aria-label="${esc(T('Ara','Call','撥打')+': '+showTel(n))}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>${esc(showTel(n))}</a>`;
+// form labels copied along with a name ("İSMAİL ÖNERÜnvan")
+const cleanName=v=>String(v||'').replace(/\s*(Ünvan[ıi]?|Görevi?|Telefon|E-?posta)\s*:?\s*$/,'').trim();
+const webText=w=>String(w||'').replace(/^https?:\/\//i,'').replace(/^www\./i,'').replace(/\/+$/,'');
 // saved in UTC, shown in Türkiye time whatever the computer's own time zone is
 const when=iso=>{ const d=new Date(iso||''); return isNaN(d)?'':d.toLocaleString('sv-SE',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}); };
 const gText=(x,s)=>{ const g=gradeFor(x,s); return String(LABEL[g.priority]||'')+' — '+T(g.reason_tr,g.reason_en).replace(/ \(\+?\d+\)/g,''); };
@@ -2568,8 +2589,8 @@ function render(listOnly){ const b=box(); if(!b||$('#v-proj').hidden||$('#s4').c
   h+=`<div class="t-list">${shown.map(x=>{ const t=trk(x,s)||{}, st=t.st||'', k=keyOf(x);
     const why=[gText(x,s),srcList(x).join(' · '),String(x.info||'').slice(0,140)].filter(Boolean).join(' — ');
     return `<div class="t-row" data-k="${esc(k)}" data-st="${st}">
-      <div class="t-co"><b>${esc(x.company||'')}</b>${q?` <span class="t-tag">${esc(String(LABEL[gradeFor(x,s).priority]||'').split(' ')[0])}</span>`:''}<div class="t-why2">${(f=>[f.tw?'🇹🇼 '+(f.brands.length?f.brands.slice(0,3).join(', '):T('Tayvan','Taiwan','台灣')):'',f.imp?T('İthalatçı / bayi','Importer / dealer','進口／代理商'):'',f.old?T('Eski müşteri','Returning customer','老客戶'):''].filter(Boolean).map(t=>`<span class="t-tag">${esc(t)}</span>`).join(' '))(facts(x))}</div><div class="hint">${esc([x.city,x.web].filter(Boolean).join(' · '))}</div></div>
-      <div class="t-ct">${esc(x.contact||'')}${x.title?` <span class="hint">· ${esc(x.title)}</span>`:''}<div class="t-tels">${[tel(x.phone),x.mobile===x.phone?'':tel(x.mobile)].filter(Boolean).join('')||`<span class="hint">${esc(T('Telefon yok','No phone number','沒有電話'))}</span>`}</div>${x.email?`<div class="hint"><a href="mailto:${esc(x.email)}">${esc(x.email)}</a></div>`:''}</div>
+      <div class="t-co"><b>${esc(x.company||'')}</b>${q?` <span class="t-tag">${esc(String(LABEL[gradeFor(x,s).priority]||'').split(' ')[0])}</span>`:''}<div class="t-why2">${(f=>[f.tw?'🇹🇼 '+(f.brands.length?f.brands.slice(0,3).join(', '):T('Tayvan','Taiwan','台灣')):'',f.imp?T('İthalatçı / bayi','Importer / dealer','進口／代理商'):'',f.old?T('Eski müşteri','Returning customer','老客戶'):''].filter(Boolean).map(t=>`<span class="t-tag">${esc(t)}</span>`).join(' '))(facts(x))}</div><div class="hint">${esc([x.city,webText(x.web)].filter(Boolean).join(' · '))}</div></div>
+      <div class="t-ct">${esc(cleanName(x.contact))}${x.title?` <span class="hint">· ${esc(x.title)}</span>`:''}<div class="t-tels">${phonesOf(x).slice(0,4).map(tel).join('')||`<span class="hint">${esc([x.phone,x.mobile].filter(Boolean).join(' · ')||T('Telefon yok','No phone number','沒有電話'))}</span>`}</div>${x.email?`<div class="hint"><a href="mailto:${esc(x.email)}">${esc(x.email)}</a></div>`:''}</div>
       <div class="t-act"><div class="t-btns" role="group" aria-label="${esc(T('Arama sonucu','Call result','聯絡結果'))}">${ST.map(x=>`<button type="button" data-s="${x[0]}" aria-pressed="${st===x[0]}" title="${esc(x[2]())}">${esc(x[4]())}</button>`).join('')}</div>
         <input type="text" class="t-note" value="${esc(t.note||'')}" placeholder="${esc(T('Not (ne dedi?)','Note (what did they say?)','備註（對方說什麼？）'))}" aria-label="${esc(T('Not','Note','備註'))}">
         <div class="t-meta">${t.at?esc([t.by||t.byEmail||'',when(t.at)].filter(Boolean).join(' · ')):''}</div></div>
