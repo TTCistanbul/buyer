@@ -2471,6 +2471,8 @@ route(); if(!$('#v-proj').hidden){ setStep(firstOpenStep(),false); markSteps(); 
 #t-q{min-height:46px}.t-find{grid-template-columns:auto minmax(0,1fr)}.t-find .t-filt{grid-column:1/-1}
 .t-gr{display:flex}.t-gr button{min-height:46px;padding:0 18px;font:700 16px var(--body);border-radius:0;white-space:nowrap}.t-gr button:first-child{border-radius:10px 0 0 10px}.t-gr button:last-child{border-radius:0 10px 10px 0;border-left:0}
 .t-gr button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.t-tick{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.t-tick .hint{margin:0}.t-tick button{min-height:44px}
+.t-tick button[aria-pressed="true"]{background:var(--sel);color:var(--sel-ink);border-color:var(--accent)}.t-why2{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px}.t-why2:empty{display:none}
 .t-tag{display:inline-block;background:var(--sel);color:var(--sel-ink);border-radius:5px;padding:0 7px;font:700 12px/20px var(--body)}
 @media(max-width:700px){.t-gr .w{display:none}.t-gr button{padding:0 12px}}#t-rest{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);scroll-margin-top:calc(var(--navh,0px) + 120px)}
 .t-found{margin:0;display:flex;gap:12px;align-items:center}
@@ -2501,6 +2503,16 @@ const ST=[
 const RANK={int:0,'':1,na:2,ok:3,no:4};
 let FILT='todo', Q='', pending=false, msg='', PAGE=0, GR='A';
 const PER=20;
+// Who to call first inside a grade: Taiwanese brand, importer/dealer, has a phone. Used for the order and the ticks only, never for the grade.
+// Machine-tool brands that are not on the office's own Taiwanese brand list; unmistakable names only.
+const TW_MORE=/\b(victor taichung|ycm|goodway|tongtai|leadwell|awea|vision wide|accutex|chmer|quaser|johnford|you ji|kao ming|microcut|campro|akira seiki|chin fong|seyi|takang|detron)\b/g;
+let TICK={tw:false,imp:false,neu:false}, FC=new Map(), FC_TW=null;
+function facts(x){ if(FC_TW!==TW){ FC=new Map(); FC_TW=TW; }
+  const key=[x.company,x.info,x.source,x.phone,x.mobile].join('\u0001'); let f=FC.get(key); if(f) return f;
+  const raw=[x.company,x.info].join(' '), t=fold(raw), br=[...new Set([...twMatches(raw),...(t.match(TW_MORE)||[]).map(b=>b.toUpperCase())])];
+  f={tw:br.length>0||/\b(tayvan|taiwan)/.test(t), brands:br, imp:RX_IMP2.test(t), old:srcList(x).some(n=>EBS_RET.test(n)), tel:tels(x).length>=7};
+  f.n=(f.tw?1:0)+(f.imp?1:0)+(f.tel?1:0); f.w=(f.tw?4:0)+(f.imp?2:0)+(f.tel?1:0); FC.set(key,f); return f; }
+const passes=(x,k)=>{ const f=facts(x); return (!k.tw||f.tw)&&(!k.imp||f.imp)&&(!k.neu||!f.old); };
 // Two tabs: A first, then B. A company marked earlier that is now C or D stays reachable in the B tab.
 const tabOf=(x,s)=>gradeFor(x,s).priority==='HIGH'?'A':'B';
 const isTodo=st=>st===''||st==='na'||st==='int';
@@ -2517,7 +2529,7 @@ const gi=(x,s)=>{ const i=ORDER.indexOf(gradeFor(x,s).priority); return i<0?ORDE
 const keyOf=x=>x._id||bid(x.company);
 const byKey=k=>LOCAL.find(x=>keyOf(x)===k);
 function members(s){ return s?LOCAL.filter(x=>onCallList(x,s)):[]; }
-function sorted(s){ return members(s).sort((a,b)=>(RANK[stOf(a,s)]-RANK[stOf(b,s)])||(gi(a,s)-gi(b,s))||String(a.company||'').localeCompare(String(b.company||''),'tr')); }
+function sorted(s){ return members(s).sort((a,b)=>(RANK[stOf(a,s)]-RANK[stOf(b,s)])||(gi(a,s)-gi(b,s))||(facts(b).n-facts(a).n)||(facts(b).w-facts(a).w)||((gradeFor(b,s).score||0)-(gradeFor(a,s).score||0))||String(a.company||'').localeCompare(String(b.company||''),'tr')); }
 const tel=v=>{ const d=String(v||'').replace(/[^\d+]/g,''); return d?`<a class="t-call" href="tel:${esc(d)}" aria-label="${esc(T('Ara','Call','撥打')+': '+v)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>${esc(v)}</a>`:''; };
 // saved in UTC, shown in Türkiye time whatever the computer's own time zone is
 const when=iso=>{ const d=new Date(iso||''); return isNaN(d)?'':d.toLocaleString('sv-SE',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}); };
@@ -2527,8 +2539,8 @@ function render(listOnly){ const b=box(); if(!b||$('#v-proj').hidden||$('#s4').c
   const a=document.activeElement; if(listOnly!==true&&a&&b.contains(a)&&(a.classList.contains('t-note')||(a.id==='t-q'&&composing))){ pending=true; return; } pending=false;
   const s=show(); if(!s){ b.innerHTML=`<p class="hint">${esc(T('Önce bir fuar seç.','Choose a show first.','請先選展覽。'))}</p>`; return; }
   const every=sorted(s), left={A:0,B:0}, size={A:0,B:0}; for(const x of every){ const t=tabOf(x,s); size[t]++; if(isTodo(stOf(x,s))) left[t]++; }
-  const tab=GR==='A'&&!size.A&&size.B?'B':GR, all=every.filter(x=>tabOf(x,s)===tab), c={ok:0,int:0,na:0,no:0,'':0}; for(const x of all) c[stOf(x,s)]++;
-  const done=all.length-c[''], pct=all.length?Math.round(100*done/all.length):0;
+  const tab=GR==='A'&&!size.A&&size.B?'B':GR, inTab=every.filter(x=>tabOf(x,s)===tab), ticked=TICK.tw||TICK.imp||TICK.neu, all=ticked?inTab.filter(x=>passes(x,TICK)):inTab, c={ok:0,int:0,na:0,no:0,'':0}; for(const x of all) c[stOf(x,s)]++;
+  const done=inTab.filter(x=>stOf(x,s)).length, pct=inTab.length?Math.round(100*done/inTab.length):0;
   const q=Q.trim(), hit=q?finder(q):null;
   // a search looks through every result, not only the chosen filter
   const vis=(hit?every:all).filter(x=>{ if(hit) return hit(x); const st=stOf(x,s);
@@ -2538,21 +2550,25 @@ function render(listOnly){ const b=box(); if(!b||$('#v-proj').hidden||$('#s4').c
   const pages=Math.max(1,Math.ceil(vis.length/PER)); PAGE=Math.min(Math.max(0,PAGE),pages-1); const shown=vis.slice(PAGE*PER,PAGE*PER+PER);
   const F=[['todo',T('Aranacaklar','To call','待聯絡')+` (${c['']+c.na+c.int})`],['none',T('Hiç aranmadı','Not called yet','還沒打')+` (${c['']})`],
     ...ST.map(x=>[x[0],`${x[4]()} (${c[x[0]]})`]),['all',T('Hepsi','All','全部')+` (${all.length})`]];
-  let h=`<div class="t-sum"><span>${tab}: <b>${done}</b> / ${all.length} ${esc(T('arandı','called','已聯絡'))}</span><div class="t-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div><button type="button" id="t-xlsx">⬇ ${esc(T('Excel indir','Download Excel','下載 Excel'))}</button></div>`;
+  let h=`<div class="t-sum"><span>${tab}: <b>${done}</b> / ${inTab.length} ${esc(T('arandı','called','已聯絡'))}</span><div class="t-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div><button type="button" id="t-xlsx">⬇ ${esc(T('Excel indir','Download Excel','下載 Excel'))}</button></div>`;
   if(!SHARED&&!DEMO) h+=`<p class="hint" style="margin:0">⚠ ${esc(T('Giriş yapmadın: işaretler sadece bu tarayıcıda kalır. Ortak liste için sayfanın üstünden giriş yap.','You are not signed in: marks stay in this browser only. Sign in at the top of this page to share them.','你還沒登入：標記只會留在這個瀏覽器。請在本頁上方登入，才會存到共用名單。'))}</p>`;
   if(msg) h+=`<div class="status" role="alert">${esc(msg)}</div>`;
   h+=`<div class="t-find"><div class="t-gr" role="group" aria-label="${esc(T('Sınıf','Grade','等級'))}">${['A','B'].map(k=>`<button type="button" data-g="${k}" aria-pressed="${!q&&tab===k}" title="${esc(T('Aranacak firma sayısı','Companies still to call','待聯絡家數'))}">${k}<span class="w"> ${esc(T('sınıfı','grade','級'))}</span> (${left[k]})</button>`).join('')}</div><input type="search" id="t-q" value="${esc(Q)}" autocomplete="off" placeholder="🔍 ${esc(T('Firma, kişi, şehir, ürün veya telefon ara','Search company, person, city, product or phone','搜尋公司、聯絡人、城市、產品或電話'))}" aria-label="${esc(T('Ara','Search','搜尋'))}"><div class="t-filt">${F.map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${!q&&FILT===k}">${esc(l)}</button>`).join('')}</div></div><div id="t-rest">`;
   if(q) h+=`<p class="t-found" role="status"><b>${esc(T(`${vis.length} firma bulundu`,`${vis.length} companies found`,`找到 ${vis.length} 家`))}</b> <button type="button" id="t-clear">${esc(T('Aramayı temizle','Clear search','清除搜尋'))}</button></p>`;
   const rest=LOCAL.filter(x=>x&&effShows(x).includes(s)).length-every.length;
+  if(!q&&inTab.length){ const open=inTab.filter(x=>isTodo(stOf(x,s))), cnt=k=>open.filter(x=>passes(x,{...TICK,[k]:true})).length;
+    h+=`<div class="t-tick" role="group" aria-label="${esc(T('Daralt','Narrow down','縮小範圍'))}"><span class="hint">${esc(T('Sadece:','Only:','只看：'))}</span>${[['tw',T('Tayvan markası satan','Carries a Taiwanese brand','代理台灣品牌')],['imp',T('İthalatçı / bayi','Importer / dealer','進口／代理商')],['neu',T('Yeni müşteri','New customer','新客戶')]].map(([k,l])=>`<button type="button" data-tk="${k}" aria-pressed="${TICK[k]}">${TICK[k]?'☑':'☐'} ${esc(l)} (${cnt(k)})</button>`).join('')}</div>`;
+    if(TICK.neu&&!LOCAL.some(x=>facts(x).old)) h+=`<p class="hint" style="margin:0">⚠ ${esc(T('Veritabanında EBS / tekrar gelen listesi bulunamadı; herkes yeni görünüyor.','No EBS / returning-customer list found in the database, so everyone counts as new.','資料庫裡找不到 EBS／回頭客名單，所以目前每家都算新客戶。'))}</p>`; }
   if(rest>0&&!q) h+=`<p class="hint" style="margin:0">${esc(T(`Sadece A ve B firmalar gösterilir. Diğer ${rest} firma Alıcı veritabanında.`,`Only A and B companies are shown. The other ${rest} are in the Buyer database.`,`只顯示 A、B 級公司。其餘 ${rest} 家仍在「買主資料庫」。`))}</p>`;
   if(!every.length&&!rest) h+=`<p class="hint">${esc(T('Bu fuarda henüz firma yok. 3. adımda bir liste ekleyip puanla; A ve B firmalar buraya gelir.','No companies for this show yet. Add and grade a list in step 3; A and B companies appear here.','這個展還沒有公司。請在第 3 步加入名單並評分，A、B 級公司會出現在這裡。'))}</p>`;
   else if(!every.length) h+=`<p class="hint">${esc(T('Bu fuarda henüz A veya B firma yok.','No A or B companies for this show yet.','這個展目前沒有 A、B 級公司。'))}</p>`;
+  else if(!vis.length&&!q&&ticked) h+=`<p class="hint">${esc(T('Seçtiğin koşullara uyan firma yok. Bir işareti kaldır.','No company fits what you ticked. Untick one.','沒有公司符合你勾選的條件，請取消其中一個。'))}</p>`;
   else if(!vis.length&&!q&&tab==='A'&&FILT==='todo'&&left.B) h+=`<div class="t-off"><b>${esc(T('A sınıfındaki tüm firmalar arandı.','All A companies have been called.','A 級都聯絡完了。'))}</b> <button type="button" data-g="B">${esc(T(`B sınıfına geç (${left.B})`,`Go to B (${left.B})`,`接著打 B 級（${left.B} 家）`))}</button></div>`;
   else if(!vis.length) h+=`<p class="hint">${esc(q?T('Arama listesinde böyle bir firma yok.','No such company on the call list.','聯絡名單裡沒有符合的公司。'):T('Bu filtrede firma yok.','No companies in this filter.','這個篩選條件下沒有公司。'))}</p>`;
   h+=`<div class="t-list">${shown.map(x=>{ const t=trk(x,s)||{}, st=t.st||'', k=keyOf(x);
     const why=[gText(x,s),srcList(x).join(' · '),String(x.info||'').slice(0,140)].filter(Boolean).join(' — ');
     return `<div class="t-row" data-k="${esc(k)}" data-st="${st}">
-      <div class="t-co"><b>${esc(x.company||'')}</b>${q?` <span class="t-tag">${esc(String(LABEL[gradeFor(x,s).priority]||'').split(' ')[0])}</span>`:''}<div class="hint">${esc([x.city,x.web].filter(Boolean).join(' · '))}</div></div>
+      <div class="t-co"><b>${esc(x.company||'')}</b>${q?` <span class="t-tag">${esc(String(LABEL[gradeFor(x,s).priority]||'').split(' ')[0])}</span>`:''}<div class="t-why2">${(f=>[f.tw?'🇹🇼 '+(f.brands.length?f.brands.slice(0,3).join(', '):T('Tayvan','Taiwan','台灣')):'',f.imp?T('İthalatçı / bayi','Importer / dealer','進口／代理商'):'',f.old?T('Eski müşteri','Returning customer','老客戶'):''].filter(Boolean).map(t=>`<span class="t-tag">${esc(t)}</span>`).join(' '))(facts(x))}</div><div class="hint">${esc([x.city,x.web].filter(Boolean).join(' · '))}</div></div>
       <div class="t-ct">${esc(x.contact||'')}${x.title?` <span class="hint">· ${esc(x.title)}</span>`:''}<div class="t-tels">${[tel(x.phone),x.mobile===x.phone?'':tel(x.mobile)].filter(Boolean).join('')||`<span class="hint">${esc(T('Telefon yok','No phone number','沒有電話'))}</span>`}</div>${x.email?`<div class="hint"><a href="mailto:${esc(x.email)}">${esc(x.email)}</a></div>`:''}</div>
       <div class="t-act"><div class="t-btns" role="group" aria-label="${esc(T('Arama sonucu','Call result','聯絡結果'))}">${ST.map(x=>`<button type="button" data-s="${x[0]}" aria-pressed="${st===x[0]}" title="${esc(x[2]())}">${esc(x[4]())}</button>`).join('')}</div>
         <input type="text" class="t-note" value="${esc(t.note||'')}" placeholder="${esc(T('Not (ne dedi?)','Note (what did they say?)','備註（對方說什麼？）'))}" aria-label="${esc(T('Not','Note','備註'))}">
@@ -2585,6 +2601,7 @@ async function xlsx(){ const s=show(); const all=sorted(s); if(!all.length) retu
 const B0=box(); if(!B0) return;
 B0.addEventListener('click',e=>{ const f=e.target.closest('[data-f]'); if(f){ FILT=f.dataset.f; Q=''; PAGE=0; render(); toTop(); return; }
   const gb=e.target.closest('[data-g]'); if(gb){ GR=gb.dataset.g; Q=''; PAGE=0; render(); toTop(); return; }
+  const tk=e.target.closest('[data-tk]'); if(tk){ TICK={...TICK,[tk.dataset.tk]:!TICK[tk.dataset.tk]}; PAGE=0; render(); return; }
   const pg=e.target.closest('[data-p]'); if(pg){ PAGE+=+pg.dataset.p; render(); $('#t-rest').scrollIntoView({block:'start'}); return; }
   if(e.target.closest('#t-clear')){ Q=''; PAGE=0; render(); $('#t-q').focus(); return; }
   if(e.target.closest('#t-xlsx')){ xlsx(); return; }
@@ -2602,7 +2619,7 @@ B0.addEventListener('input',e=>{ if(e.target.id==='t-q'&&!e.isComposing) search(
 { const nv=$('#topnav'), set=()=>document.documentElement.style.setProperty('--navh',(getComputedStyle(nv).position==='sticky'?nv.offsetHeight:0)+'px'); set(); new ResizeObserver(set).observe(nv); window.addEventListener('resize',set); }
 document.addEventListener('track-open',()=>render());
 document.addEventListener('buyer-data-change',()=>setTimeout(render,250));
-window.addEventListener('hashchange',()=>{ Q=''; PAGE=0; GR='A'; FILT='todo'; msg=''; setTimeout(render,50); });
+window.addEventListener('hashchange',()=>{ Q=''; PAGE=0; GR='A'; FILT='todo'; TICK={tw:false,imp:false,neu:false}; msg=''; setTimeout(render,50); });
 document.querySelectorAll('.langsw button').forEach(b=>b.addEventListener('click',()=>setTimeout(render,0)));
 })();
 </script>
